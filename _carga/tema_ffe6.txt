@@ -1,0 +1,930 @@
+Esta es la última unidad de la asignatura. Aquí se ve cómo, con un material «a medias» entre conductor y aislante (el semiconductor), se fabrican las piezas de toda la electrónica: el diodo, el transistor y los dispositivos que trabajan con luz.
+
+Vamos a ver seis bloques:
+
+- 1. Los semiconductores y el dopaje: cómo se fabrican la zona N y la zona P.
+- 2. El diodo: la unión P-N, la polarización directa e inversa, otros diodos (Zener, LED, fotodiodo) y para qué se usan (rectificadores, optoacopladores, protección).
+- 3. El transistor bipolar (BJT): sus tres partes y sus tres zonas de trabajo.
+- 4. La luz: onda y partícula, cómo viaja y el efecto fotoeléctrico.
+- 5. Los elementos optoelectrónicos: fotorresistor, célula solar, fotodiodo, fototransistor, CCD y fotomultiplicador.
+- 6. Las comunicaciones por fibra óptica y, al final, el MOSFET y la tecnología CMOS de los ordenadores.
+
+Esta unidad casi no tiene cuentas. Es de entender ideas y saber reconocerlas en una frase.
+
+> En el examen: En los 7 exámenes oficiales registrados hay 38 preguntas de esta unidad: entre 3 y 8 por examen, casi siempre al final. Lo que más cae: el transistor bipolar (6 veces), las zonas N y P y el dopaje (5), la polarización del diodo (4), los rectificadores (5), el diodo Zener (5), el optoacoplador (3), los detectores de luz (4) y la refracción (2). Del MOSFET y el CMOS no hay ninguna pregunta en los registros: es un apartado nuevo del temario.
+
+> Clase: La clase 8 del profe (24 de noviembre) explicó esta unidad. La tienes en la pestaña «🎓 Clases». El profe avisó de que lo importante es el dopaje, el diodo, el optoacoplador, el transistor con sus tres zonas, la diferencia entre BJT y MOSFET/CMOS y las partes de una comunicación por fibra óptica.
+
+> Viaja: Puedes escuchar este tema entero con el botón de play. Las pocas cuentas que hay van una por línea.
+
+## Qué es un semiconductor
+
+Ya conoces dos tipos de materiales:
+
+- Conductores: la corriente pasa muy bien. Por ejemplo, los metales como el cobre.
+- Aislantes: la corriente casi no pasa. Por ejemplo, la madera o el plástico.
+
+Un semiconductor está en medio. Conduce «un poco», y lo bueno es que esa conducción se puede cambiar y controlar. Hay dos formas de controlarla:
+
+- 1. Añadiendo impurezas al material (se llama dopaje).
+- 2. Aplicando un campo eléctrico, es decir, una tensión.
+
+También cambia con la temperatura.
+
+Los semiconductores más usados son el silicio (Si) y el germanio (Ge). También se usa el arseniuro de galio (GaAs).
+
+En un semiconductor puro los átomos están muy ordenados, formando un cristal. Cada átomo comparte sus electrones con los vecinos. Esas uniones se llaman enlaces covalentes. Como los electrones están «atados» en los enlaces, el semiconductor puro conduce poco.
+
+Con los semiconductores se fabrican diodos, transistores, memorias, sensores, células solares, microprocesadores y circuitos integrados (los «chips»).
+
+> En el examen: Ha caído 1 vez (12532): «señala la afirmación INCORRECTA sobre los semiconductores». La incorrecta es la que dice que sus electrones de valencia NO forman enlaces covalentes. Sí los forman. Las otras tres son verdad: los más comunes son el silicio y el germanio; su conductividad cambia con la temperatura y con el dopaje; y pueden tener entre dos y cinco electrones en la última capa.
+
+## El dopaje: la zona N y la zona P
+
+Dopar un semiconductor es meterle, a propósito, unos pocos átomos de otro elemento. Así se cambia cómo conduce.
+
+Primero, una palabra: los electrones de valencia son los de la última capa del átomo. Son los que se unen con los átomos de al lado.
+
+El silicio tiene 4 electrones de valencia. Cada uno se une con un vecino.
+
+![Cristal de silicio: a) puro, b) con un átomo de 5 electrones (zona N), c) con un átomo de 3 electrones (zona P)](img/ffe-ud6-03-silicio-dopaje-n-p.png)
+
+### Zona N: sobra un electrón
+
+Metemos un átomo con 5 electrones de valencia, por ejemplo fósforo (del grupo V de la tabla periódica).
+
+- 4 de sus electrones se unen con los 4 vecinos de silicio.
+- El quinto no tiene con quién unirse: queda libre.
+- Ese átomo «regala» un electrón. Por eso se llama impureza donadora.
+
+Resultado: hay electrones de sobra, que son cargas negativas. Esa zona se llama zona N (N de negativo).
+
+### Zona P: falta un electrón (hay un hueco)
+
+Metemos un átomo con 3 electrones de valencia, por ejemplo boro o aluminio (del grupo III).
+
+- Sus 3 electrones se unen con 3 vecinos.
+- Con el cuarto vecino falta un electrón. Ese sitio vacío se llama hueco.
+- El átomo «acepta» un electrón para llenar el hueco. Por eso se llama impureza aceptadora.
+
+Un hueco se porta como una carga positiva que se mueve. Esa zona se llama zona P (P de positivo).
+
+> Recuerda: DONadora → DA un electrón → zona N. ACEPtadora → ACEPta un electrón (crea un hueco) → zona P. Grupo V (5 electrones) → N. Grupo III (3 electrones) → P.
+
+Cuando se juntan una zona P y una zona N, se forma una unión P-N. Es la base del diodo y del transistor.
+
+> En el examen: Ha caído 5 veces. (1) «¿Qué dopaje crea portadores libres con carga positiva?» → tipo P (2301140). (2) «La zona P se forma añadiendo impurezas aceptadoras» (2312920). (3) «La zona N se obtiene con impurezas donadoras, átomos del grupo V» (12532). (4) En 18220 piden la NO correcta: «la zona N se forma con impurezas aceptadoras» (está mal: la N es con donadoras). (5) La de los enlaces covalentes del apartado anterior.
+
+> Ojo: Dónde falla mucha gente: cambiar las parejas. Aceptadora va con P y con huecos. Donadora va con N y con electrones. Si en una frase ves «N» junto a «aceptadora», está mal.
+
+## El diodo: qué es y cómo se reconoce
+
+El diodo es el dispositivo semiconductor más sencillo. Está hecho con una zona P y una zona N pegadas.
+
+Tiene solo dos terminales (dos patas):
+
+- Ánodo: es la zona P.
+- Cátodo: es la zona N.
+
+Su gracia es que deja pasar la corriente en un sentido y la bloquea en el contrario. Es como una puerta que solo se abre hacia un lado. Por eso se dice que es un elemento unidireccional, y que no es lo mismo ponerlo en un sentido que en el otro.
+
+![Un diodo real y su símbolo: el ánodo a un lado y el cátodo (la raya) al otro](img/ffe-ud6-01-diodo-anodo-catodo.png)
+
+Cómo leer el símbolo:
+
+- Es un triángulo que apunta hacia una raya.
+- El triángulo es como una flecha: marca el sentido en que pasa la corriente, del ánodo al cátodo.
+- La raya vertical es el cátodo.
+- En el diodo de verdad, el cátodo se marca con una banda pintada en el cuerpo.
+
+Los diodos se fabrican sobre todo de silicio. También de germanio o de arseniuro de galio. Funcionan igual.
+
+> En el examen: Ha caído 1 vez (2415630): «¿Cuál es el dispositivo semiconductor más simple?» → el diodo. Y en las actividades autoevaluables del campus: «un diodo está formado por base, colector y ánodo» es FALSO. Un diodo tiene ánodo y cátodo. Base, colector y emisor son las partes del transistor.
+
+## El diodo ideal: un interruptor
+
+Para entender el diodo, lo imaginamos perfecto («ideal»). Un diodo ideal hace solo dos cosas:
+
+- En el sentido de paso: resistencia cero. Es un interruptor cerrado. La tensión en el diodo es 0 y la corriente pasa.
+- En el sentido contrario: resistencia infinita. Es un interruptor abierto. La corriente es 0.
+
+La resistencia es tensión entre intensidad (la ley de Ohm de la unidad 2). En el sentido de paso:
+
+$ R = V / I = 0 / I = 0 :: erre es uve entre i; cero entre algo da cero
+
+En el sentido contrario:
+
+$ R = V / I = V / 0 = ∞ :: dividir entre cero: resistencia infinita
+
+### Ejemplo con números (el del temario)
+
+Un circuito con una pila de 10 V, un diodo y una resistencia de 2 kΩ.
+
+![Diodo ideal: a la izquierda deja pasar (interruptor cerrado), a la derecha bloquea (interruptor abierto)](img/ffe-ud6-02-diodo-ideal-circuitos.png)
+
+Circuito de la izquierda: la corriente entra por el ánodo. El diodo deja pasar. Toda la tensión cae en la resistencia.
+
+Paso 1. Pasar los kiloohmios a ohmios:
+
+$ 2 kΩ = 2000 Ω :: dos kiloohmios son dos mil ohmios
+
+Paso 2. Ley de Ohm:
+
+$ I = V / R :: intensidad es tensión entre resistencia
+
+$ I = 10 / 2000 :: diez entre dos mil
+
+$ I = 0,005 A :: cero coma cero cero cinco amperios
+
+$ I = 5 mA :: cinco miliamperios
+
+Circuito de la derecha: el diodo está al revés. La corriente tendría que entrar por el cátodo. No pasa. Intensidad 0. En la resistencia no cae tensión (0 · 2000 = 0), así que los 10 V se quedan en el diodo.
+
+### Y en un diodo real
+
+Un diodo real de silicio necesita al menos unos 0,7 V para empezar a conducir. Esos 0,7 V se «gastan» en el diodo. Con el mismo circuito:
+
+$ I = (10 − 0,7) / 2000 :: diez menos cero coma siete, entre dos mil
+
+$ I = 9,3 / 2000 :: nueve coma tres entre dos mil
+
+$ I = 0,00465 A = 4,65 mA :: cuatro coma sesenta y cinco miliamperios
+
+Casi lo mismo que el ideal. Por eso el modelo ideal sirve para entenderlo.
+
+## La unión P-N y la zona de transición
+
+¿Qué pasa justo donde se tocan la zona P y la zona N?
+
+- 1. En la zona N sobran electrones y en la zona P sobran huecos.
+- 2. Algunos electrones de N cruzan a P, y algunos huecos de P cruzan a N. Se llama difusión.
+- 3. Cerca de la frontera, electrones y huecos se encuentran y se «anulan» (se recombinan).
+- 4. Quedan a cada lado átomos fijos con carga: negativos en el lado P y positivos en el lado N.
+- 5. Esas cargas fijas crean un campo eléctrico interno, como una pequeña barrera.
+
+Esa franja del medio se queda casi sin cargas que se puedan mover. Tiene tres nombres que significan lo mismo: zona de transición, región de agotamiento (o de deplexión) o zona de carga espacial.
+
+![La unión P-N: en el medio se forma la zona de transición, con cargas fijas y un campo eléctrico](img/ffe-ud6-04-region-agotamiento.png)
+
+La zona de transición, o separación entre los dos cristales, se llama unión P-N. Por eso al diodo también se le llama diodo de unión.
+
+> En el examen: En las actividades autoevaluables del campus hay un hueco que rellenar: «la zona de ___ o separación entre dos cristales se denomina unión ___» → transición, P-N.
+
+## Polarización directa e inversa
+
+Polarizar un diodo es conectarlo a una pila (una fuente de tensión). Hay tres casos:
+
+- Sin polarizar: no hay pila.
+- Polarización directa: la corriente pasa.
+- Polarización inversa: la corriente no pasa (solo una fuga muy pequeña).
+
+![Directa o inversa: mira a qué polo de la pila va la zona P](img/ffe-ud6-34-directa-inversa.png)
+
+### Polarización directa
+
+- La zona P (ánodo) va al polo positivo (+).
+- La zona N (cátodo) va al polo negativo (−).
+
+La tensión de fuera se opone a la barrera de dentro. Los electrones de la zona N y los huecos de la zona P son empujados hacia el centro. La zona de transición se hace más estrecha y más conductora. Los electrones pasan de la zona N a la zona P. El diodo es un interruptor cerrado.
+
+En un diodo real hace falta que la tensión pase de unos 0,7 V.
+
+![Polarización directa: la zona de transición se estrecha y pasa la corriente](img/ffe-ud6-05-polarizacion-directa.png)
+
+### Polarización inversa
+
+- La zona N (cátodo) va al polo positivo (+).
+- La zona P (ánodo) va al polo negativo (−).
+
+Ahora la pila tira de los electrones y de los huecos hacia fuera, lejos del centro. La zona de transición se hace más ancha y ofrece cada vez más resistencia. El diodo bloquea la corriente. Es un interruptor abierto. Solo pasa una corriente de fuga muy pequeña, mientras no se llegue a una tensión muy grande llamada tensión de ruptura.
+
+![Polarización inversa: el circuito con la zona N al positivo](img/ffe-ud6-06-polarizacion-inversa.png)
+
+> Recuerda: La P «quiere» el Positivo. P al + → directa → pasa. P al − → inversa → no pasa.
+
+> En el examen: Ha caído 4 veces en oficiales y 1 en un examen no oficial. (1) «Zona P al positivo y zona N al negativo» → facilita el paso de electrones (2312920). (2) «Zona N al positivo y zona P al negativo, ¿qué polarización?» → inversa (2312920). (3) «¿Qué permite la polarización directa?» → el paso de corriente en una dirección (2401760). (4) En 18220 piden la NO correcta: «la polarización indirecta permite el paso de corriente» (es falsa: la inversa bloquea). En las actividades del campus: «P al positivo y N al negativo favorece el paso de electrones» es VERDADERO, y «P al negativo y N al positivo favorece el paso» es FALSO.
+
+> Ojo: Dónde falla mucha gente: leer deprisa cuál va a cuál. Busca siempre la palabra «zona P» y mira si va con «positivo» o con «negativo». Eso decide todo.
+
+## Otros diodos: Zener, LED y fotodiodo
+
+### El diodo Zener
+
+Es también una unión P-N, pero muy dopada. Su truco: está hecho para conducir en polarización inversa, cuando la tensión llega a un valor concreto llamado tensión Zener (V_Z). Es decir, trabaja a propósito en la zona de ruptura.
+
+Lo importante: cuando conduce, la tensión entre sus patas se queda fija en V_Z, aunque la pila suba. Por eso sirve para regular y estabilizar la tensión.
+
+![Símbolo del diodo Zener: la raya del cátodo tiene las puntas dobladas](img/ffe-ud6-07-simbolo-zener.png)
+
+El nombre viene del físico estadounidense Clarence Zener.
+
+### El LED (diodo emisor de luz)
+
+LED son las siglas en inglés de «diodo emisor de luz». Es una unión P-N que, cuando está en polarización directa y pasa corriente, emite luz de un solo color (luz monocromática).
+
+El color depende del material con que se fabrica. Puede ir desde el ultravioleta, pasando por todos los colores visibles, hasta el infrarrojo (los LED IR, como el del mando de la tele).
+
+Se usan como pilotos de aviso: batería baja, encendido, funcionando…
+
+![El LED y su símbolo: un diodo con flechas que salen (emite luz)](img/ffe-ud6-08-led.png)
+
+### El fotodiodo
+
+Hace lo contrario que el LED: recibe luz y la convierte en corriente. Es un detector de luz. La corriente es proporcional a la luz que le llega: más luz, más corriente. En su símbolo las flechas entran.
+
+> Recuerda: LED → las flechas SALEN → da luz. Fotodiodo → las flechas ENTRAN → recibe luz.
+
+> En el examen: Zener ha caído 5 veces. (1) «¿Qué diodo conduce en inversa al alcanzar una tensión concreta?» → Zener (2502310). (2) «Los Zener están diseñados para trabajar en la zona de ruptura y regular la tensión» → correcta (18220). (3) Dos veces: «¿qué pasa si la tensión es siempre mayor que la Zener?» → el diodo se daña (2301140, 2415630). (4) El de los tres circuitos (12532), en el apartado de protección. Del LED y el fotodiodo: en 18220, «el fotodiodo es un diodo detector de luz» y «el LED emite luz monocromática» son correctas.
+
+## Rectificadores: de alterna a continua
+
+La tele, el ordenador o el equipo de música necesitan corriente continua. Pero al enchufe llega corriente alterna (unidad 5). Hay que convertirla. A eso se le llama rectificar, y se hace con diodos.
+
+### Rectificador de media onda
+
+Usa un solo diodo. Elimina la mitad de la onda:
+
+- Si el diodo está en directa, deja pasar la parte positiva y elimina la negativa.
+- Si el diodo está al revés, deja la negativa y elimina la positiva.
+
+![Circuito rectificador de media onda: un transformador, un diodo y la carga R_L](img/ffe-ud6-09-rectificador-media-onda.png)
+
+![A la izquierda la onda alterna; a la derecha, tras el rectificador, solo quedan las «jorobas» de arriba](img/ffe-ud6-10-grafica-media-onda.png)
+
+### Rectificador de onda completa
+
+Usa dos diodos. En cada medio ciclo conduce uno de ellos y el otro está en inversa. Así la parte negativa no se tira: se da la vuelta y se convierte en positiva.
+
+![Circuito rectificador de onda completa, con dos diodos](img/ffe-ud6-11-rectificador-onda-completa.png)
+
+![Tras el rectificador de onda completa, todas las jorobas quedan hacia arriba](img/ffe-ud6-12-grafica-onda-completa.png)
+
+> Recuerda: Media onda = 1 diodo = tira la mitad. Onda completa = 2 diodos = da la vuelta a la mitad negativa.
+
+> En el examen: Ha caído 5 veces. (1) y (2) Dos veces la misma: «¿qué hace un rectificador de media onda?» → elimina la mitad de la señal según cómo esté polarizado el diodo (2301140, 2312920). (3) «¿Cuántos diodos usa un rectificador de onda completa?» → dos (2401760). (4) «Para pasar la alterna del enchufe a continua, ¿qué circuito?» → rectificador de onda completa (12532). (5) En 18220, la NO correcta: «el rectificador de media onda permite duplicar las señales para que viajen de un circuito al siguiente». Es falsa: eso no tiene nada que ver con un rectificador.
+
+## El optoacoplador
+
+Un optoacoplador lleva dentro dos cosas, separadas una pequeña distancia y sin cables entre ellas:
+
+- 1. Una fuente de luz: un LED, casi siempre de luz infrarroja.
+- 2. Un detector de luz (un fotodiodo o un fototransistor).
+
+El primer circuito enciende el LED. La luz cruza el hueco y la recibe el detector, que está en el segundo circuito. Así pasa la información de un circuito a otro sin que haya conexión eléctrica entre ellos. A eso se le llama aislamiento galvánico.
+
+Para qué sirve: para aislar los drivers de señal de la conexión con otros dispositivos. Por ejemplo, para que un pico de tensión en un lado no queme el otro lado. Es lo más usado en las interfaces de comunicación.
+
+![Circuito típico con optoacoplador: el LED de la entrada y el detector de la salida, separados](img/ffe-ud6-13-optoacoplador.png)
+
+> En el examen: Ha caído 3 veces. (1) y (2) Dos veces: «¿una aplicación de los optoacopladores?» → aislar drivers de señal de la conexión con otros dispositivos (2401760, 2502310). (3) En 12532, la INCORRECTA sobre la tele en stand-by: «un optoacoplador NO permitiría aislar galvánicamente la tele de la señal del mando». Es falsa porque precisamente sirve para eso. En la misma pregunta, son correctas: un LED rojo para el aviso de stand-by, un fotodiodo para recibir la señal del mando y un LED infrarrojo en el mando para enviarla.
+
+## El Zener para proteger y para recortar
+
+### Protección
+
+El Zener se pone en paralelo con el circuito que queremos proteger, en sentido inverso. Mientras la tensión de la pila sea menor que V_Z, el Zener no hace nada. Si la tensión sube por encima de V_Z, el Zener conduce y no deja que al circuito le llegue más de V_Z.
+
+Pero cuidado: es para picos cortos. Si la tensión de alimentación está por encima de V_Z mucho tiempo, el Zener se calienta y se estropea.
+
+![Protección con un Zener en paralelo con el circuito](img/ffe-ud6-14-zener-proteccion.png)
+
+### Recortador
+
+Con una señal alterna, o una que viene de un sensor, el Zener «corta» la parte que pasa de V_Z. La tensión V_X nunca sube de V_Z: como máximo vale V_Z.
+
+![Sin Zener la onda sube entera; con Zener, la parte de arriba queda recortada en V_Z](img/ffe-ud6-15-zener-recortador.png)
+
+### Dos Zener en contraposición
+
+Si se ponen dos Zener en serie, cada uno mirando hacia un lado, se recorta por arriba y por abajo. La señal queda entre un tope positivo y uno negativo (V_Z más los 0,7 V del otro diodo).
+
+![Dos Zener en serie, cada uno en un sentido](img/ffe-ud6-16-zener-contraposicion.png)
+
+![La onda recortada por arriba y por abajo](img/ffe-ud6-17-grafica-contraposicion.png)
+
+> En el examen: En 12532 salen tres circuitos. (1) Diodo con el ánodo hacia el + de la pila → directa. (2) El mismo diodo al revés → inversa. (3) Zener en paralelo → la tensión V_X es COMO MÁXIMO V_Z. La trampa es «V_X es igual a V_Z»: no siempre, solo cuando la señal intenta pasar de V_Z.
+
+## El transistor bipolar (BJT): sus partes
+
+El transistor bipolar se llama BJT por sus siglas en inglés (transistor de unión bipolar). Es «bipolar» porque la corriente la llevan los dos tipos de cargas: electrones y huecos.
+
+Está hecho con dos uniones P-N puestas una contra otra. Tiene tres zonas (tres patas):
+
+- Emisor (E).
+- Base (B).
+- Colector (C).
+
+Hay dos tipos según el orden de las zonas: NPN y PNP.
+
+![Transistor NPN (n-p-n) y PNP (p-n-p), con su dibujo interior y su símbolo](img/ffe-ud6-18-transistor-npn-pnp.png)
+
+Cómo es cada parte (en un NPN):
+
+- Emisor: la zona más dopada. Es ancha. Es tipo N (donadora de electrones).
+- Base: la zona menos dopada. Es la más estrecha. Es tipo P (aceptadora).
+- Colector: dopado intermedio. Es ancha. Es tipo N.
+
+En un PNP es al revés: emisor P, base N, colector P.
+
+> Recuerda: Emisor = el que más EMITE (el más dopado). Base = la más estrecha (y en el NPN, aceptadora). Colector = recoge (dopado intermedio).
+
+> En el examen: Ha caído 2 veces sobre las partes. (1) «Un transistor se divide en tres regiones» → emisor, base y colector (18220). (2) «Los BJT y los diodos están formados por uniones P-N» → correcta: los dos (2312920). Las trampas dicen que uno sí y el otro no.
+
+## Cómo funciona el transistor: sus tres zonas
+
+En un transistor hay dos corrientes:
+
+- Corriente de base: pequeña. Entra por la base y sale por el emisor. Es la que manda (la de control).
+- Corriente de colector: mucho más grande. Entra por el colector y sale por el emisor. Es la mandada.
+
+Cuanta más corriente de base, más corriente de colector. Es como un grifo: con un dedo (la base) controlas un chorro grande de agua (el colector).
+
+El transistor puede trabajar en tres zonas:
+
+![Las 3 zonas del transistor bipolar: corte, activa y saturación](img/ffe-ud6-33-zonas-transistor.png)
+
+### Zona de corte
+
+- La unión base-emisor NO está en directa.
+- No entra corriente por la base. La corriente de colector es prácticamente cero.
+- Entre emisor y colector es un interruptor abierto.
+
+### Zona activa
+
+- La unión base-emisor está en directa y la base-colector en inversa.
+- La corriente de colector es proporcional a la de base.
+- Un aumento muy pequeño de la corriente de base da un aumento grande en la de colector. Amplifica.
+
+Ejemplo con números: si la corriente de colector es 100 veces la de base, con 0,1 mA de base salen:
+
+$ 100 · 0,1 mA = 10 mA :: cien por cero coma uno, diez miliamperios
+
+Y si la base sube a 0,2 mA:
+
+$ 100 · 0,2 mA = 20 mA :: cien por cero coma dos, veinte miliamperios
+
+Un cambio de 0,1 mA en la base da un cambio de 10 mA en el colector.
+
+### Zona de saturación
+
+- Las dos uniones, base-emisor y base-colector, están en directa.
+- La corriente de colector llega a su máximo y ya no sube más, aunque suba la de base.
+- El transistor se porta como una resistencia.
+- Entre emisor y colector es un interruptor cerrado.
+
+![Las curvas del transistor: saturación a la izquierda, activa en el medio y corte abajo](img/ffe-ud6-19-regiones-bjt.png)
+
+### Para qué se usa
+
+- En la zona activa: como amplificador de señales.
+- Saltando entre corte y saturación: como conmutador (interruptor) en los circuitos digitales. Corte = 0, saturación = 1.
+
+Además de los BJT existen los transistores de efecto de campo (FET), que se dividen en JFET y MOSFET. El MOSFET está al final del tema.
+
+> En el examen: Ha caído 4 veces sobre las zonas. (1) y (2) Dos veces: «¿qué hace el BJT en su zona activa?» → amplifica señales (2401760, 2415630). (3) «¿Cuál de estas es una zona de funcionamiento de un transistor?» → saturación (2312920). (4) En 12532, la INCORRECTA: «en la zona activa… se comporta como una resistencia». Es falsa porque la que se porta como resistencia es la saturación; en la activa amplifica. En las actividades del campus: «el BJT tiene zona de saturación, zona activa y zona de corte» es VERDADERO.
+
+> Ojo: Dónde falla mucha gente: mezclar activa y saturación. Activa = B-E directa y B-C inversa = amplifica. Saturación = las dos en directa = resistencia, interruptor cerrado.
+
+## La luz: onda y partícula
+
+A partir de aquí la unidad trata de los dispositivos fotónicos: los que trabajan con la luz.
+
+La luz es una onda electromagnética (unidad 4): un campo eléctrico y uno magnético que oscilan, perpendiculares entre sí y perpendiculares a la dirección en que avanza la onda. No necesita ningún medio para viajar: cruza el vacío del espacio.
+
+![Onda electromagnética: el campo eléctrico (azul) y el magnético (rojo), perpendiculares](img/ffe-ud6-20-onda-electromagnetica.png)
+
+La luz tiene doble cara (se dice que es dual): a veces se porta como una onda y a veces como un chorro de partículas sin masa, llamadas fotones.
+
+### Como onda
+
+- Amplitud: la altura máxima de la onda. Tiene que ver con la intensidad (lo fuerte que es la luz).
+- Frecuencia: cuántas oscilaciones hace por segundo. Se mide en hercios (Hz). Tiene que ver con el color: la luz roja tiene frecuencia baja, y la azul y la violeta, alta.
+- Longitud de onda (λ, lambda): la distancia entre dos crestas seguidas. Si la longitud de onda es corta, la frecuencia es alta, y al revés.
+
+### Como partícula
+
+Cada fotón lleva una energía:
+
+$ E = h · c / λ :: energía es hache por ce entre lambda
+
+- h es la constante de Planck: 6,626 · 10⁻³⁴ julios por segundo (J·s).
+- c es la velocidad de la luz: 3 · 10⁸ m/s.
+- λ es la longitud de onda, en metros.
+
+Ejemplo: luz verde de 500 nm. Paso 1, pasar a metros:
+
+$ 500 nm = 500 · 10⁻⁹ m = 5 · 10⁻⁷ m :: quinientos nanómetros son cinco por diez a la menos siete metros
+
+Paso 2, arriba:
+
+$ h · c = 6,626 · 10⁻³⁴ · 3 · 10⁸ :: hache por ce
+
+$ h · c = 1,988 · 10⁻²⁵ :: uno coma nueve ocho ocho por diez a la menos veinticinco
+
+Paso 3, dividir:
+
+$ E = 1,988 · 10⁻²⁵ / 5 · 10⁻⁷ :: entre cinco por diez a la menos siete
+
+$ E = 3,98 · 10⁻¹⁹ J :: unos tres coma nueve ocho por diez a la menos diecinueve julios
+
+Como λ está abajo: longitud de onda más corta → más energía. La luz azul lleva más energía por fotón que la roja.
+
+Los dispositivos fotónicos usan estas propiedades. Por ejemplo, el láser amplifica la luz y da un haz muy intenso y ordenado (coherente), y los fotodiodos convierten la luz en corriente.
+
+## Cómo viaja la luz: el índice de refracción
+
+En el vacío, la luz va en línea recta a 3 · 10⁸ m/s (300 000 km por segundo). En cualquier otro material va más despacio. Cuánto más despacio lo dice el índice de refracción:
+
+$ n = c / v :: ene es ce entre uve
+
+- c: la velocidad de la luz en el vacío.
+- v: la velocidad de la luz en ese material.
+
+Ejemplo: el agua tiene n = 1,33. ¿A qué velocidad va la luz en el agua?
+
+$ v = c / n :: uve es ce entre ene
+
+$ v = 3 · 10⁸ / 1,33 :: tres por diez a la ocho entre uno coma treinta y tres
+
+$ v = 2,26 · 10⁸ m/s :: dos coma veintiséis por diez a la ocho metros por segundo
+
+Cuanto mayor es n, más despacio va la luz. En el vacío n = 1, y en el aire casi 1.
+
+## Refracción, reflexión, difracción e interferencia
+
+Cuando la luz viaja puede pasarle cuatro cosas.
+
+### Refracción: se tuerce al cambiar de material
+
+La refracción es el cambio de dirección de la luz al pasar de un material a otro con distinto índice de refracción. Pasa porque cambia de velocidad.
+
+- Si pasa a un material con índice MAYOR (por ejemplo, del aire al agua), va más despacio y se tuerce acercándose a la normal (la línea perpendicular a la superficie).
+- Si pasa a un índice MENOR, va más deprisa y se aleja de la normal.
+
+Es lo que hace que una cuchara metida en un vaso de agua parezca rota.
+
+Los ángulos se calculan con la ley de Snell:
+
+$ n_1 · sen θ_1 = n_2 · sen θ_2 :: ene uno por seno de theta uno es igual a ene dos por seno de theta dos
+
+![Ley de Snell: el rayo se tuerce al pasar del medio 1 al medio 2](img/ffe-ud6-21-ley-de-snell.png)
+
+Ejemplo: la luz pasa del aire (n_1 = 1) al vidrio (n_2 = 1,5) con 30° respecto a la normal.
+
+Paso 1, el lado izquierdo:
+
+$ 1 · sen 30° = 1 · 0,5 = 0,5 :: uno por seno de treinta, cero coma cinco
+
+Paso 2, despejar el seno del otro lado:
+
+$ sen θ_2 = 0,5 / 1,5 :: cero coma cinco entre uno coma cinco
+
+$ sen θ_2 = 0,333 :: cero coma tres tres tres
+
+Paso 3, el ángulo (en la Casio: SHIFT sin):
+
+$ θ_2 = 19,5° :: diecinueve coma cinco grados
+
+Ha pasado de 30° a 19,5°: se ha acercado a la normal, porque el vidrio tiene más índice.
+
+### El ángulo crítico
+
+Si la luz va de un material con índice mayor a uno con índice menor, se aleja de la normal. Si el ángulo de entrada sube lo suficiente, el rayo de salida va rasante (a 90°, sen θ_2 = 1). Ese ángulo de entrada es el ángulo crítico. Por encima de él la luz ya no sale: rebota entera hacia dentro. Se llama reflexión total interna, y es lo que usa la fibra óptica.
+
+### Reflexión: rebota
+
+La reflexión es cuando la luz rebota en una superficie y vuelve al mismo material, sin atravesarla. El ángulo con que rebota es igual al ángulo con que llega, los dos medidos desde la normal.
+
+![Reflexión: el ángulo de incidencia es igual al de reflexión](img/ffe-ud6-22-reflexion.png)
+
+- Reflexión especular: en superficies lisas como un espejo. Se ve una imagen nítida.
+- Reflexión difusa: en superficies rugosas. La luz sale en todas direcciones.
+
+### Difracción: se abre al pasar por un hueco
+
+La difracción es cuando la luz se curva o se dispersa al pasar por una rendija o al rodear un obstáculo. Se nota cuando el hueco es de un tamaño parecido a la longitud de onda de la luz. Puede formar franjas claras y oscuras.
+
+### Interferencia: dos ondas se suman
+
+Cuando dos ondas de luz se juntan, se suman:
+
+- Interferencia constructiva: cresta con cresta. Se refuerzan y hay más luz.
+- Interferencia destructiva: cresta con valle. Se anulan y hay menos luz, o incluso oscuridad.
+
+![Interferencia constructiva (arriba) y destructiva (abajo)](img/ffe-ud6-23-interferencia.png)
+
+> En el examen: La refracción ha caído 2 veces (2301140 y 2502310): «¿qué fenómeno cambia la dirección de la luz al pasar de un medio a otro?» → refracción. Las trampas son reflexión (rebota, no pasa al otro medio), difracción (se abre en un hueco) e interferencia (dos ondas que se suman).
+
+> Ojo: Dónde falla mucha gente: refracción y reflexión. REFRACción = la luz pasa al otro medio y se tuerce. REFLexión = rebota como en un espejo.
+
+## El efecto fotoeléctrico
+
+El efecto fotoeléctrico es cuando la luz da en un material y le arranca electrones de la superficie. Esos electrones sueltos pueden moverse y formar una corriente eléctrica.
+
+![Efecto fotoeléctrico: la luz llega al material y salen electrones](img/ffe-ud6-24-efecto-fotoelectrico.png)
+
+Cómo funciona:
+
+- 1. Un fotón choca con un electrón y le da su energía.
+- 2. Si esa energía basta para soltarlo del átomo, el electrón sale.
+- 3. Si no basta, no sale ningún electrón, aunque la luz sea muy intensa.
+
+Dos ideas clave:
+
+- Que salgan electrones o no depende de la frecuencia de la luz (de la energía de cada fotón). Si la frecuencia no llega a un mínimo (el umbral), no sale nada.
+- Cuántos electrones salen depende de la intensidad: más intensidad = más fotones = más electrones.
+
+La ecuación de Einstein:
+
+$ h · f = E_0 + ½ · m · v_max² :: hache por efe es igual a e cero más un medio de eme por uve máxima al cuadrado
+
+- h · f: la energía del fotón (h por la frecuencia).
+- E_0: la energía mínima para arrancar el electrón (trabajo de extracción).
+- ½ · m · v²: la energía de movimiento con que sale el electrón.
+
+El efecto se da cuando la frecuencia supera el umbral E_0 / h, que es distinto para cada material.
+
+Se usa en las cámaras digitales, los paneles solares y los detectores de luz.
+
+## Los elementos optoelectrónicos
+
+Son los dispositivos que trabajan a la vez con electricidad y con luz. Se dividen en tres grupos:
+
+- 1. Emisores: convierten electricidad en luz. Ejemplos: el LED y el láser.
+- 2. Detectores: convierten luz en señal eléctrica. Ejemplos: fotodiodos, fototransistores, células solares y CCD.
+- 3. Fotoconductores: un tipo especial de detector cuya conductividad cambia con la luz (conducen más con luz). El ejemplo es el fotorresistor.
+
+![Detectores de luz: cuál es cuál](img/ffe-ud6-35-detectores-luz.png)
+
+## El fotorresistor (LDR)
+
+También se llama célula fotoconductora o LDR (resistencia que depende de la luz). Es una resistencia cuyo valor cambia con la luz. Se fabrica con un semiconductor de mucha resistencia, como el sulfuro de cadmio, y tiene dos patas.
+
+Cómo funciona: la luz da a los electrones la energía para soltarse. Aparecen electrones libres y huecos, que conducen. Por eso:
+
+- Con luz: su resistencia BAJA. Puede llegar a unos 50 Ω.
+- A oscuras: su resistencia es ALTA, del orden de megaohmios (millones de ohmios).
+
+![Símbolo del fotorresistor: una resistencia con flechas que entran](img/ffe-ud6-25-simbolo-ldr.png)
+
+Ejemplo con la ley de Ohm, con una pila de 5 V. A oscuras, con 1 MΩ:
+
+$ I = 5 / 1 000 000 = 0,000005 A = 5 µA :: cinco microamperios
+
+Con luz, con 50 Ω:
+
+$ I = 5 / 50 = 0,1 A = 100 mA :: cien miliamperios
+
+Con luz pasa muchísima más corriente.
+
+Se usa para medir la luz: las farolas que se encienden solas, las cámaras de fotos (para ajustar la exposición) y alarmas. Sus pegas: es lento (más que el fotodiodo) y le afectan la temperatura y el ruido.
+
+> En el examen: Ha caído 1 vez (2401760): «¿qué le pasa a un fotorresistor cuando le da la luz?» → disminuye su resistencia eléctrica.
+
+## Las células fotovoltaicas (paneles solares)
+
+Convierten la luz del sol directamente en electricidad. Están hechas de semiconductor, normalmente silicio.
+
+Cómo son por dentro:
+
+- Arriba, una capa antirreflejo para captar la mayor cantidad posible de luz.
+- Debajo, una unión P-N, que es la parte principal. Tiene un campo eléctrico dentro.
+
+Cómo funcionan: los fotones excitan electrones en la unión P-N y crean parejas electrón-hueco. El campo eléctrico interno separa los electrones de los huecos, y eso produce la corriente.
+
+![Panel y célula solar: la luz entra por arriba y la unión P-N produce corriente](img/ffe-ud6-26-celula-solar.jpg)
+
+La corriente depende de la intensidad de la luz, del material y de la forma de la célula. Los paneles de silicio cristalino aprovechan entre un 15 % y un 20 % de la luz.
+
+Ejemplo: si al panel le llegan 1000 W de luz y aprovecha el 20 %:
+
+$ 1000 · 0,20 = 200 W :: mil por cero coma veinte, doscientos vatios
+
+Se usan en tejados, en zonas sin red eléctrica y en grandes plantas solares.
+
+## Los fotodiodos
+
+Son diodos que detectan la luz y la convierten en corriente, usando el efecto fotoeléctrico. Tienen una unión P-N preparada para que la luz, al llegar, cree parejas electrón-hueco. Muchos llevan una lente que concentra la luz.
+
+Tres tipos:
+
+- PIN: tiene una capa sin dopar (intrínseca) entre la P y la N. La zona de transición es más ancha. Son rápidos y se usan en comunicaciones.
+- Schottky: la zona de transición está muy cerca de la superficie. Van bien con longitudes de onda cortas, como el ultravioleta.
+- De avalancha: trabajan con mucha tensión inversa. Los electrones que suelta la luz van tan rápido que, al chocar, sueltan más electrones. Hay mucha ganancia, pero depende de la temperatura.
+
+Los de silicio detectan luz visible e infrarroja cercana. Los de arseniuro de galio detectan infrarrojo más lejano y se usan en comunicaciones ópticas rápidas.
+
+Se usan en mandos a distancia, cámaras y en los receptores de fibra óptica.
+
+### LDR, fotodiodo y fototransistor: la diferencia
+
+Se diferencian en la velocidad y en la linealidad:
+
+- Fotodiodo: el más rápido en reaccionar a los cambios de luz.
+- Fototransistor: casi igual de rápido, pero es más difícil medir su intensidad.
+- LDR: el más lento y el menos lineal.
+
+## Los fototransistores
+
+Un fototransistor es un transistor bipolar en el que la luz hace el papel de la corriente de base. Por dentro y en su funcionamiento es igual que un transistor bipolar. Normalmente su pata de base se deja sin conectar, y en algunos modelos ni existe.
+
+![Símbolo del fototransistor: un transistor con flechas que entran por la base](img/ffe-ud6-27-simbolo-fototransistor.png)
+
+Cómo funciona: un fotón crea una pareja electrón-hueco en la unión. El electrón va al colector (N) y el hueco a la base (P). Esa pequeña corriente hace de corriente de base, y el transistor la amplifica. Es como un fotodiodo conectado a la base de un transistor.
+
+Comparado con el fotodiodo: es un poco más lento, pero da más corriente.
+
+Se usa en luces que se encienden solas, limpiaparabrisas automáticos, el cambio de luces largas a cortas en el coche, alarmas, receptores de fibra óptica y pulsioxímetros (los aparatos de la pinza en el dedo).
+
+> En el examen: Ha caído 2 veces (2301140 y 2415630): «¿qué dispositivo es como un transistor bipolar pero trabaja cuando la luz hace de corriente de base?» → fototransistor.
+
+## Los CCD
+
+CCD son las siglas en inglés de «dispositivo de acoplamiento de carga». Es el sensor que llevaban las cámaras digitales y los telescopios.
+
+Cómo funciona:
+
+- 1. Es una cuadrícula de celdas sensibles a la luz: los píxeles.
+- 2. Cuando la luz llega a un píxel, suelta electrones. Más luz, más carga.
+- 3. Aplicando tensiones por turnos, las cargas pasan de un píxel al siguiente hasta el final de la fila.
+- 4. Allí se leen y un convertidor analógico-digital (ADC) las pasa a números.
+
+Ventajas: imágenes de mucha calidad y resolución, poco ruido y sensible a muchos colores. Se usa en fotografía, astronomía y medicina.
+
+## Los fotomultiplicadores
+
+Sirven para detectar y amplificar luz muy débil. Funcionan con el efecto fotoeléctrico.
+
+![Fotomultiplicador: el fotón suelta un electrón en el fotocátodo y los dinodos lo multiplican](img/ffe-ud6-28-fotomultiplicador.png)
+
+Cómo funcionan:
+
+- 1. La luz entra por una ventana y da en el fotocátodo, que suelta electrones.
+- 2. Los electrones van hacia unos electrodos llamados dinodos. Cada dinodo tiene un poco más de tensión que el anterior, así que los atrae.
+- 3. Cada electrón que choca con un dinodo suelta varios más. Es una cascada.
+- 4. Al final, el ánodo recoge todos los electrones y da la señal de salida.
+
+Ejemplo: si cada dinodo multiplica por 4 y hay 5 dinodos:
+
+$ 4 · 4 · 4 · 4 · 4 = 4⁵ :: cuatro elevado a cinco
+
+$ 4⁵ = 1024 :: mil veinticuatro
+
+De un solo electrón salen 1024.
+
+Son muy sensibles, pero caros, grandes, frágiles y duran poco. Hay que usarlos a oscuras, y la corriente de salida no debe pasar de 1 o 2 µA. Se usan en astronomía, en la medida de la contaminación con láser, en detectores de partículas y en medicina.
+
+> En el examen: Ha caído 1 vez (2415630): «¿qué dispositivo se usa para detectar y amplificar luz débil?» → fotomultiplicador.
+
+## Las comunicaciones fotónicas: emisor, fibra y receptor
+
+Es mandar información con pulsos de luz en vez de con corriente. Ventajas: más velocidad, más capacidad, más eficiencia y más seguridad.
+
+Tiene tres partes:
+
+- 1. El emisor: crea la luz.
+- 2. El medio de transmisión: la fibra óptica.
+- 3. El receptor: recibe la luz y la vuelve a pasar a electricidad.
+
+Si la distancia es muy grande, por el camino se ponen repetidores, que regeneran la señal porque la fibra la va debilitando (atenuación). Hay tres tipos:
+
+- R: solo la amplifican.
+- 2R: la amplifican y le dan forma otra vez.
+- 3R: las dos cosas, y además la sincronizan de nuevo.
+
+### El emisor
+
+Normalmente es un láser (luz ordenada y en una sola dirección) o un LED. Se usan longitudes de onda cercanas al infrarrojo: las más comunes son 850, 1300 y 1550 nm.
+
+Lleva también un modulador, que cambia la intensidad, la frecuencia o la fase de la luz según la información que se manda.
+
+Lo que tiene que cumplir un emisor:
+
+- Dar luz de un solo color (monocromática).
+- Poder meter su luz fácilmente en la fibra.
+- Que su potencia se pueda cambiar electrónicamente (modular).
+- Responder rápido.
+
+### La fibra óptica
+
+Es un hilo con tres capas:
+
+- Núcleo: de vidrio o plástico, entre 4 y 1000 µm de grosor. Por aquí va la luz.
+- Revestimiento: rodea al núcleo y tiene un índice de refracción MÁS BAJO.
+- Recubrimiento: la capa de fuera, que protege.
+
+![Fibra óptica: núcleo, revestimiento y recubrimiento; el núcleo tiene más índice](img/ffe-ud6-29-fibra-optica.png)
+
+La luz avanza rebotando dentro del núcleo por reflexión total interna. Para que no se escape, tiene que llegar a la pared con un ángulo mayor que el ángulo crítico. Eso limita el ángulo máximo con que puede entrar la luz en la fibra (ángulo de aceptación). El seno de ese ángulo se llama apertura numérica:
+
+$ AN = sen A_cm = √(n² − c²) :: a ene es seno del ángulo de aceptación, raíz de ene al cuadrado menos ce al cuadrado
+
+Aquí n es el índice del núcleo y c el del revestimiento (no la velocidad de la luz).
+
+Ejemplo: núcleo n = 1,48 y revestimiento c = 1,46.
+
+$ n² = 1,48² = 2,1904 :: uno coma cuarenta y ocho al cuadrado
+
+$ c² = 1,46² = 2,1316 :: uno coma cuarenta y seis al cuadrado
+
+$ n² − c² = 2,1904 − 2,1316 = 0,0588 :: la resta
+
+$ AN = √0,0588 = 0,2425 :: la raíz
+
+$ A_cm = 14,0° :: con SHIFT sin, unos catorce grados
+
+La luz que entra con más de 14° respecto al eje de la fibra se pierde.
+
+Ventajas de la fibra: es pequeña y ligera, pierde poca señal, no le afectan las interferencias electromagnéticas y tiene un ancho de banda enorme.
+
+Dos tipos:
+
+- Monomodo: la luz va por un solo camino. Menos dispersión. Para distancias largas.
+- Multimodo: la luz va por varios caminos. Para distancias cortas y redes locales.
+
+### El receptor
+
+Convierte la luz otra vez en electricidad con un fotodetector, normalmente un fotodiodo, que da una corriente proporcional a la luz. Luego se amplifica y se saca la información. También puede llevar amplificadores ópticos, como los de fibra dopada con erbio (EDFA), que aumentan la luz sin pasarla a electricidad.
+
+> En el examen: De la fibra no hay preguntas en los oficiales registrados, pero el profe dijo en la clase 8 que quiere que se sepan las tres partes: emisor, fibra y receptor.
+
+## El MOSFET y la tecnología CMOS
+
+Este apartado es nuevo en el temario. Es la base de los procesadores y las memorias de los ordenadores.
+
+### El MOSFET
+
+El MOSFET es un transistor de efecto de campo. A diferencia del BJT, que se controla con una corriente (la de base), el MOSFET se controla con una tensión.
+
+Tiene cuatro terminales:
+
+- Puerta (G, gate).
+- Drenador (D, drain).
+- Fuente (S, source).
+- Sustrato o cuerpo (B). Muchas veces va unido a la fuente por dentro, y por eso fuera solo se ven tres patas.
+
+La puerta está separada del semiconductor por una capa aislante. Por eso, en continua, por la puerta no entra corriente. Pero se porta como un pequeño condensador: hay que cargarla y descargarla cada vez que el transistor cambia.
+
+![MOSFET de canal N: fuente y drenador tipo N sobre un sustrato tipo P, y la puerta encima](img/ffe-ud6-30-mosfet-canal-n.png)
+
+### El NMOS (canal N)
+
+- Fuente y drenador son de tipo N, sobre un sustrato de tipo P.
+- Si la tensión entre puerta y fuente (V_GS) es pequeña, no hay canal: el transistor está bloqueado.
+- Si V_GS sube, la puerta atrae electrones a la superficie. Cuando llega a la tensión umbral (V_TH), se forma un canal que une fuente y drenador, y puede pasar corriente.
+
+Resumen:
+
+- V_GS < V_TH → bloqueado.
+- V_GS > V_TH → puede conducir.
+
+Llegar a V_TH es solo el principio: para conducir mucha corriente hace falta bastante más tensión.
+
+### El PMOS (canal P)
+
+Es al revés: se fabrica sobre tipo N y conduce con huecos. Se enciende cuando la puerta está bastante por debajo de la fuente.
+
+> Recuerda: NMOS conduce con entrada ALTA (un 1). PMOS conduce con entrada BAJA (un 0).
+
+### El MOSFET como interruptor
+
+- En corte: no hay canal y la corriente es muy pequeña.
+- En conducción: el canal tiene una pequeña resistencia, R_DS(on). Esa resistencia gasta energía:
+
+$ P = I_D² · R_DS(on) :: potencia es la corriente de drenador al cuadrado por la resistencia
+
+Ejemplo: 2 A con una resistencia de 0,05 Ω.
+
+$ P = 2² · 0,05 :: dos al cuadrado por cero coma cero cinco
+
+$ P = 4 · 0,05 = 0,2 W :: cuatro por cero coma cero cinco, cero coma dos vatios
+
+Ojo con los nombres: la «saturación» de un MOSFET no es lo mismo que la saturación de un BJT. En digital, el MOSFET encendido trabaja en la zona lineal u óhmica, que es la que se parece a un interruptor cerrado.
+
+### La tecnología CMOS
+
+CMOS significa «metal-óxido-semiconductor complementario». Usa un NMOS y un PMOS juntos, uno complementando al otro.
+
+El circuito básico es el inversor CMOS:
+
+- Un PMOS entre la alimentación (V_DD) y la salida.
+- Un NMOS entre la salida y masa (0 V).
+
+![Inversor CMOS: el PMOS arriba, el NMOS abajo y la salida en medio](img/ffe-ud6-31-inversor-cmos.png)
+
+Cómo funciona:
+
+- Entrada baja (0): el NMOS se bloquea y el PMOS conduce. La salida se une a V_DD → salida alta (1).
+- Entrada alta (1): el NMOS conduce y el PMOS se bloquea. La salida se une a masa → salida baja (0).
+
+La salida es siempre lo contrario de la entrada: es una puerta NOT.
+
+Por qué gasta tan poco: en reposo, uno de los dos está siempre bloqueado, así que no hay camino directo de V_DD a masa. Solo hay pequeñas fugas.
+
+Donde más gasta es al cambiar de 0 a 1 o de 1 a 0, porque hay que cargar y descargar la capacidad de la salida. La potencia al conmutar es, aproximadamente:
+
+$ P ≈ α · C_L · V_DD² · f :: potencia es alfa por ce ele por uve de de al cuadrado por efe
+
+- α: lo a menudo que conmuta (actividad).
+- C_L: la capacidad que se carga.
+- V_DD: la tensión de alimentación.
+- f: la frecuencia.
+
+Ejemplo: α = 0,2, C_L = 10 pF, V_DD = 1 V y f = 1 GHz.
+
+$ 10 pF = 10 · 10⁻¹² F = 10⁻¹¹ F :: diez picofaradios
+
+$ 1 GHz = 10⁹ Hz :: un gigahercio
+
+$ P = 0,2 · 10⁻¹¹ · 1² · 10⁹ :: la fórmula con los números
+
+$ P = 0,2 · 10⁻² = 0,002 W = 2 mW :: dos milivatios
+
+Si la tensión sube a 2 V, V_DD² pasa de 1 a 4:
+
+$ P = 2 mW · 4 = 8 mW :: el doble de tensión gasta cuatro veces más
+
+Por eso los procesadores bajan la tensión para gastar menos: la tensión va al cuadrado.
+
+Combinando PMOS y NMOS se hacen las puertas NAND, NOR y todas las demás. Con esas puertas se construyen sumadores, registros, memorias y procesadores.
+
+> En el examen: No hay ninguna pregunta del MOSFET ni del CMOS en los oficiales registrados. El profe dijo en la clase 8 que hay que saber la diferencia entre BJT (se controla con corriente) y MOSFET (se controla con tensión), y que el CMOS es la base de los ordenadores.
+
+## Lo que cae y no está en este temario: baterías y consumo
+
+En dos exámenes (12532 y 18220) han caído preguntas de aplicación que el temario actual no explica. Hay que saberlas de memoria.
+
+### Baterías: los compuestos
+
+En 12532, la INCORRECTA es: «ácido-plomo, como las baterías de los portátiles». Es falsa porque las de ácido-plomo son las de los coches. Las otras son correctas:
+
+- Níquel-cadmio (Ni-Cd): móviles antiguos (2G).
+- Iones de litio (Li-ion): móviles actuales.
+- Níquel-metal hidruro (Ni-MH): pilas AAA recargables.
+
+### Baterías: protecciones y datos
+
+En 12532, la correcta: las protecciones son diodos y sensores de temperatura, y los datos de una batería son voltaje (V), capacidad de carga (mAh) y energía (mWh).
+
+Ejemplo de cómo se relacionan: una batería de 3,7 V y 3000 mAh guarda:
+
+$ 3,7 · 3000 = 11 100 mWh :: tres coma siete por tres mil
+
+$ 11 100 mWh = 11,1 Wh :: once coma uno vatios hora
+
+### Consumo de los aparatos
+
+En 18220: «¿en qué situaciones gastan electricidad los aparatos?» → todas: encendidos, en stand-by y apagados pero enchufados.
+
+## Resumen
+
+- 1. Un semiconductor conduce «a medias» y se puede controlar con el dopaje.
+- 2. Impurezas donadoras (5 electrones, grupo V) → zona N. Aceptadoras (3 electrones, grupo III, crean huecos) → zona P.
+- 3. El diodo es el dispositivo semiconductor más simple: una zona P (ánodo) y una N (cátodo).
+- 4. El diodo deja pasar la corriente en un solo sentido, el que marca la flecha del símbolo.
+- 5. Directa (P al +): pasa. Inversa (N al +): no pasa.
+- 6. Zener: conduce en inversa a partir de V_Z y fija la tensión. Se usa para proteger y para recortar. Si la tensión está por encima mucho tiempo, se daña.
+- 7. LED: da luz. Fotodiodo: detecta luz.
+- 8. Rectificador de media onda: 1 diodo, quita media onda. De onda completa: 2 diodos.
+- 9. Optoacoplador: LED + detector sin contacto eléctrico. Aísla circuitos.
+- 10. El transistor bipolar tiene emisor, base y colector, y dos uniones P-N.
+- 11. Zonas del transistor: corte (abierto), activa (amplifica) y saturación (cerrado, como una resistencia).
+- 12. La luz es onda y partícula (fotón), viaja a 3 · 10⁸ m/s en el vacío y no necesita medio.
+- 13. Refracción: se tuerce al cambiar de medio. Reflexión: rebota. Difracción: se abre en un hueco. Interferencia: dos ondas se suman.
+- 14. Efecto fotoeléctrico: la luz arranca electrones.
+- 15. Optoelectrónicos: emisores (LED, láser), detectores (fotodiodo, fototransistor, célula solar, CCD) y fotoconductores (fotorresistor).
+- 16. LDR: con luz baja su resistencia. Fotomultiplicador: amplifica luz débil.
+- 17. Comunicación óptica: emisor, fibra y receptor.
+- 18. MOSFET: se controla con tensión. CMOS = NMOS + PMOS, gasta muy poco y es la base de los ordenadores.
+
+## Chuleta: qué cae y cómo se responde
+
+- Dopaje que da cargas positivas → tipo P.
+- Zona P → impurezas aceptadoras (grupo III). Zona N → donadoras (grupo V).
+- Los semiconductores SÍ forman enlaces covalentes.
+- El semiconductor más simple → el diodo.
+- Diodo → ánodo y cátodo (base y colector son del transistor).
+- P al + y N al − → directa → deja pasar.
+- N al + y P al − → inversa → bloquea.
+- «La polarización inversa permite el paso» → FALSO.
+- Rectificador de media onda → elimina la mitad de la señal.
+- Rectificador de onda completa → 2 diodos. Pasa la alterna del enchufe a continua.
+- Zener → conduce en inversa al llegar a V_Z; trabaja en la zona de ruptura.
+- Zener con tensión siempre por encima de V_Z → se daña.
+- Zener en paralelo → V_X como MÁXIMO V_Z.
+- Optoacoplador → aislar drivers de señal de otros dispositivos.
+- Transistor → emisor, base y colector.
+- BJT y diodo → los dos con uniones P-N.
+- Zona activa → amplifica.
+- «En la zona activa se porta como una resistencia» → FALSO (eso es la saturación).
+- Zona de funcionamiento → corte, activa o saturación.
+- Cambio de dirección al pasar de medio → refracción.
+- Como un BJT pero la luz hace de base → fototransistor.
+- LDR con luz → baja su resistencia.
+- Amplificar luz débil → fotomultiplicador.
+- Baterías de ácido-plomo → coches (no portátiles).
+- Los aparatos gastan → encendidos, en stand-by y apagados enchufados.
+
+## Mapa de contenidos
+
+![Mapa de contenidos de la unidad 6](img/ffe-ud6-32-mapa-contenidos.png)
