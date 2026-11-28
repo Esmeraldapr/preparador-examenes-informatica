@@ -1,0 +1,1156 @@
+En las cinco unidades anteriores hemos calculado todo de forma exacta: un límite daba 3, una derivada daba 2·x, una integral daba 9. En esta última unidad cambiamos de idea. Hay problemas que no se pueden resolver con una fórmula exacta, o que se pueden pero con una cuenta tan larga que no sirve para nada. Para esos problemas están los métodos numéricos.
+
+Un método numérico no da la respuesta exacta. Da un número aproximado, por ejemplo 1,895, y se va acercando más y más a la respuesta a base de repetir cuentas sencillas. Por eso van tan unidos a los ordenadores: un ordenador repite cuentas millones de veces sin cansarse.
+
+La unidad tiene cinco bloques: los errores (cuánto nos equivocamos al aproximar), los ceros de funciones (dónde vale 0 una función), la interpolación (inventar valores entre puntos que conocemos), la derivación numérica y la integración numérica.
+
+En el examen esta unidad cae siempre. En los seis exámenes oficiales cargados han caído 29 preguntas de la UD6, 4 o 5 en cada examen. Casi todas son de teoría corta (qué es el error de redondeo, qué método garantiza encontrar el cero) o de una cuenta corta (el error del volumen de un cubo, dos pasos de Newton-Raphson).
+
+> Viaja: Puedes escuchar este tema entero con el botón de play. Las cuentas van una por línea, así que se pueden seguir de oído.
+
+> Recuerda: En esta unidad los decimales se escriben con punto, como en la calculadora: 0.6 es lo mismo que 0,6. En este tema verás las dos formas.
+
+## Por qué hacen falta los métodos numéricos
+
+La ciencia y la ingeniería describen el mundo con modelos matemáticos: fórmulas que dicen cómo se mueve un coche, cómo se enfría un procesador o cómo crece una cola de peticiones en un servidor. Estudiar el modelo sirve para entender el fenómeno y para predecir qué va a pasar.
+
+El problema es que muchas veces los métodos exactos, los que hemos visto hasta ahora, no sirven. Hay cuatro motivos:
+
+- El método exacto no encaja con ese modelo.
+- Se puede aplicar, pero es tan largo y complicado que no compensa.
+- Sale una solución exacta, pero tan enrevesada que no se puede interpretar.
+- Directamente no existe ningún método exacto que resuelva el problema.
+
+En esos casos se usan las técnicas numéricas. Con más o menos cuentas, siempre dan una solución aproximada en forma de número. Sin los ordenadores, estas técnicas no se usarían tanto como hoy.
+
+![Figura del temario: redondear un número que está justo en medio. 34,665 está a 0,005 de 34,66 y a 0,005 de 34,67](img/cal-ud6-01-redondeo-punto-medio.png)
+
+> Recuerda: En esta asignatura, si la cifra que quitas es 5 o más, la anterior sube una unidad. Así, 34,665 redondeado a dos decimales es 34,67.
+
+## De dónde salen los errores
+
+Cuando calculamos con números aproximados nos equivocamos un poco. Eso es el error. En cualquier cálculo numérico hay que vigilar los errores para saber cuánto se parece el resultado a la verdad.
+
+Los errores tienen dos grandes orígenes.
+
+### 1. Errores de la formulación del problema
+
+Son los que vienen de cómo se ha planteado el problema, antes de hacer ninguna cuenta.
+
+- El modelo matemático es solo una aproximación de la realidad. Por ejemplo, en un problema de mecánica normal se ignoran los efectos de la relatividad. Este error casi siempre es tan pequeño que no importa. Pero si no lo es, el resultado será poco preciso, por muy bien que hagamos las cuentas.
+- Los datos de partida no son perfectos: constantes físicas y medidas tomadas en el laboratorio. Las medidas tienen errores al azar, y tratarlos es complicado pero necesario.
+
+### 2. Errores del método (error computacional)
+
+Son los que aparecen al hacer las cuentas. Hay tres tipos.
+
+- Error de bulto: equivocarse al hacer las operaciones. Es el típico fallo al hacer cuentas a mano o al teclear en la calculadora. Con ordenadores es raro, pero puede haberlo: el programador puede escribir mal el programa, y el programa calcula perfectamente un resultado equivocado.
+- Error de truncamiento: el que aparece al cortar un proceso infinito para hacerlo finito. Por ejemplo, cambiar una suma de infinitos términos por una suma de unos pocos.
+- Error de redondeo: el que aparece porque no se puede calcular con infinitos decimales. Muchos números tienen infinitos decimales y hay que redondearlos. Y aunque un número se pueda escribir exacto, al dividir o multiplicar pueden salir más decimales de los que caben.
+
+### Ejemplo con números: el truncamiento de eˣ
+
+El número eˣ se puede escribir como una suma de infinitos términos:
+
+$ eˣ = 1 + x + x²/2! + x³/3! + x⁴/4! + … :: e elevado a equis es uno más equis más equis al cuadrado partido por dos factorial más equis al cubo partido por tres factorial, y así sin fin
+
+El método exacto suma infinitos términos. El método numérico se queda con los primeros n términos y tira el resto. Lo que se tira es el error de truncamiento.
+
+Con números, para x = 1 y cuatro términos:
+
+$ 1 + 1 + 1/2 + 1/6 :: uno más uno más un medio más un sexto
+
+$ = 2,6667 :: da dos coma seis seis seis siete
+
+El valor de verdad es e = 2,7183. La diferencia, 0,05, es el error de truncamiento.
+
+### Cómo se escribe
+
+El valor exacto de un número se escribe x. Su valor aproximado se escribe con una tilde encima: x̃, que se lee «equis tilde».
+
+### Ejemplo con números: el redondeo de 2/3
+
+$ 2/3 = 0,666666… :: dos tercios es cero coma seis periodo
+
+Con infinitos seises no se puede trabajar. Se redondea, por ejemplo, a 6 decimales:
+
+$ x̃ = 0,666667 :: equis tilde es cero coma seis seis seis seis seis siete
+
+Al usar 0,666667 en vez de 2/3 se comete un error de redondeo.
+
+> En el examen: Es de lo que más cae de la UD6. «El error debido a que los cálculos no pueden hacerse con precisión ilimitada» es el error de redondeo: 3 veces (2200230, 2401480, 2500130). «El error debido a equivocaciones al hacer las operaciones» es el error de bulto: 1 vez (2410440). «Una fuente de error computacional es…» el redondeo de los números al operar: 1 vez (12052). «Uno de los factores de los errores en los cálculos es…» la formulación del problema: 1 vez (12052).
+
+> Ojo: Dónde falla mucha gente: confundir truncamiento y redondeo. Truncamiento es cortar un proceso infinito o cortar decimales sin mirar el siguiente. Redondeo es no poder usar infinitos decimales, mirando la cifra siguiente para subir o no.
+
+## El error absoluto
+
+### Primero con números
+
+Tienes el número 2,387 y lo redondeas a dos decimales. La tercera cifra decimal es un 7, que es 5 o más, así que el 8 sube a 9.
+
+$ x = 2,387 :: el valor exacto es dos coma tres ocho siete
+
+$ x̃ = 2,39 :: el valor aproximado es dos coma tres nueve
+
+$ eₐ(x) = |2,387 − 2,39| :: el error absoluto es el valor absoluto de dos coma tres ocho siete menos dos coma tres nueve
+
+$ = |−0,003| :: es el valor absoluto de menos cero coma cero cero tres
+
+$ = 0,003 :: que es cero coma cero cero tres
+
+### Ahora con letras
+
+El error absoluto es la distancia entre el valor exacto y el aproximado. Lleva valor absoluto, así que nunca es negativo.
+
+$ eₐ(x) = |x − x̃| :: el error absoluto de equis es el valor absoluto de equis menos equis tilde
+
+Casi nunca conocemos el valor exacto, así que tampoco conocemos el error exacto. Lo que se tiene es una cota: un número que el error no pasa nunca. Se llama ε, «épsilon».
+
+$ |eₐ(x)| ≤ εₐ(x) :: el error absoluto es menor o igual que épsilon a
+
+Con esa cota, el valor exacto se escribe así:
+
+$ x = x̃ ± εₐ(x) :: equis es equis tilde más menos épsilon a
+
+Se lee «el valor está en x̃, como mucho a una distancia εₐ por arriba o por abajo».
+
+> En el examen: «La diferencia entre el valor exacto y el valor aproximado del número se llama…» error absoluto: 2 veces (2200230 y 2512770). La trampa es «error relativo».
+
+## El error relativo
+
+### Primero con números
+
+Seguimos con el mismo redondeo: 2,387 a 2,39.
+
+$ eᵣ(x) = |2,387 − 2,39| / 2,387 :: el error relativo es el valor absoluto de la diferencia partido por dos coma tres ocho siete
+
+$ = 0,003 / 2,387 :: es cero coma cero cero tres partido por dos coma tres ocho siete
+
+$ = 0,0013 :: que es cero coma cero cero uno tres
+
+Multiplicado por 100 es un 0,13 %. Al redondear nos hemos equivocado en un 0,13 % del número.
+
+### Ahora con letras
+
+El error relativo es el error absoluto dividido entre el valor exacto. Dice cuánto nos equivocamos en proporción al tamaño del número.
+
+$ eᵣ(x) = eₐ(x) / |x| :: el error relativo es el error absoluto partido por el valor absoluto de equis
+
+Solo vale si x no es 0, porque no se puede dividir entre 0.
+
+Igual que antes, se suele usar una cota εᵣ, y el valor exacto se escribe así:
+
+$ x = x̃ · (1 ± εᵣ(x)) :: equis es equis tilde por uno más menos épsilon erre
+
+Por qué importa el relativo: equivocarse en 1 metro al medir una mesa es muchísimo. Equivocarse en 1 metro al medir la distancia de Madrid a Burgos no es nada. El error absoluto es el mismo, 1 metro. El relativo es muy distinto.
+
+## Cifras significativas, redondeo y truncamiento
+
+### Qué son las cifras significativas
+
+Las cifras significativas de un número son los dígitos que de verdad dan información. Se cuentan desde la primera cifra que no es 0 hasta la última que no es 0, contando esas dos.
+
+- 0,00352 tiene 3 cifras significativas: 3, 5 y 2. Los ceros de delante solo colocan la coma.
+- 4,050 tiene 3 si el último 0 sobra: 4, 0 y 5. El 0 de en medio sí cuenta, porque está entre dos cifras que no son 0.
+
+> En el examen: «Se denomina cifras significativas de un número al…» número de dígitos entre la primera y la última cifra no nula, incluidas estas: 2 veces (2401480 y 2410440).
+
+### Redondear
+
+Para redondear a d decimales se quitan las cifras que sobran. Si la primera que quitas es 5 o más, la anterior sube una unidad. Si es 4 o menos, se queda igual. Al número redondeado a d decimales se le llama x con una d entre paréntesis arriba: x⁽ᵈ⁾.
+
+Si se redondea bien, el error no pasa nunca de media unidad del último decimal:
+
+$ |x − x⁽ᵈ⁾| ≤ ½ · 10⁻ᵈ :: el valor absoluto de equis menos equis de d es menor o igual que un medio por diez elevado a menos d
+
+Con d = 3, la cota es ½ · 0,001 = 0,0005.
+
+### Ejemplo: redondear 35,47846
+
+A cuatro decimales. La quinta cifra es un 6, así que el 4 sube a 5.
+
+$ x⁽⁴⁾ = 35,4785 :: equis de cuatro es treinta y cinco coma cuatro siete ocho cinco
+
+$ |35,47846 − 35,4785| :: el valor absoluto de treinta y cinco coma cuatro siete ocho cuatro seis menos treinta y cinco coma cuatro siete ocho cinco
+
+$ = 0,00004 :: es cero coma cero cero cero cero cuatro
+
+$ = 4 · 10⁻⁵ :: cuatro por diez a la menos cinco
+
+Y 4 · 10⁻⁵ es menor que ½ · 10⁻⁴ = 5 · 10⁻⁵. Está bien redondeado.
+
+A tres decimales. La cuarta cifra es un 4, así que el 8 se queda igual.
+
+$ x⁽³⁾ = 35,478 :: equis de tres es treinta y cinco coma cuatro siete ocho
+
+$ |35,47846 − 35,478| :: el valor absoluto de treinta y cinco coma cuatro siete ocho cuatro seis menos treinta y cinco coma cuatro siete ocho
+
+$ = 0,00046 :: es cero coma cero cero cero cuatro seis
+
+$ = 4,6 · 10⁻⁴ :: cuatro coma seis por diez a la menos cuatro
+
+Y 4,6 · 10⁻⁴ es menor que ½ · 10⁻³ = 5 · 10⁻⁴. Está bien.
+
+Si alguien redondeara mal a 35,479, el error sería este:
+
+$ |35,47846 − 35,479| = 5,4 · 10⁻⁴ :: el error sería cinco coma cuatro por diez a la menos cuatro
+
+Que pasa de 5 · 10⁻⁴. Por eso ese redondeo está mal.
+
+### Truncar
+
+Truncar es cortar los decimales que sobran sin mirar nada: ni se sube ni se baja. El error es como mucho una unidad entera del último decimal:
+
+$ |x − x⁽ᵈ⁾| ≤ 1 · 10⁻ᵈ :: el valor absoluto de equis menos equis de d es menor o igual que uno por diez a la menos d
+
+### Ejemplo: truncar 35,47846
+
+A cuatro decimales se corta y queda 35,4784.
+
+$ |35,47846 − 35,4784| = 6 · 10⁻⁵ :: el error es seis por diez a la menos cinco
+
+Menor que 1 · 10⁻⁴. A tres decimales queda 35,478, con error 4,6 · 10⁻⁴, menor que 1 · 10⁻³.
+
+> En el examen: «El error absoluto al expresar x = 25,37849 redondeado a 4 decimales es…» 1 vez (12052). Las cuentas:
+
+$ x⁽⁴⁾ = 25,3785 :: la quinta cifra es un nueve, así que el cuatro sube a cinco
+
+$ |25,37849 − 25,3785| :: el valor absoluto de la resta
+
+$ = 0,00001 :: es cero coma cero cero cero cero uno
+
+$ = 10⁻⁵ :: que es diez a la menos cinco
+
+> En el examen: En las actividades autoevaluables de la unidad sale x = 39,174. Redondeado a un decimal es 39,2 (no 39,1, porque la cifra que se quita es un 7). El error absoluto es |39,174 − 39,2| = 0,026, el valor exacto se escribe 39,2 ± 0,026 (con «más menos», no solo «más»), y el error relativo es 0,026 / 39,174.
+
+## Propagación de errores: la idea
+
+Imagina que mides el lado de un cubo y te equivocas un poco. Luego calculas el volumen con ese lado. El error del lado «se propaga» al volumen: el volumen también sale con error. La pregunta es cuánto.
+
+El planteamiento es este:
+
+- Conocemos varias medidas con su error: x ± εₐ(x), y ± εₐ(y), …
+- Calculamos con ellas una función z = f(x, y, …).
+- Queremos saber el error de z.
+
+Para escribir más corto, aquí ya no se pone la tilde: x es el valor medido.
+
+La regla general usa las derivadas parciales de la UD5. Cada variable aporta su error multiplicado por lo que cambia la función con esa variable:
+
+$ εₐ(z) ≈ |∂f/∂x| · εₐ(x) + |∂f/∂y| · εₐ(y) + … :: el error de zeta es aproximadamente el valor absoluto de la derivada parcial respecto de equis por el error de equis, más el valor absoluto de la parcial respecto de i griega por el error de i griega, y así con todas
+
+Todo va en valor absoluto y se suma: los errores nunca se restan entre sí.
+
+> Ojo: Esta es la misma fórmula del error de una medida de la UD5. Allí cayó z = 2·x·y², con resultado 24,0 ± 4,0 (2410440).
+
+## Propagación en suma, resta, producto y cociente
+
+Tenemos dos medidas, x e y, con sus errores absolutos εₐ(x) y εₐ(y), y sus errores relativos:
+
+$ εᵣ(x) = εₐ(x) / |x| :: el error relativo de equis es el error absoluto de equis partido por el valor absoluto de equis
+
+$ εᵣ(y) = εₐ(y) / |y| :: lo mismo con i griega
+
+Aplicando la regla general a cada operación salen cuatro reglas.
+
+### Suma: z = x + y
+
+Las dos derivadas parciales valen 1.
+
+$ εₐ(z) = εₐ(x) + εₐ(y) :: el error de la suma es la suma de los errores absolutos
+
+### Resta: z = x − y
+
+Las derivadas valen 1 y −1, pero van en valor absoluto, así que las dos cuentan como 1.
+
+$ εₐ(z) = εₐ(x) + εₐ(y) :: el error de la resta también es la suma de los errores absolutos
+
+> Ojo: Dónde falla mucha gente: en la resta, los errores se SUMAN, no se restan. Restar dos medidas no quita error, lo acumula.
+
+### Producto: z = x · y
+
+La parcial respecto de x es y, y la parcial respecto de y es x.
+
+$ εₐ(z) = |y| · εₐ(x) + |x| · εₐ(y) :: el error del producto es el valor absoluto de i griega por el error de equis, más el valor absoluto de equis por el error de i griega
+
+Sacando factor común |x · y| queda la forma bonita, con errores relativos:
+
+$ εₐ(z) = |z| · (εᵣ(x) + εᵣ(y)) :: el error del producto es el valor absoluto de zeta por la suma de los errores relativos
+
+En el producto se suman los errores relativos.
+
+### Cociente: z = x / y
+
+La parcial respecto de x es 1/y, y la parcial respecto de y es −x/y².
+
+$ εₐ(z) = |1/y| · εₐ(x) + |x/y²| · εₐ(y) :: el error del cociente es el valor absoluto de uno partido por i griega por el error de equis, más el valor absoluto de equis partido por i griega al cuadrado por el error de i griega
+
+Y sacando factor común queda igual que en el producto:
+
+$ εₐ(z) = |z| · (εᵣ(x) + εᵣ(y)) :: el error del cociente es el valor absoluto de zeta por la suma de los errores relativos
+
+### Ejemplo con números
+
+x = 2,0 ± 0,1 e y = 3,0 ± 0,2.
+
+Suma, z₁ = x + y = 5,0:
+
+$ εₐ(z₁) = 0,1 + 0,2 :: el error de la suma es cero coma uno más cero coma dos
+
+$ = 0,3 :: que es cero coma tres
+
+Resta, z₂ = x − y = −1,0:
+
+$ εₐ(z₂) = 0,1 + 0,2 :: el error de la resta también es cero coma uno más cero coma dos
+
+$ = 0,3 :: que es cero coma tres
+
+Producto, z₃ = x · y = 6,0. Primero los errores relativos:
+
+$ εᵣ(x) = 0,1 / 2,0 = 0,05 :: el relativo de equis es cero coma uno entre dos, cero coma cero cinco
+
+$ εᵣ(y) = 0,2 / 3,0 = 0,0667 :: el relativo de i griega es cero coma dos entre tres, cero coma cero seis seis siete
+
+$ 0,05 + 0,0667 = 0,1167 :: la suma de relativos es cero coma uno uno seis siete
+
+$ εₐ(z₃) = 6,0 · 0,1167 :: el error del producto es seis por cero coma uno uno seis siete
+
+$ = 0,7 :: que es cero coma siete
+
+Cociente, z₄ = x / y = 0,667:
+
+$ εₐ(z₄) = 0,667 · 0,1167 :: el error del cociente es cero coma seis seis siete por cero coma uno uno seis siete
+
+$ = 0,078 :: que es cero coma cero siete ocho
+
+(Es lo mismo que 0,7 / 9,0.)
+
+### Lo que cae: áreas y volúmenes con error
+
+Un cuadrado de lado l tiene área A = l². Es un producto, l · l, así que el error relativo se cuenta dos veces. Un cubo, V = l³, lo cuenta tres veces.
+
+$ εₐ(A) = 2 · l · εₐ(l) :: el error del área del cuadrado es dos por el lado por el error del lado
+
+$ εₐ(V) = 3 · l² · εₐ(l) :: el error del volumen del cubo es tres por el lado al cuadrado por el error del lado
+
+Cubo de lado 2 m con error de 10 cm. Primero se pasa a metros: 10 cm = 0,1 m.
+
+$ V = 2³ :: el volumen es dos al cubo
+
+$ = 8 m³ :: ocho metros cúbicos
+
+$ εₐ(V) = 3 · 2² · 0,1 :: el error es tres por dos al cuadrado por cero coma uno
+
+$ = 3 · 4 · 0,1 :: tres por cuatro por cero coma uno
+
+$ = 1,2 m³ :: uno coma dos metros cúbicos
+
+Resultado: 8,0 ± 1,2 m³.
+
+Chapa cuadrada de 30 cm con error de 1 cm.
+
+$ A = 30² = 900 cm² :: el área es treinta al cuadrado, novecientos centímetros cuadrados
+
+$ εₐ(A) = 2 · 30 · 1 :: el error es dos por treinta por uno
+
+$ = 60 cm² :: sesenta centímetros cuadrados
+
+Resultado: 900 ± 60 cm².
+
+Chapa rectangular de base 2 m ± 4 cm y altura 1,5 m ± 3 cm. Es un producto: A = b · h.
+
+$ A = 2 · 1,5 = 3 m² :: el área es dos por uno coma cinco, tres metros cuadrados
+
+$ εₐ(A) = |h| · εₐ(b) + |b| · εₐ(h) :: el error es la altura por el error de la base más la base por el error de la altura
+
+$ = 1,5 · 0,04 + 2 · 0,03 :: uno coma cinco por cero coma cero cuatro más dos por cero coma cero tres
+
+$ = 0,06 + 0,06 :: cero coma cero seis más cero coma cero seis
+
+$ = 0,12 m² :: cero coma doce metros cuadrados
+
+Resultado: 3 ± 0,12 m².
+
+> En el examen: Es lo que más cae con cuentas de la UD6. Volumen del cubo de 2 m con error de 10 cm, 8 ± 1,2 m³: 2 veces (2200230 y 2401480). Chapa cuadrada de 30 cm ± 1 cm, 900 ± 60 cm²: 1 vez (2500130). Chapa rectangular, 3 ± 0,12 m²: 1 vez (2512770). «El error absoluto al sumar dos magnitudes es…» la suma de los errores absolutos: 1 vez (2410440). «Al restar dos magnitudes…» también la suma: 1 vez (2200230).
+
+> Ojo: Dónde falla mucha gente: no pasar los centímetros a metros. Con el cubo, 3 · 4 · 10 = 120 no tiene sentido: el error tiene que ir en las mismas unidades que el lado.
+
+## Vídeos del profe: transmisión de errores
+
+El profesor recomienda cuatro vídeos cortos con ejemplos resueltos de propagación de errores. Están en la lista de enlaces del final y te salen también en el plan.
+
+- Error en la estimación de la superficie de una esfera. La superficie es S = 4·π·r²: como el cuadrado, el error relativo del radio cuenta dos veces.
+- Error en la estimación del volumen de una esfera. El volumen es V = (4/3)·π·r³: como el cubo, el error relativo del radio cuenta tres veces.
+- Error en la estimación de una distancia.
+- Error en la estimación de una velocidad. La velocidad es distancia entre tiempo, un cociente: se suman los errores relativos.
+
+> Vídeo: Son la misma idea que las preguntas del cubo y de las chapas, con otras fórmulas. Si entiendes uno, entiendes todos.
+
+## Ceros de funciones: la idea
+
+Un cero de una función f es un número c donde la función vale 0: f(c) = 0. En la gráfica, es donde la curva corta al eje X.
+
+Buscar ceros sirve para resolver ecuaciones. Cualquier ecuación se puede pasar a la forma «algo = 0».
+
+### Ejemplo: x/2 = sen(x)
+
+Esta ecuación no se puede despejar con las reglas de siempre. Se pasa todo a un lado:
+
+$ f(x) = sen(x) − x/2 :: efe de equis es seno de equis menos equis medios
+
+Y ahora la pregunta es: ¿dónde vale 0 esta función? No hay fórmula exacta, así que se usan métodos numéricos. Con esta misma función se prueban los cinco métodos de la unidad, buscando el cero que hay entre 0,5 y 3. Todos llegan a c ≈ 1,895.
+
+Comprobación del cambio de signo en los extremos, con la calculadora en radianes:
+
+$ f(0,5) = sen(0,5) − 0,25 :: efe de cero coma cinco es seno de cero coma cinco menos cero coma veinticinco
+
+$ = 0,479 − 0,25 = 0,229 :: cero coma cuatro siete nueve menos cero coma veinticinco, cero coma dos dos nueve, positivo
+
+$ f(3) = sen(3) − 1,5 :: efe de tres es seno de tres menos uno coma cinco
+
+$ = 0,141 − 1,5 = −1,359 :: cero coma uno cuatro uno menos uno coma cinco, menos uno coma tres cinco nueve, negativo
+
+Un extremo da positivo y el otro negativo: por Bolzano (UD2) hay al menos un cero en medio.
+
+> Recuerda: En toda esta unidad, el seno y el coseno van en radianes. En la Casio: SHIFT + MENU → 2 → 2.
+
+## Método de bisección
+
+### La idea
+
+Es como buscar una palabra en el diccionario abriéndolo siempre por la mitad. Se parte de un intervalo [a, b] donde la función cambia de signo:
+
+$ f(a) · f(b) < 0 :: efe de a por efe de be es menor que cero
+
+Eso quiere decir que un extremo es positivo y el otro negativo. Si además la función es continua, Bolzano asegura que hay un cero dentro.
+
+Los pasos:
+
+- 1. Se calcula el punto medio: xₘ = (a + b) / 2.
+- 2. Se calcula f(xₘ).
+- 3. Si f(xₘ) = 0, ya está: es el cero.
+- 4. Si f(a) y f(xₘ) tienen signos distintos, el cero está en la mitad izquierda: el nuevo intervalo es [a, xₘ].
+- 5. Si no, está en la mitad derecha: el nuevo intervalo es [xₘ, b].
+- 6. Se repite con el intervalo nuevo.
+
+El cero que se da al final es el punto medio del último intervalo.
+
+### Cuántos pasos hacen falta
+
+Cada paso parte el intervalo por la mitad. Después de n pasos, el ancho es:
+
+$ e = (b₀ − a₀) / 2ⁿ :: el ancho es el intervalo inicial partido por dos elevado a ene
+
+Si queremos que el error sea menor que un tope eₘₐₓ:
+
+$ n > log₂((b₀ − a₀) / eₘₐₓ) :: ene tiene que ser mayor que el logaritmo en base dos del ancho inicial partido por el error máximo
+
+Con números: de [0,5; 3] (ancho 2,5) a un error de 0,01:
+
+$ 2,5 / 0,01 = 250 :: dos coma cinco entre cero coma cero uno es doscientos cincuenta
+
+$ log₂(250) ≈ 7,97 :: el logaritmo en base dos de doscientos cincuenta es casi ocho
+
+Hacen falta 8 pasos.
+
+Es sencillo y robusto: si la función es continua y cambia de signo, siempre encuentra un cero. Su defecto es que es lento.
+
+### Ejemplo: sen(x) − x/2 en [0,5; 3]
+
+![Los intervalos de la bisección, paso a paso, cada vez más pequeños alrededor del cero 1,895](img/cal-ud6-05-biseccion.png)
+
+Paso 0. Intervalo [0,5; 3]. f(0,5) = 0,229 positivo, f(3) = −1,359 negativo.
+
+$ xₘ = (0,5 + 3) / 2 = 1,75 :: el punto medio es uno coma setenta y cinco
+
+$ f(1,75) = 0,109 :: positivo, como el de la izquierda
+
+El cero está a la derecha: nuevo intervalo [1,75; 3].
+
+Paso 1.
+
+$ xₘ = (1,75 + 3) / 2 = 2,375 :: el punto medio es dos coma tres siete cinco
+
+$ f(2,375) = −0,494 :: negativo, como el de la derecha
+
+El cero está a la izquierda: nuevo intervalo [1,75; 2,375].
+
+Paso 2.
+
+$ xₘ = 2,063 :: el punto medio es dos coma cero seis tres
+
+$ f(2,063) = −0,150 :: negativo
+
+Nuevo intervalo [1,75; 2,063].
+
+Paso 3.
+
+$ xₘ = 1,906 :: el punto medio es uno coma nueve cero seis
+
+$ f(1,906) = −0,009 :: negativo, ya muy cerca de cero
+
+Nuevo intervalo [1,75; 1,906].
+
+Paso 4.
+
+$ xₘ = 1,828 :: el punto medio es uno coma ocho dos ocho
+
+$ f(1,828) = 0,053 :: positivo
+
+Nuevo intervalo [1,828; 1,906].
+
+Paso 5.
+
+$ xₘ = 1,867 :: el punto medio es uno coma ocho seis siete
+
+$ f(1,867) = 0,023 :: positivo, pequeño
+
+En 5 pasos el cero está cerca de 1,867. El de verdad es 1,895: la bisección se acerca, pero despacio.
+
+> En el examen: «¿Qué método numérico garantiza encontrar una raíz si la función es continua y cambia de signo?» Bisección: 1 vez (2512770). En las actividades autoevaluables: «la bisección SIEMPRE encuentra el cero» es FALSO, porque hace falta que la función sea continua y que haya dos puntos a₀ y b₀ con f(a₀) · f(b₀) < 0.
+
+## Método de la regula falsi
+
+### La idea
+
+Es una mejora de la bisección. En vez de cortar siempre por la mitad, piensa: si en un extremo la función vale casi 0 y en el otro vale mucho, el cero estará más cerca del extremo que vale casi 0.
+
+Para eso une los dos puntos (a, f(a)) y (b, f(b)) con una recta y mira dónde corta esa recta al eje X. Ese corte, x_R, es el nuevo punto.
+
+$ x_R = (f(b)·a − f(a)·b) / (f(b) − f(a)) :: equis erre es efe de be por a menos efe de a por be, todo partido por efe de be menos efe de a
+
+Después se elige el intervalo igual que en la bisección: el que tiene signos distintos en sus extremos. Se para cuando f(x_R) está tan cerca de 0 como queríamos.
+
+### Ejemplo: sen(x) − x/2 en [0,5; 3]
+
+Paso 0. a = 0,5 con f(a) = 0,229; b = 3 con f(b) = −1,359.
+
+$ arriba: −1,359 · 0,5 − 0,229 · 3 :: arriba, menos uno coma tres cinco nueve por cero coma cinco menos cero coma dos dos nueve por tres
+
+$ = −0,680 − 0,687 = −1,367 :: da menos uno coma tres seis siete
+
+$ abajo: −1,359 − 0,229 = −1,588 :: abajo, menos uno coma tres cinco nueve menos cero coma dos dos nueve, menos uno coma cinco ocho ocho
+
+$ x_R = −1,367 / −1,588 = 0,861 :: equis erre es cero coma ocho seis uno
+
+$ f(0,861) = 0,328 :: positivo, como el de la izquierda
+
+El nuevo intervalo es [0,861; 3]. Repitiendo:
+
+- Paso 1: x_R = 1,277, f = 0,319.
+- Paso 2: x_R = 1,604, f = 0,197.
+- Paso 3: x_R = 1,781, f = 0,087.
+- Paso 4: x_R = 1,855, f = 0,033.
+- Paso 5: x_R = 1,882, f = 0,011.
+
+Se acerca a 1,895 siempre por la izquierda. El extremo derecho se queda pegado en 3 todo el rato, así que el intervalo final sigue siendo muy ancho. Con esta función concreta, la regula falsi no gana a la bisección.
+
+## Método de Newton-Raphson
+
+### La idea
+
+Si conocemos f y también su derivada f′, este es el método más rápido. Se parte de un punto x₀. Se traza la recta tangente a la curva en ese punto, y se mira dónde corta esa tangente al eje X. Ese corte es el siguiente punto, x₁. Y se repite.
+
+![Figura 1 del temario: Newton-Raphson. Desde x₀ se baja por la tangente hasta el eje, x₁; desde x₁ otra vez, x₂, que ya está casi en el cero](img/cal-ud6-02-newton-raphson.png)
+
+Todo eso se resume en una fórmula muy corta:
+
+$ xₙ₊₁ = xₙ − f(xₙ) / f′(xₙ) :: equis ene más uno es equis ene menos efe de equis ene partido por efe prima de equis ene
+
+Se para cuando f(xₙ) está tan cerca de 0 como queríamos.
+
+El problema: no siempre funciona. Si la derivada está cerca de 0, se divide entre un número muy pequeño y el siguiente punto sale disparado lejísimos. Entonces puede no acercarse nunca al cero, o hacerlo muy despacio.
+
+### Ejemplo: sen(x) − x/2 empezando en x₀ = 3
+
+La derivada:
+
+$ f′(x) = cos(x) − 1/2 :: efe prima de equis es coseno de equis menos un medio
+
+Paso 0, x₀ = 3:
+
+$ f(3) = −1,359 :: efe de tres es menos uno coma tres cinco nueve
+
+$ f′(3) = cos(3) − 0,5 = −0,990 − 0,5 = −1,490 :: efe prima de tres es menos uno coma cuatro nueve
+
+$ x₁ = 3 − (−1,359) / (−1,490) :: equis uno es tres menos menos uno coma tres cinco nueve entre menos uno coma cuatro nueve
+
+$ = 3 − 0,912 :: tres menos cero coma nueve uno dos
+
+$ = 2,088 :: dos coma cero ocho ocho
+
+Paso 1, x₁ = 2,088:
+
+$ f(2,088) = −0,175 :: menos cero coma uno siete cinco
+
+$ f′(2,088) = −0,994 :: menos cero coma nueve nueve cuatro
+
+$ x₂ = 2,088 − 0,176 = 1,912 :: equis dos es uno coma nueve uno dos
+
+Paso 2, x₂ = 1,912:
+
+$ f(1,912) = −0,014 :: menos cero coma cero uno cuatro
+
+$ f′(1,912) = −0,835 :: menos cero coma ocho tres cinco
+
+$ x₃ = 1,912 − 0,017 = 1,895 :: equis tres es uno coma ocho nueve cinco
+
+Paso 3: f(1,895) = 0,000. En solo 3 pasos ya está el cero. Mucho más rápido que la bisección.
+
+### Con la calculadora (Casio fx-570SP X II)
+
+- 1. Pon la calculadora en radianes: SHIFT + MENU → 2 → 2.
+- 2. Escribe el punto de partida, 3, y pulsa =.
+- 3. Escribe la fórmula usando la tecla Ans, que es «el resultado de antes»: Ans − (sin(Ans) − Ans ÷ 2) ÷ (cos(Ans) − 1 ÷ 2).
+- 4. Pulsa = una vez por cada paso: sale 2,088; otra vez, 1,912; otra vez, 1,895.
+
+### Lo que ha caído: dos pasos con 5 decimales
+
+f(x) = eˣ − 2 empezando en x₀ = 2. La derivada es f′(x) = eˣ.
+
+$ x₁ = 2 − (e² − 2) / e² :: equis uno es dos menos e al cuadrado menos dos, partido por e al cuadrado
+
+$ = 2 − (7,38906 − 2) / 7,38906 :: dos menos cinco coma tres ocho nueve cero seis entre siete coma tres ocho nueve cero seis
+
+$ = 2 − 0,72933 :: dos menos cero coma siete dos nueve tres tres
+
+$ = 1,27067 :: uno coma dos siete cero seis siete
+
+$ x₂ = 1,27067 − (3,56324 − 2) / 3,56324 :: equis dos es uno coma dos siete cero seis siete menos uno coma cinco seis tres dos cuatro entre tres coma cinco seis tres dos cuatro
+
+$ = 1,27067 − 0,43871 :: uno coma dos siete cero seis siete menos cero coma cuatro tres ocho siete uno
+
+$ = 0,83196 :: cero coma ocho tres uno nueve seis
+
+La opción buena es 0,8320.
+
+f(x) = ln(x) − 1 empezando en x₀ = 3. La derivada es f′(x) = 1/x, y la fórmula se simplifica a xₙ₊₁ = xₙ · (2 − ln(xₙ)).
+
+$ x₁ = 3 · (2 − ln 3) :: equis uno es tres por dos menos logaritmo de tres
+
+$ = 3 · (2 − 1,09861) :: tres por dos menos uno coma cero nueve ocho seis uno
+
+$ = 3 · 0,90139 = 2,70416 :: tres por cero coma nueve cero uno tres nueve, dos coma siete cero cuatro uno seis
+
+$ x₂ = 2,70416 · (2 − ln 2,70416) :: equis dos es dos coma siete cero cuatro uno seis por dos menos logaritmo de dos coma siete cero cuatro uno seis
+
+$ = 2,70416 · 1,00521 :: dos coma siete cero cuatro uno seis por uno coma cero cero cinco dos uno
+
+$ = 2,71825 :: dos coma siete uno ocho dos cinco
+
+> En el examen: Newton-Raphson con dos pasos ha caído 2 veces: eˣ − 2 desde 2 da 0,8320 (2500130) y ln(x) − 1 desde 3 (2512770). En esa segunda, la plantilla oficial da por buena 2,71758; la cuenta da 2,71825, y 2,71758 es la opción más cercana. En las actividades autoevaluables: «Newton-Raphson SIEMPRE encuentra el cero» es FALSO: la función debe ser derivable, y si se parte de un punto con la derivada casi 0, el siguiente punto se va lejísimos y el método no converge.
+
+## Método de la secante
+
+### La idea
+
+Es igual que Newton-Raphson, pero para cuando no conocemos la derivada. En vez de la derivada de verdad, se usa una aproximación con los dos últimos puntos: la pendiente de la recta que los une.
+
+$ f′(xₙ) ≈ (f(xₙ) − f(xₙ₋₁)) / (xₙ − xₙ₋₁) :: la derivada es aproximadamente efe de equis ene menos efe de equis ene menos uno, partido por equis ene menos equis ene menos uno
+
+Y con esa derivada aproximada, la misma fórmula de Newton-Raphson:
+
+$ xₙ₊₁ = xₙ − f(xₙ) / f′(xₙ) :: equis ene más uno es equis ene menos efe de equis ene partido por la derivada aproximada
+
+La diferencia: Newton-Raphson necesita un punto para empezar; la secante necesita dos, porque la derivada aproximada usa los dos últimos.
+
+### Ejemplo: sen(x) − x/2 con x₀ = 3 y x₁ = 2,8
+
+$ f(3) = −1,359 :: efe de tres es menos uno coma tres cinco nueve
+
+$ f(2,8) = 0,335 − 1,4 = −1,065 :: efe de dos coma ocho es menos uno coma cero seis cinco
+
+$ pendiente = (−1,065 − (−1,359)) / (2,8 − 3) :: la pendiente es menos uno coma cero seis cinco más uno coma tres cinco nueve, partido por menos cero coma dos
+
+$ = 0,294 / (−0,2) = −1,470 :: cero coma dos nueve cuatro entre menos cero coma dos, menos uno coma cuatro siete
+
+$ x₂ = 2,8 − (−1,065) / (−1,470) :: equis dos es dos coma ocho menos menos uno coma cero seis cinco entre menos uno coma cuatro siete
+
+$ = 2,8 − 0,724 = 2,076 :: dos coma ocho menos cero coma siete dos cuatro, dos coma cero siete seis
+
+Repitiendo:
+
+- x₃ = 1,945.
+- x₄ = 1,900.
+- x₅ = 1,895, donde f ya vale 0,000.
+
+## Método del punto fijo
+
+### La idea
+
+Se reescribe la ecuación f(x) = 0 de otra forma: despejando una x, para que quede
+
+$ x = g(x) :: equis igual a ge de equis
+
+Y luego se aplica g una y otra vez, empezando en un x₀:
+
+$ xₙ₊₁ = g(xₙ) :: equis ene más uno es ge de equis ene
+
+Si todo va bien, los números se van quedando quietos en un valor: el punto fijo, que es el cero de f.
+
+Para que funcione, g tiene que cumplir dos cosas:
+
+- g debe ser derivable.
+- Cerca del cero, la derivada de g tiene que ser pequeña: |g′(x)| < 1. A eso se le llama que g sea contractiva: acerca los puntos en vez de alejarlos.
+
+### Ejemplo: x/2 = sen(x)
+
+Hay varias formas de despejar una x:
+
+- x = 2 · sen(x), con g(x) = 2 · sen(x).
+- x = arcsen(x/2), con g(x) = arcsen(x/2).
+- x = sen(x) + x/2, con g(x) = sen(x) + x/2. Esta sale de sumar x/2 a los dos lados de sen(x) − x/2 = 0.
+
+Se usa la última. Empezando en x₀ = 3:
+
+$ x₁ = sen(3) + 3/2 :: equis uno es seno de tres más tres medios
+
+$ = 0,141 + 1,5 = 1,641 :: cero coma uno cuatro uno más uno coma cinco, uno coma seis cuatro uno
+
+$ x₂ = sen(1,641) + 0,8205 :: equis dos es seno de uno coma seis cuatro uno más cero coma ocho dos cero cinco
+
+$ = 0,998 + 0,820 = 1,818 :: uno coma ocho uno ocho
+
+Repitiendo:
+
+- x₃ = 1,879.
+- x₄ = 1,892.
+- x₅ = 1,895, y ya no se mueve.
+
+En 5 pasos se ha quedado quieto en el cero.
+
+Con la calculadora es muy cómodo: escribe 3 y =; luego sin(Ans) + Ans ÷ 2 y pulsa = cada vez.
+
+> En el examen: En las actividades autoevaluables: «El punto fijo SIEMPRE encuentra el cero» es FALSO: la función tiene que ser derivable y contractiva, con |g′(x)| < 1 cerca del cero.
+
+> Recuerda: Ninguno de los cinco métodos funciona siempre. Bisección y regula falsi necesitan continuidad y un cambio de signo. Newton-Raphson y secante pueden irse lejos si la derivada es casi 0. Punto fijo necesita |g′| < 1.
+
+## Interpolación: la idea
+
+A veces no tenemos la fórmula de una función. Solo tenemos su valor en unos cuantos puntos, medidos o calculados:
+
+$ (x₀, f(x₀)), (x₁, f(x₁)), …, (xₙ, f(xₙ)) :: los puntos equis cero efe de equis cero, equis uno efe de equis uno, hasta equis ene efe de equis ene
+
+Y queremos saber cuánto vale la función en un punto que está entre medias. Eso es interpolar: inventar con criterio un valor entre dos que conocemos.
+
+> Recuerda: Si los puntos van de x₀ a xₙ, hay n + 1 puntos y n intervalos entre ellos. Con 3 puntos hay 2 intervalos.
+
+Ejemplo de la vida real: durante 20 semanas se mide cada lunes el nivel de un embalse. El primer lunes es el día 0 y el último es el día 133 (19 semanas por 7 días). Hay 20 medidas. No hay fórmula del nivel, pero interpolando se puede estimar el nivel del miércoles de cualquier semana.
+
+### El ejemplo de toda la sección
+
+De una función que no conocemos tenemos 3 puntos:
+
+- x₀ = 0, con f(0) = 0.
+- x₁ = π/4 = 0,7854, con f(π/4) = 1/√2 = 0,7071.
+- x₂ = π/2 = 1,5708, con f(π/2) = 1.
+
+Queremos estimar el valor en c₁ = π/8 = 0,3927 y en c₂ = 3π/8 = 1,1781.
+
+En secreto, estos puntos son de f(x) = sen(x). Así podemos comparar con el valor de verdad: sen(π/8) = 0,3827 y sen(3π/8) = 0,9239.
+
+## Interpolación lineal
+
+### La idea
+
+Entre cada dos puntos seguidos se traza una recta. Fuera de esos dos puntos, esa recta no se usa: cada tramo tiene la suya.
+
+La recta del tramo que va de xᵢ₋₁ a xᵢ es:
+
+$ fᵢ(x) = f(xᵢ₋₁) + (f(xᵢ) − f(xᵢ₋₁)) / (xᵢ − xᵢ₋₁) · (x − xᵢ₋₁) :: efe i de equis es el valor del punto de la izquierda, más la pendiente del tramo por equis menos el punto de la izquierda
+
+Es decir: empiezas en el valor de la izquierda y subes con la pendiente del tramo.
+
+Es muy sencillo, pero si la función es curva, se pierde precisión.
+
+### Ejemplo con los 3 puntos
+
+π/8 está en el primer tramo, de 0 a π/4.
+
+$ pendiente = (0,7071 − 0) / (0,7854 − 0) :: la pendiente es cero coma siete cero siete uno entre cero coma siete ocho cinco cuatro
+
+$ = 0,9003 :: cero coma nueve cero cero tres
+
+$ f̂(π/8) = 0 + 0,9003 · 0,3927 :: efe gorro de pi octavos es cero más cero coma nueve cero cero tres por cero coma tres nueve dos siete
+
+$ = 0,3536 :: cero coma tres cinco tres seis
+
+3π/8 está en el segundo tramo, de π/4 a π/2.
+
+$ pendiente = (1 − 0,7071) / (1,5708 − 0,7854) :: la pendiente es uno menos cero coma siete cero siete uno, partido por uno coma cinco siete cero ocho menos cero coma siete ocho cinco cuatro
+
+$ = 0,2929 / 0,7854 = 0,3729 :: cero coma tres siete dos nueve
+
+$ f̂(3π/8) = 0,7071 + 0,3729 · (1,1781 − 0,7854) :: cero coma siete cero siete uno más cero coma tres siete dos nueve por cero coma tres nueve dos siete
+
+$ = 0,7071 + 0,1464 = 0,8536 :: cero coma ocho cinco tres seis
+
+Comparado con la verdad (0,3827 y 0,9239), se queda algo corto: la recta va por debajo de la curva.
+
+## Interpolación con splines cúbicos
+
+### La idea
+
+Para que quede más suave que con rectas, en cada tramo se pone un polinomio de grado 3, una curva:
+
+$ fᵢ(x) = aᵢ + bᵢ·(x − xᵢ₋₁) + cᵢ·(x − xᵢ₋₁)² + dᵢ·(x − xᵢ₋₁)³ :: efe i de equis es a más be por equis menos equis i menos uno, más ce por eso al cuadrado, más de por eso al cubo
+
+Cada tramo tiene 4 incógnitas (a, b, c, d), así que se le pueden poner más condiciones:
+
+- Que pase por los dos puntos del tramo.
+- Que en cada punto donde se juntan dos tramos, las dos curvas tengan la misma derivada: no hay picos.
+- Que también tengan la misma derivada segunda: la curvatura cambia suave.
+- En el primer y el último punto se pone una condición extra a la derivada, por ejemplo que valga 0.
+
+Es el método que da mejores interpolaciones y se usa muchísimo. El precio: hay que resolver un sistema de ecuaciones con 4 · n incógnitas. Con un ordenador, eso es rapidísimo.
+
+### Ejemplo con los 3 puntos
+
+Con las condiciones extra f′(0) = 1 y f′(π/2) = 0, la solución (que se calcula con ordenador) es:
+
+- Primer tramo, de 0 a π/4: f̂(x) = x − 0,0051·x² − 0,1551·x³.
+- Segundo tramo, de π/4 a π/2: f̂(x) = 0,7071 + 0,7049·(x − π/4) − 0,3706·(x − π/4)² − 0,0663·(x − π/4)³.
+
+$ f̂(π/8) = 0,3825 :: efe gorro de pi octavos es cero coma tres ocho dos cinco
+
+$ f̂(3π/8) = 0,9228 :: efe gorro de tres pi octavos es cero coma nueve dos dos ocho
+
+Comparado con la verdad (0,3827 y 0,9239): casi perfecto.
+
+## Polinomio de interpolación de Lagrange
+
+### La idea
+
+En vez de un trozo por tramo, un solo polinomio que pasa por TODOS los puntos. Con n + 1 puntos, el polinomio es de grado n. Con 3 puntos, de grado 2: una parábola.
+
+Se construye sumando, para cada punto, su valor por un polinomio base Lᵢ(x):
+
+$ P(x) = f(x₀)·L₀(x) + f(x₁)·L₁(x) + … + f(xₙ)·Lₙ(x) :: pe de equis es la suma de cada valor por su polinomio base
+
+Cada polinomio base Lᵢ vale 1 en su punto xᵢ y 0 en todos los demás. Se fabrica multiplicando, para cada uno de los otros puntos xⱼ, el trozo (x − xⱼ) / (xᵢ − xⱼ):
+
+$ Lᵢ(x) = producto de (x − xⱼ) / (xᵢ − xⱼ), con j distinto de i :: ele i de equis es el producto de equis menos equis jota partido por equis i menos equis jota, para todos los jota menos el propio i
+
+### Ejemplo con los 3 puntos
+
+Los tres polinomios base:
+
+$ L₀(x) = (x − π/4)·(x − π/2) / ((0 − π/4)·(0 − π/2)) :: ele cero de equis es equis menos pi cuartos por equis menos pi medios, partido por cero menos pi cuartos por cero menos pi medios
+
+$ L₀(x) = (8/π²) · (x − π/4) · (x − π/2) :: que da ocho partido por pi al cuadrado por equis menos pi cuartos por equis menos pi medios
+
+$ L₁(x) = −(16/π²) · x · (x − π/2) :: ele uno de equis es menos dieciséis partido por pi al cuadrado por equis por equis menos pi medios
+
+$ L₂(x) = (8/π²) · x · (x − π/4) :: ele dos de equis es ocho partido por pi al cuadrado por equis por equis menos pi cuartos
+
+Ahora se suma cada valor por su base. Como f(x₀) = 0, el primer término desaparece:
+
+$ P(x) = 0·L₀(x) + 0,7071·L₁(x) + 1·L₂(x) :: pe de equis es cero por ele cero, más cero coma siete cero siete uno por ele uno, más uno por ele dos
+
+Haciendo las cuentas queda una parábola:
+
+$ P(x) = 1,1640·x − 0,3357·x² :: pe de equis es uno coma uno seis cuatro cero por equis menos cero coma tres tres cinco siete por equis al cuadrado
+
+Comprobación en x = π/4 = 0,7854:
+
+$ 1,1640 · 0,7854 = 0,9142 :: uno coma uno seis cuatro por cero coma siete ocho cinco cuatro, cero coma nueve uno cuatro dos
+
+$ 0,3357 · 0,7854² = 0,2071 :: cero coma tres tres cinco siete por cero coma siete ocho cinco cuatro al cuadrado, cero coma dos cero siete uno
+
+$ 0,9142 − 0,2071 = 0,7071 :: cero coma siete cero siete uno, el valor del punto
+
+> En el examen: «¿Qué método de interpolación ajusta la función con polinomios de grado n que pasan por todos los puntos?» Polinomio de Lagrange: 1 vez (2500130).
+
+## Polinomio de interpolación de Newton
+
+### La idea
+
+Es el mismo polinomio que el de Lagrange: grado n, pasando por los n + 1 puntos. Lo que cambia es la forma de calcularlo, con las diferencias divididas.
+
+$ P(x) = f[x₀] + f[x₀,x₁]·(x − x₀) + f[x₀,x₁,x₂]·(x − x₀)·(x − x₁) + … :: pe de equis es efe de equis cero, más la primera diferencia por equis menos equis cero, más la segunda diferencia por equis menos equis cero por equis menos equis uno, y así
+
+Las diferencias divididas se calculan en escalera:
+
+- Orden 0: el propio valor. f[xᵢ] = f(xᵢ).
+- Orden 1: la pendiente entre dos puntos seguidos. f[xᵢ, xᵢ₊₁] = (f[xᵢ₊₁] − f[xᵢ]) / (xᵢ₊₁ − xᵢ).
+- Orden 2: la diferencia entre dos pendientes seguidas, dividida por la distancia entre los extremos. f[xᵢ, xᵢ₊₁, xᵢ₊₂] = (f[xᵢ₊₁, xᵢ₊₂] − f[xᵢ, xᵢ₊₁]) / (xᵢ₊₂ − xᵢ).
+
+La ventaja sobre Lagrange: si mañana te dan un punto más, con Newton solo calculas lo nuevo y aprovechas todo lo anterior. Con Lagrange hay que rehacerlo entero.
+
+### Ejemplo con los 3 puntos
+
+Orden 1:
+
+$ f[x₀,x₁] = (0,7071 − 0) / (0,7854 − 0) = 0,9003 :: la primera pendiente es cero coma nueve cero cero tres
+
+$ f[x₁,x₂] = (1 − 0,7071) / (1,5708 − 0,7854) = 0,3729 :: la segunda pendiente es cero coma tres siete dos nueve
+
+Orden 2:
+
+$ f[x₀,x₁,x₂] = (0,3729 − 0,9003) / (1,5708 − 0) :: la diferencia de segundo orden es cero coma tres siete dos nueve menos cero coma nueve cero cero tres, partido por uno coma cinco siete cero ocho
+
+$ = −0,5274 / 1,5708 = −0,3357 :: menos cero coma tres tres cinco siete
+
+El polinomio:
+
+$ P(x) = 0 + 0,9003·x − 0,3357·x·(x − 0,7854) :: pe de equis es cero más cero coma nueve cero cero tres por equis menos cero coma tres tres cinco siete por equis por equis menos cero coma siete ocho cinco cuatro
+
+$ = 0,9003·x − 0,3357·x² + 0,2637·x :: al abrir el paréntesis
+
+$ = 1,1640·x − 0,3357·x² :: uno coma uno seis cuatro cero por equis menos cero coma tres tres cinco siete por equis al cuadrado
+
+El mismo polinomio que con Lagrange, como tenía que ser.
+
+## Comparativa de los métodos de interpolación
+
+![Figura 2 del temario: sen(x) y sus aproximaciones con los 3 puntos. Verde, interpolación lineal; azul, el polinomio de Lagrange o Newton; rojo, splines cúbicos, que tapa la curva de verdad](img/cal-ud6-03-comparativa-interpolacion.png)
+
+- La interpolación lineal (verde) son dos rectas: se queda por debajo de la curva.
+- El polinomio de interpolación (azul) es una parábola: se acerca más.
+- Los splines cúbicos (rojo) se ajustan tan bien que tapan la curva de verdad, que no se llega a ver.
+
+Ojo, que no es justo del todo: los splines usan más información, porque además de los valores usan la derivada al principio y al final. También necesitan más cuentas, pero con los ordenadores de hoy eso no es problema. Por eso se usan tanto.
+
+## Derivación numérica
+
+### La idea
+
+Si tenemos la fórmula de f, la derivamos con las reglas de la UD3. Pero si f viene de medidas y no hay fórmula, la derivada se estima con valores de la función en puntos cercanos.
+
+Se elige un paso h y se usan los valores en x₀, x₀ + h, x₀ + 2h, x₀ − h, x₀ − 2h…
+
+- Cuanto más pequeño es h, menos error.
+- Cuantos más puntos se usan alrededor de x₀, menos error.
+
+Hay tres familias de fórmulas, según qué puntos tengamos:
+
+- Centrada: con puntos a los dos lados de x₀.
+- Hacia adelante: solo con puntos a la derecha de x₀.
+- Hacia atrás: solo con puntos a la izquierda de x₀.
+
+### Fórmulas centradas
+
+Con 3 puntos (error de orden h²):
+
+$ f′(x₀) ≈ (f(x₀ + h) − f(x₀ − h)) / (2·h) :: la derivada es aproximadamente efe del punto de la derecha menos efe del punto de la izquierda, partido por dos hache
+
+Con 5 puntos (error de orden h⁴):
+
+$ f′(x₀) ≈ (−f(x₀+2h) + 8·f(x₀+h) − 8·f(x₀−h) + f(x₀−2h)) / (12·h) :: la derivada es aproximadamente menos efe de equis más dos hache, más ocho efe de equis más hache, menos ocho efe de equis menos hache, más efe de equis menos dos hache, todo partido por doce hache
+
+### Fórmulas hacia adelante
+
+Con 2 puntos (error de orden h). Es la definición de derivada sin el límite:
+
+$ f′(x) ≈ (f(x + h) − f(x)) / h :: la derivada es aproximadamente efe de equis más hache menos efe de equis, partido por hache
+
+Con 3 puntos (error de orden h²):
+
+$ f′(x) ≈ (−f(x+2h) + 4·f(x+h) − 3·f(x)) / (2·h) :: menos efe de equis más dos hache, más cuatro efe de equis más hache, menos tres efe de equis, partido por dos hache
+
+Con 4 puntos (error de orden h³):
+
+$ f′(x) ≈ (2·f(x+3h) − 9·f(x+2h) + 18·f(x+h) − 11·f(x)) / (6·h) :: dos efe de equis más tres hache, menos nueve efe de equis más dos hache, más dieciocho efe de equis más hache, menos once efe de equis, partido por seis hache
+
+Con 5 puntos (error de orden h⁴):
+
+$ f′(x) ≈ (−3·f(x+4h) + 16·f(x+3h) − 36·f(x+2h) + 48·f(x+h) − 25·f(x)) / (12·h) :: menos tres efe de equis más cuatro hache, más dieciséis efe de equis más tres hache, menos treinta y seis efe de equis más dos hache, más cuarenta y ocho efe de equis más hache, menos veinticinco efe de equis, partido por doce hache
+
+### Fórmulas hacia atrás
+
+Son las de hacia adelante cambiando h por −h. Cuidado: como h está también abajo, cambian todos los signos.
+
+> Recuerda: «Error de orden hⁿ» quiere decir que si haces h la mitad de pequeño, el error se divide entre 2ⁿ. Cuanto más grande es n, mejor.
+
+### Ejemplo: la derivada en π/4
+
+Tenemos 5 puntos de sen(x) separados h = π/8 = 0,3927:
+
+- f(0) = 0.
+- f(π/8) = 0,38268.
+- f(π/4) = 0,70711.
+- f(3π/8) = 0,92388.
+- f(π/2) = 1.
+
+La derivada de verdad es cos(π/4) = 0,70711.
+
+Centrada con 3 puntos:
+
+$ f′(π/4) ≈ (0,92388 − 0,38268) / (2 · 0,3927) :: cero coma nueve dos tres ocho ocho menos cero coma tres ocho dos seis ocho, partido por dos por cero coma tres nueve dos siete
+
+$ = 0,54120 / 0,78540 :: cero coma cinco cuatro uno dos entre cero coma siete ocho cinco cuatro
+
+$ = 0,68908 :: cero coma seis ocho nueve cero ocho
+
+Centrada con 5 puntos:
+
+$ arriba: −1 + 8 · 0,92388 − 8 · 0,38268 + 0 :: arriba, menos uno más ocho por cero coma nueve dos tres ocho ocho menos ocho por cero coma tres ocho dos seis ocho más cero
+
+$ = −1 + 7,39104 − 3,06144 :: menos uno más siete coma tres nueve uno cero cuatro menos tres coma cero seis uno cuatro cuatro
+
+$ = 3,32960 :: tres coma tres dos nueve seis
+
+$ abajo: 12 · 0,3927 = 4,71239 :: abajo, doce por cero coma tres nueve dos siete, cuatro coma siete uno dos tres nueve
+
+$ f′(π/4) ≈ 3,32960 / 4,71239 = 0,70656 :: cero coma siete cero seis cinco seis
+
+Con 5 puntos sale mucho más cerca de 0,70711.
+
+## Integración numérica: la idea
+
+Hay funciones que no tienen primitiva que se pueda escribir. Por ejemplo, e^(−x²): no hay ninguna fórmula F(x) cuya derivada sea e^(−x²). Así que la integral de 0 a 1 de e^(−x²) no se puede hacer con Barrow (UD4): hay que hacerla con números.
+
+La idea es siempre la misma que en las sumas de Riemann de la UD4. El intervalo [a, b] se parte en n trozos iguales de ancho h:
+
+$ h = (b − a) / n :: hache es be menos a partido por ene
+
+y se aproxima el área de cada trozo con una figura fácil.
+
+### El ejemplo de toda la sección
+
+Los mismos 3 puntos de sen(x): x₀ = 0, x₁ = π/4, x₂ = π/2, con valores 0; 0,7071; 1. Queremos la integral de 0 a π/2.
+
+El valor de verdad es 1, porque la integral de sen(x) de 0 a π/2 vale 1.
+
+Aquí h = π/4 = 0,7854.
+
+![Las tres reglas sobre sen(x) entre 0 y π/2: rectángulos (1,341), trapecios (0,948) y Simpson (1,002). El área de verdad es 1](img/cal-ud6-06-rectangulo-trapecio-simpson.png)
+
+## Regla del rectángulo y regla del trapecio
+
+### Regla del rectángulo
+
+Es la suma de Riemann: cada trozo se cambia por un rectángulo. La altura puede ser el valor al final de cada trozo:
+
+$ ∫ₐᵇ f(x)dx ≈ h · (f(x₁) + f(x₂) + … + f(xₙ)) :: la integral es aproximadamente hache por la suma de los valores al final de cada trozo
+
+O el valor al principio de cada trozo:
+
+$ ∫ₐᵇ f(x)dx ≈ h · (f(x₀) + f(x₁) + … + f(xₙ₋₁)) :: la integral es aproximadamente hache por la suma de los valores al principio de cada trozo
+
+Con los 3 puntos, alturas del final:
+
+$ 0,7854 · (0,7071 + 1) :: cero coma siete ocho cinco cuatro por cero coma siete cero siete uno más uno
+
+$ = 0,7854 · 1,7071 = 1,341 :: uno coma tres cuatro uno, se pasa
+
+Alturas del principio:
+
+$ 0,7854 · (0 + 0,7071) :: cero coma siete ocho cinco cuatro por cero más cero coma siete cero siete uno
+
+$ = 0,555 :: cero coma cinco cinco cinco, se queda corto
+
+### Regla del trapecio
+
+Cada trozo se cambia por un trapecio: la parte de arriba es la recta que une los dos puntos. Es lo mismo que integrar la interpolación lineal. También es la media de los dos rectángulos.
+
+$ ∫ₐᵇ f(x)dx ≈ (h/2) · (f(a) + 2·f(x₁) + … + 2·f(xₙ₋₁) + f(b)) :: la integral es aproximadamente hache medios por el primer valor, más dos veces cada valor de en medio, más el último valor
+
+Los extremos cuentan una vez; los de en medio, dos veces.
+
+Con los 3 puntos:
+
+$ (0,7854 / 2) · (0 + 2 · 0,7071 + 1) :: cero coma tres nueve dos siete por cero más dos por cero coma siete cero siete uno más uno
+
+$ = 0,3927 · 2,4142 :: cero coma tres nueve dos siete por dos coma cuatro uno cuatro dos
+
+$ = 0,948 :: cero coma nueve cuatro ocho
+
+Comprobación: la media de los dos rectángulos, (1,341 + 0,555) / 2 = 0,948.
+
+> En el examen: «¿Qué método de integración numérica utiliza la interpolación lineal entre puntos?» Regla del trapecio: 1 vez (2512770).
+
+## Regla de Simpson
+
+### La idea
+
+El trapecio une los puntos con rectas. Simpson los une con parábolas: agrupa los trozos de dos en dos y por cada tres puntos pasa la parábola de Lagrange. Por eso necesita un número par de trozos.
+
+Si la función es suave, es la más precisa de las tres. Y no hace falta calcular las parábolas: el resultado sale con una fórmula.
+
+$ ∫ₐᵇ f(x)dx ≈ (h/3) · (f(a) + 4·(impares) + 2·(pares) + f(b)) :: la integral es aproximadamente hache tercios por el primer valor, más cuatro veces la suma de los valores de posición impar, más dos veces la suma de los de posición par, más el último
+
+Los puntos de en medio con número impar (x₁, x₃, …) se multiplican por 4. Los de número par (x₂, x₄, …) por 2. Los extremos, por 1.
+
+### Ejemplo con los 3 puntos
+
+Solo hay un punto en medio, x₁, que es impar, así que va por 4. No hay pares.
+
+$ (0,7854 / 3) · (0 + 4 · 0,7071 + 1) :: cero coma siete ocho cinco cuatro entre tres, por cero más cuatro por cero coma siete cero siete uno más uno
+
+$ = 0,2618 · 3,8284 :: cero coma dos seis uno ocho por tres coma ocho dos ocho cuatro
+
+$ = 1,002 :: uno coma cero cero dos
+
+Casi exacto: el valor de verdad es 1.
+
+> En el examen: «¿Qué método de integración numérica utiliza polinomios de segundo grado para aproximar la función?» Regla de Simpson: 1 vez (2500130).
+
+> Ojo: Dónde falla mucha gente: emparejar mal. Trapecio = rectas = interpolación lineal. Simpson = parábolas = polinomios de grado 2.
+
+## Lo que cae y no está en este temario: binario y notación científica
+
+En los exámenes oficiales de años anteriores, la UD6 también preguntaba por el cambio de base y la notación científica. En el temario de este curso no aparecen, pero han caído 6 veces, así que conviene saberlos.
+
+### Pasar de decimal a binario
+
+Se divide entre 2 una y otra vez y se apuntan los restos. El número en binario son los restos leídos de abajo arriba.
+
+Con 73:
+
+$ 73 / 2 = 36, resto 1 :: setenta y tres entre dos, treinta y seis, resto uno
+
+$ 36 / 2 = 18, resto 0 :: treinta y seis entre dos, dieciocho, resto cero
+
+$ 18 / 2 = 9, resto 0 :: dieciocho entre dos, nueve, resto cero
+
+$ 9 / 2 = 4, resto 1 :: nueve entre dos, cuatro, resto uno
+
+$ 4 / 2 = 2, resto 0 :: cuatro entre dos, dos, resto cero
+
+$ 2 / 2 = 1, resto 0 :: dos entre dos, uno, resto cero
+
+$ 1 / 2 = 0, resto 1 :: uno entre dos, cero, resto uno
+
+Leyendo los restos de abajo arriba: 1001001.
+
+Comprobación: 64 + 8 + 1 = 73.
+
+> En el examen: 89 en binario es 1011001 (2200230), 73 es 1001001 (2401480) y 75 es 1001011 (2410440). Truco rápido: comprueba cada opción sumando potencias de 2 (64, 32, 16, 8, 4, 2, 1).
+
+### Notación científica
+
+Un número en notación científica es mantisa por una potencia de 10. En 0,72345 × 10⁵, la mantisa es 0,72345 y el exponente es 5.
+
+- −12 457,38 se escribe −0,1245738 × 10⁵: la coma se mueve 5 sitios a la izquierda.
+- En la notación científica normalizada en base 10, con el formato d,ddd × 10ⁿ, el primer dígito de la mantisa no puede ser 0.
+
+> En el examen: Mantisa y exponente de 0,72345 × 10⁵: 1 vez (12052). −12 457,38 en notación científica: 1 vez (12052). El primer dígito de la mantisa normalizada no puede ser nulo: 1 vez (2401480).
+
+## Resumen
+
+- Los métodos numéricos dan soluciones aproximadas en forma de número cuando no hay método exacto o es demasiado complicado.
+- Errores: de la formulación (modelo y datos) y del método (bulto, truncamiento y redondeo). Error absoluto = |exacto − aproximado|. Error relativo = absoluto entre el valor exacto.
+- Redondear a d decimales deja un error de como mucho ½ · 10⁻ᵈ; truncar, de como mucho 1 · 10⁻ᵈ.
+- Propagación: en sumas y restas se suman los errores absolutos; en productos y cocientes, los relativos.
+- Ceros: bisección (lenta pero segura si es continua y cambia de signo), regula falsi (corta con la recta que une los extremos), Newton-Raphson (la más rápida, necesita la derivada), secante (Newton sin derivada, con dos puntos) y punto fijo (x = g(x), necesita |g′| < 1).
+- Interpolación: lineal (rectas por tramos), splines cúbicos (curvas suaves por tramos, los mejores), Lagrange y Newton (el mismo polinomio que pasa por todos los puntos; Newton deja añadir puntos sin rehacerlo).
+- Derivación numérica: centrada, hacia adelante y hacia atrás. Más puntos y h más pequeño, menos error.
+- Integración numérica: rectángulos, trapecios (rectas) y Simpson (parábolas, la más precisa si la función es suave).
+
+## Chuleta: qué cae y cómo se responde
+
+> En el examen: En los seis exámenes oficiales cargados han caído 29 preguntas de esta unidad. Ordenado de más a menos.
+
+- Tipos de error. 8 veces. Precisión limitada de los cálculos: redondeo. Equivocaciones al operar: bulto. Diferencia entre exacto y aproximado: error absoluto. Fuente de error computacional: el redondeo al operar. Factor de los errores: la formulación del problema.
+- Propagación con áreas y volúmenes. 4 veces. Cubo de 2 m ± 10 cm: 8 ± 1,2 m³. Chapa de 30 cm ± 1 cm: 900 ± 60 cm². Chapa de 2 m ± 4 cm por 1,5 m ± 3 cm: 3 ± 0,12 m².
+- Binario. 3 veces. Divide entre 2, restos de abajo arriba, o comprueba sumando potencias de 2.
+- Notación científica. 3 veces. Mantisa y exponente; primer dígito no nulo.
+- Error de una suma o de una resta. 2 veces. La suma de los errores absolutos.
+- Cifras significativas. 2 veces. De la primera a la última cifra no nula, incluidas.
+- Newton-Raphson, dos pasos. 2 veces. xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ). Con la Casio: Ans y pulsar = dos veces.
+- Una vez cada una: error absoluto de redondear 25,37849 a 4 decimales (10⁻⁵); bisección garantiza la raíz; Lagrange pasa por todos los puntos con grado n; trapecio = interpolación lineal; Simpson = polinomios de grado 2.
+
+Lo que no ha caído en los registros: regula falsi, secante, punto fijo, splines, el polinomio de Newton, las fórmulas de derivación numérica y hacer cuentas con la regla del rectángulo. Sí salen en las actividades autoevaluables de la unidad, en modo «verdadero o falso».
+
+![Mapa de contenidos de la unidad 6: métodos numéricos](img/cal-ud6-04-mapa-contenidos.png)
