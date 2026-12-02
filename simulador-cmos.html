@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Tecnología CMOS e Inversor NOT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sm:px-6 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-purple-500 to-cyan-400 text-white flex items-center justify-center font-black text-sm shadow-lg shadow-cyan-500/20 shrink-0">
+                    CMOS
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+                        La Tecnología CMOS: El Inversor CMOS (Puerta NOT)
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        <b class="text-rose-300">PMOS arriba</b> (entre V<sub>DD</sub> y OUTPUT) + <b class="text-cyan-300">NMOS abajo</b> (entre OUTPUT y GND) • Consumo estático = 0 W
+                    </p>
+                </div>
+            </div>
+
+            <!-- Navegación de Vistas -->
+            <nav class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+                <button id="tab-btn-inverter" onclick="switchTab('inverter')"
+                    class="px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center">
+                    1. Esquema Electrónico Inversor CMOS + Osciloscopio
+                </button>
+                <button id="tab-btn-valves" onclick="switchTab('valves')"
+                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    2. Analogía Gráfica: Dos Grifos Complementarios
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BARRA DE CONTROL COMPARTIDA (SIEMPRE VISIBLE ARRIBA) -->
+    <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+
+            <!-- Interruptor Grande de ENTRADA (INPUT = 0 vs INPUT = 1) -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">🎛️ Entrada (INPUT):</span>
+                <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+                    <button id="btn-in-0" onclick="triggerCmosTransition(0)"
+                        class="px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-sky-400 text-slate-950 shadow-md transition-all cursor-pointer">
+                        INPUT = 0 (0 V)
+                    </button>
+                    <button id="btn-in-1" onclick="triggerCmosTransition(1)"
+                        class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition-all cursor-pointer">
+                        INPUT = 1 (5 V)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tren de Pulsos Automático y Paso a Paso -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-pulse-train" onclick="togglePulseTrain()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5">
+                    <span id="pulse-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="pulse-text">Tren de pulsos (0↔1): OFF</span>
+                </button>
+
+                <button id="btn-step-mode" onclick="toggleStepMode()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/60 transition-all cursor-pointer">
+                    ⏸️ Paso a paso conmutación: OFF
+                </button>
+
+                <button id="btn-step-continue" onclick="continueStepTransition()"
+                    class="hidden px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-500/30 cursor-pointer animate-bounce">
+                    Continuar transición ➡️
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 1: ESQUEMA ELECTRÓNICO ANIMADO + TABLA VERDAD + OSCILOSCOPIO      -->
+    <!-- ========================================================================= -->
+    <main id="view-inverter" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LIENZO ESQUEMA INVERSOR CMOS (FIEL A LA IMAGEN DEL TEMARIO) (7 columnas) -->
+            <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Estructura Básica del Inversor CMOS (Terminales S, G, D)
+                    </span>
+                    <span id="banner-phase" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">
+                        Reposo estable: INPUT = 0 → OUTPUT = 1 (5 V)
+                    </span>
+                </div>
+
+                <!-- Canvas principal del circuito CMOS -->
+                <div class="w-full aspect-[16/12] min-h-[390px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="cmos-circuit-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Leyenda rápida -->
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-rose-400 inline-block"></span> Círculo en G del PMOS = Se activa con <b>0 V</b></span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span> Interruptor cerrado (Conduce)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Interruptor abierto (Corte)</span>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: MINI OSCILOSCOPIO + TABLA DE VERDAD EN VIVO (5 columnas) -->
+            <aside class="lg:col-span-5 flex flex-col gap-4 justify-between">
+
+                <!-- MINI OSCILOSCOPIO SINCRONIZADO (INPUT vs OUTPUT + PICO I_DD) -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-cyan-300 uppercase tracking-wider">
+                            📈 Osciloscopio en Tiempo Real (Inversión y Consumo)
+                        </span>
+                        <span id="idd-peak-badge" class="mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">
+                            I_DD = 0.00 mA (Reposo)
+                        </span>
+                    </div>
+
+                    <div class="w-full h-[185px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                        <canvas id="cmos-scope-canvas" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between text-[10.5px] text-slate-400 px-1">
+                        <span><b class="text-sky-400">━━ INPUT</b> (Entrada)</span>
+                        <span><b class="text-emerald-400">━━ OUTPUT</b> (Invertida)</span>
+                        <span><b class="text-amber-400">━━ Corriente I<sub>DD</sub></b> (Solo en el salto)</span>
+                    </div>
+                </div>
+
+                <!-- TABLA DE VERDAD INTERACTIVA EN TIEMPO REAL -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                    <span class="text-xs font-extrabold text-white uppercase tracking-wider">
+                        📊 Tabla de Verdad del Inversor CMOS (Puerta NOT)
+                    </span>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-800">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                    <th class="py-2 px-2.5 font-extrabold">INPUT</th>
+                                    <th class="py-2 px-2.5 font-extrabold">PMOS (Arriba)</th>
+                                    <th class="py-2 px-2.5 font-extrabold">NMOS (Abajo)</th>
+                                    <th class="py-2 px-2.5 font-extrabold">OUTPUT</th>
+                                    <th class="py-2 px-2.5 font-extrabold">Consumo</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/80">
+                                <tr id="truth-row-0" onclick="triggerCmosTransition(0)" class="cursor-pointer transition-colors bg-cyan-950/60 text-white">
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-sky-400">0 (0 V)</td>
+                                    <td class="py-2.5 px-2.5 font-bold text-emerald-400">ON (Cerrado)</td>
+                                    <td class="py-2.5 px-2.5 font-bold text-rose-400">OFF (Abierto)</td>
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-emerald-300">1 (5 V)</td>
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-emerald-300">0 W</td>
+                                </tr>
+                                <tr id="truth-row-1" onclick="triggerCmosTransition(1)" class="cursor-pointer transition-colors hover:bg-slate-800/60 text-slate-300">
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-rose-400">1 (5 V)</td>
+                                    <td class="py-2.5 px-2.5 font-bold text-rose-400">OFF (Abierto)</td>
+                                    <td class="py-2.5 px-2.5 font-bold text-emerald-400">ON (Cerrado)</td>
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-sky-300">0 (0 V)</td>
+                                    <td class="py-2.5 px-2.5 mono font-extrabold text-emerald-300">0 W</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Haz clic en cualquier fila de la tabla para conmutar la entrada y observar cómo <b>PMOS y NMOS son siempre opuestos</b>.
+                    </p>
+                </div>
+
+                <!-- Tarjeta Resumen Clave -->
+                <div id="cmos-summary-card" class="bg-slate-900 rounded-2xl border-2 border-emerald-500/40 p-3.5 shadow-lg text-xs text-slate-200 leading-relaxed">
+                    <b class="text-emerald-300">✔ Con INPUT = 0 (0 V):</b> El <b>PMOS superior</b> conduce y conecta directamente <b>V<sub>DD</sub> (5 V)</b> con <b>OUTPUT</b>, mientras el <b>NMOS inferior</b> está abierto cortando el paso hacia <b>GND</b>.
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 2: ANALOGÍA GRÁFICA DE DOS GRIFOS / VÁLVULAS COMPLEMENTARIAS      -->
+    <!-- ========================================================================= -->
+    <main id="view-valves" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- LIENZO DE LOS DOS GRIFOS COMPLEMENTARIOS (8 columnas) -->
+            <div class="lg:col-span-8 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Analogía Hidráulica del Inversor CMOS: Dos Válvulas Complementarias
+                    </span>
+                    <span id="valve-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">
+                        Grifo PMOS ABIERTO • Desagüe NMOS CERRADO → Depósito OUTPUT LLENO (1)
+                    </span>
+                </div>
+
+                <div class="w-full aspect-[16/11] min-h-[380px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <canvas id="valves-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- EXPLICACIÓN VISUAL DE POR QUÉ EL CONSUMO ESTÁTICO ES 0 W (4 columnas) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 justify-between">
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-rose-500/40 p-4 shadow-xl">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-extrabold text-xs flex items-center justify-center">1</span>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-rose-300">Grifo Superior (PMOS → V<sub>DD</sub>)</h3>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Está conectado al depósito alto de presión <b>V<sub>DD</sub> (5 V)</b>. Funciona a la inversa: <b>se ABRE cuando INPUT = 0</b> (llenando el tubo de salida OUTPUT hasta 5 V) y <b>se CIERRA cuando INPUT = 1</b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-cyan-500/40 p-4 shadow-xl">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-6 h-6 rounded-full bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">2</span>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-cyan-300">Desagüe Inferior (NMOS → GND)</h3>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Conecta el tubo de salida OUTPUT con el desagüe <b>GND (0 V)</b>. Funciona directo: <b>está CERRADO cuando INPUT = 0</b> y <b>se ABRE cuando INPUT = 1</b> (vaciando OUTPUT a 0 V).
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-emerald-500/50 p-4 shadow-xl flex-1 flex flex-col justify-center">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-emerald-300 mb-1.5">
+                        💡 ¿Por qué el consumo en reposo es 0 W?
+                    </h3>
+                    <p class="text-xs text-slate-200 leading-relaxed">
+                        Porque <b>nunca están los dos grifos abiertos a la vez en reposo</b>:
+                        <br>• Si <b>INPUT = 0</b>: entra agua arriba (PMOS), pero abajo está cerrado (NMOS). No se escapa nada a GND.
+                        <br>• Si <b>INPUT = 1</b>: arriba está cerrado (PMOS), y abajo se vacía a GND (NMOS). No entra agua nueva de V<sub>DD</sub>.
+                        <br><span class="text-amber-300 font-bold block mt-1.5">Solo pasa un pequeño chorro directo de V<sub>DD</sub> a GND durante el brevísimo instante en que un grifo se cierra y el otro se abre.</span>
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DEL SIMULADOR INVERSOR CMOS
+        // =========================================================================
+        const state = {
+            activeTab: 'inverter',    // 'inverter' | 'valves'
+            inputBit: 0,              // 0 (0V) o 1 (5V)
+            outputLevel: 1.0,         // Nivel analógico normalizado de OUTPUT: 1.0 (5V) a 0.0 (0V)
+            isTransitioning: false,
+            transitionDir: 0,         // +1 (subiendo salida a 5V) | -1 (descargando salida a 0V)
+            transitionProgress: 1.0,  // 0.0 a 1.0
+            pausedMidStep: false,
+
+            pulseTrain: false,
+            pulseTimer: 0,
+            stepMode: false,
+
+            // Historial sincronizado del osciloscopio
+            scopeInput: new Array(150).fill(0),
+            scopeOutput: new Array(150).fill(1),
+            scopeIdd: new Array(150).fill(0),
+            currentIddSpike: 0,
+
+            // Animación hidráulica
+            waterLevel: 1.0,
+            flowPhase: 0
+        };
+
+        const dom = {
+            btnIn0: document.getElementById('btn-in-0'),
+            btnIn1: document.getElementById('btn-in-1'),
+            btnPulseTrain: document.getElementById('btn-pulse-train'),
+            pulseDot: document.getElementById('pulse-dot'),
+            pulseText: document.getElementById('pulse-text'),
+            btnStepMode: document.getElementById('btn-step-mode'),
+            btnStepContinue: document.getElementById('btn-step-continue'),
+
+            bannerPhase: document.getElementById('banner-phase'),
+            iddPeakBadge: document.getElementById('idd-peak-badge'),
+            truthRow0: document.getElementById('truth-row-0'),
+            truthRow1: document.getElementById('truth-row-1'),
+            cmosSummaryCard: document.getElementById('cmos-summary-card'),
+
+            valveStatusPill: document.getElementById('valve-status-pill'),
+
+            viewInverter: document.getElementById('view-inverter'),
+            viewValves: document.getElementById('view-valves'),
+            circuitCanvas: document.getElementById('cmos-circuit-canvas'),
+            scopeCanvas: document.getElementById('cmos-scope-canvas'),
+            valvesCanvas: document.getElementById('valves-canvas')
+        };
+
+        const circCtx = dom.circuitCanvas.getContext('2d');
+        const scopeCtx = dom.scopeCanvas.getContext('2d');
+        const valveCtx = dom.valvesCanvas.getContext('2d');
+
+        // =========================================================================
+        // CAMBIO DE PESTAÑAS
+        // =========================================================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['inverter', 'valves'].forEach(t => {
+                const btn = document.getElementById('tab-btn-' + t);
+                const view = document.getElementById('view-' + t);
+                if (t === tab) {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center";
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                    view.classList.add('hidden');
+                }
+            });
+            resizeCanvases();
+        }
+
+        // =========================================================================
+        // CONTROLES DE CONMUTACIÓN, TREN DE PULSOS Y PASO A PASO
+        // =========================================================================
+        function triggerCmosTransition(targetInput) {
+            if (state.inputBit === targetInput && !state.isTransitioning) return;
+
+            state.inputBit = targetInput;
+            state.isTransitioning = true;
+            state.transitionProgress = 0.0;
+            // Si INPUT pasa a 0 -> OUTPUT sube a 1 (+1). Si INPUT pasa a 1 -> OUTPUT baja a 0 (-1).
+            state.transitionDir = targetInput === 0 ? 1 : -1;
+            state.pausedMidStep = false;
+            dom.btnStepContinue.classList.add('hidden');
+
+            updateControlButtonsUI();
+        }
+
+        function togglePulseTrain() {
+            state.pulseTrain = !state.pulseTrain;
+            if (state.pulseTrain) {
+                if (state.stepMode) toggleStepMode();
+                dom.btnPulseTrain.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/60 transition-all cursor-pointer flex items-center gap-1.5";
+                dom.pulseDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                dom.pulseText.textContent = "Tren de pulsos (0↔1): ON";
+                triggerCmosTransition(state.inputBit === 0 ? 1 : 0);
+            } else {
+                dom.btnPulseTrain.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5";
+                dom.pulseDot.className = "w-2 h-2 rounded-full bg-slate-500";
+                dom.pulseText.textContent = "Tren de pulsos (0↔1): OFF";
+            }
+        }
+
+        function toggleStepMode() {
+            state.stepMode = !state.stepMode;
+            if (state.stepMode) {
+                if (state.pulseTrain) togglePulseTrain();
+                dom.btnStepMode.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-500 text-white shadow-sm transition-all cursor-pointer";
+                dom.btnStepMode.textContent = "⏸️ Paso a paso conmutación: ON";
+                // Disparar un cambio inmediatamente para que el alumno vea el paso intermedio
+                triggerCmosTransition(state.inputBit === 0 ? 1 : 0);
+            } else {
+                state.pausedMidStep = false;
+                dom.btnStepContinue.classList.add('hidden');
+                dom.btnStepMode.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/60 transition-all cursor-pointer";
+                dom.btnStepMode.textContent = "⏸️ Paso a paso conmutación: OFF";
+            }
+        }
+
+        function continueStepTransition() {
+            state.pausedMidStep = false;
+            dom.btnStepContinue.classList.add('hidden');
+        }
+
+        function updateControlButtonsUI() {
+            if (state.inputBit === 0) {
+                dom.btnIn0.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-sky-400 text-slate-950 shadow-md transition-all cursor-pointer";
+                dom.btnIn1.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition-all cursor-pointer";
+
+                dom.truthRow0.className = "cursor-pointer transition-colors bg-cyan-950/70 text-white";
+                dom.truthRow1.className = "cursor-pointer transition-colors hover:bg-slate-800/60 text-slate-400";
+
+                dom.cmosSummaryCard.className = "bg-slate-900 rounded-2xl border-2 border-emerald-500/40 p-3.5 shadow-lg text-xs text-slate-200 leading-relaxed";
+                dom.cmosSummaryCard.innerHTML = "<b class='text-emerald-300'>✔ Con INPUT = 0 (0 V):</b> El <b>PMOS superior</b> (con círculo inversor en G) conduce y une <b>V<sub>DD</sub> (5 V)</b> con <b>OUTPUT</b>, mientras el <b>NMOS inferior</b> permanece abierto cortando el paso hacia <b>GND</b>.";
+            } else {
+                dom.btnIn1.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-500 text-white shadow-md transition-all cursor-pointer";
+                dom.btnIn0.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition-all cursor-pointer";
+
+                dom.truthRow1.className = "cursor-pointer transition-colors bg-rose-950/60 text-white";
+                dom.truthRow0.className = "cursor-pointer transition-colors hover:bg-slate-800/60 text-slate-400";
+
+                dom.cmosSummaryCard.className = "bg-slate-900 rounded-2xl border-2 border-sky-500/40 p-3.5 shadow-lg text-xs text-slate-200 leading-relaxed";
+                dom.cmosSummaryCard.innerHTML = "<b class='text-sky-300'>✔ Con INPUT = 1 (5 V):</b> El <b>PMOS superior</b> se abre (corte) y el <b>NMOS inferior</b> conduce, descargando el nodo <b>OUTPUT</b> directamente hacia masa <b>GND (0 V)</b>.";
+            }
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN FÍSICA DE LA CONMUTACIÓN Y OSCILOSCOPIO
+        // =========================================================================
+        function updateSimulation(dt) {
+            state.flowPhase = (state.flowPhase + dt * 1.4) % 1;
+
+            // Tren de pulsos automático
+            if (state.pulseTrain) {
+                state.pulseTimer += dt;
+                if (state.pulseTimer >= 1.65) {
+                    state.pulseTimer = 0;
+                    triggerCmosTransition(state.inputBit === 0 ? 1 : 0);
+                }
+            }
+
+            if (state.isTransitioning && !state.pausedMidStep) {
+                const speed = state.stepMode ? 0.95 : 1.75;
+                state.transitionProgress += dt * speed;
+
+                // Pausa didáctica a mitad de conmutación cuando está activo "Paso a paso"
+                if (state.stepMode && state.transitionProgress >= 0.48 && state.transitionProgress < 0.56) {
+                    state.transitionProgress = 0.50;
+                    state.pausedMidStep = true;
+                    dom.btnStepContinue.classList.remove('hidden');
+                    dom.bannerPhase.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/50";
+                    dom.bannerPhase.textContent = state.transitionDir > 0
+                        ? "⚡ CONMUTANDO: PMOS carga OUTPUT desde V_DD (Pico transitorio)"
+                        : "⚡ CONMUTANDO: NMOS descarga OUTPUT hacia GND (Pico transitorio)";
+                }
+
+                if (state.transitionProgress >= 1.0) {
+                    state.transitionProgress = 1.0;
+                    state.isTransitioning = false;
+                }
+
+                // Actualizar nivel de salida OUTPUT (suave) y pico transitorio de corriente I_DD
+                const targetOut = state.inputBit === 0 ? 1.0 : 0.0;
+                const startOut = state.inputBit === 0 ? 0.0 : 1.0;
+                state.outputLevel = startOut + (targetOut - startOut) * state.transitionProgress;
+                state.waterLevel = state.outputLevel;
+
+                // Campana gaussiana de corriente dinámica solo alrededor de progress = 0.5
+                const distMid = (state.transitionProgress - 0.5) / 0.18;
+                state.currentIddSpike = Math.exp(-0.5 * distMid * distMid);
+            } else if (!state.isTransitioning) {
+                state.outputLevel = state.inputBit === 0 ? 1.0 : 0.0;
+                state.waterLevel = state.outputLevel;
+                state.currentIddSpike *= Math.pow(0.02, dt);
+
+                if (state.inputBit === 0) {
+                    dom.bannerPhase.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+                    dom.bannerPhase.textContent = "Reposo estable: INPUT = 0 → OUTPUT = 1 (5 V) • Consumo = 0 W";
+                    dom.valveStatusPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+                    dom.valveStatusPill.textContent = "Grifo PMOS ABIERTO • Desagüe NMOS CERRADO → Tubo OUTPUT LLENO (1)";
+                } else {
+                    dom.bannerPhase.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/50";
+                    dom.bannerPhase.textContent = "Reposo estable: INPUT = 1 → OUTPUT = 0 (0 V) • Consumo = 0 W";
+                    dom.valveStatusPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/50";
+                    dom.valveStatusPill.textContent = "Grifo PMOS CERRADO • Desagüe NMOS ABIERTO → Tubo OUTPUT VACÍO (0)";
+                }
+            }
+
+            // Actualizar etiqueta de corriente I_DD
+            const idd_mA = state.currentIddSpike * 4.2;
+            dom.iddPeakBadge.textContent = idd_mA > 0.05
+                ? `I_DD = ${idd_mA.toFixed(2)} mA (¡Pico conmutación!)`
+                : `I_DD = 0.00 mA (Reposo: 0 W)`;
+            dom.iddPeakBadge.className = idd_mA > 0.05
+                ? "mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/70"
+                : "mono text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60";
+
+            // Guardar muestras en osciloscopio sincronizado
+            state.scopeInput.push(state.inputBit);
+            if (state.scopeInput.length > 150) state.scopeInput.shift();
+
+            state.scopeOutput.push(state.outputLevel);
+            if (state.scopeOutput.length > 150) state.scopeOutput.shift();
+
+            state.scopeIdd.push(state.currentIddSpike);
+            if (state.scopeIdd.length > 150) state.scopeIdd.shift();
+        }
+
+        // =========================================================================
+        // DIBUJO 1: ESQUEMA ELECTRÓNICO DEL INVERSOR CMOS (FIEL A LA IMAGEN)
+        // =========================================================================
+        function drawCmosCircuit() {
+            const rect = dom.circuitCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            circCtx.clearRect(0, 0, w, h);
+
+            circCtx.fillStyle = '#070d1a';
+            circCtx.fillRect(0, 0, w, h);
+
+            // Marco exterior azul tenue como en el diagrama "Basic Structure of CMOS"
+            circCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            circCtx.lineWidth = 2;
+            circCtx.strokeRect(14, 14, w - 28, h - 28);
+
+            const cx = w * 0.46;
+            const vddY = 48;
+            const gndY = h - 56;
+            const outY = h * 0.50;
+
+            const pmosTopY = h * 0.23;
+            const pmosBotY = h * 0.41;
+            const pmosMidY = (pmosTopY + pmosBotY) * 0.5;
+
+            const nmosTopY = h * 0.59;
+            const nmosBotY = h * 0.77;
+            const nmosMidY = (nmosTopY + nmosBotY) * 0.5;
+
+            const isInput0 = state.inputBit === 0;
+            const pmosClosed = isInput0;  // PMOS conduce con 0
+            const nmosClosed = !isInput0; // NMOS conduce con 1
+            const inColor = isInput0 ? '#38bdf8' : '#f43f5e';
+            const outColor = state.outputLevel > 0.5 ? '#34d399' : '#38bdf8';
+
+            // 1. BORNE SUPERIOR Vdd
+            circCtx.strokeStyle = '#ef4444';
+            circCtx.lineWidth = 3;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, vddY);
+            circCtx.lineTo(cx, pmosTopY);
+            circCtx.stroke();
+
+            circCtx.beginPath();
+            circCtx.arc(cx, vddY, 5.5, 0, Math.PI * 2);
+            circCtx.fillStyle = '#0f172a';
+            circCtx.fill();
+            circCtx.strokeStyle = '#ef4444';
+            circCtx.stroke();
+
+            circCtx.fillStyle = '#fca5a5';
+            circCtx.font = '800 15px Inter, sans-serif';
+            circCtx.textAlign = 'left';
+            circCtx.fillText('Vdd (+5 V)', cx + 12, vddY + 5);
+
+            // 2. BORNE INFERIOR GND (MASA 0 V)
+            circCtx.strokeStyle = '#94a3b8';
+            circCtx.lineWidth = 3;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, nmosBotY);
+            circCtx.lineTo(cx, gndY);
+            // Símbolo de tierra
+            circCtx.moveTo(cx - 22, gndY);
+            circCtx.lineTo(cx + 22, gndY);
+            circCtx.moveTo(cx - 14, gndY + 7);
+            circCtx.lineTo(cx + 14, gndY + 7);
+            circCtx.moveTo(cx - 6, gndY + 14);
+            circCtx.lineTo(cx + 6, gndY + 14);
+            circCtx.stroke();
+
+            circCtx.fillStyle = '#94a3b8';
+            circCtx.font = '800 14px Inter, sans-serif';
+            circCtx.textAlign = 'left';
+            circCtx.fillText('GND (0 V)', cx + 26, gndY + 8);
+
+            // 3. ENTRADA (INPUT) A LA IZQUIERDA UNIDA A AMBAS PUERTAS (G)
+            const inBorneX = w * 0.17;
+            const gateBusX = cx - 64;
+            const gatePlateX = cx - 26;
+            const channelX = cx - 17;
+
+            circCtx.strokeStyle = inColor;
+            circCtx.lineWidth = 3.2;
+            circCtx.beginPath();
+            circCtx.moveTo(inBorneX, outY);
+            circCtx.lineTo(gateBusX, outY);
+            // Rama vertical hacia G de PMOS arriba y G de NMOS abajo
+            circCtx.moveTo(gateBusX, pmosMidY);
+            circCtx.lineTo(gateBusX, nmosMidY);
+            // Conexión a puerta PMOS (hasta círculo inversor)
+            circCtx.moveTo(gateBusX, pmosMidY);
+            circCtx.lineTo(gatePlateX - 11, pmosMidY);
+            // Conexión a puerta NMOS
+            circCtx.moveTo(gateBusX, nmosMidY);
+            circCtx.lineTo(gatePlateX, nmosMidY);
+            circCtx.stroke();
+
+            // Borne INPUT
+            circCtx.beginPath();
+            circCtx.arc(inBorneX, outY, 5.5, 0, Math.PI * 2);
+            circCtx.fillStyle = '#0f172a';
+            circCtx.fill();
+            circCtx.strokeStyle = inColor;
+            circCtx.stroke();
+
+            circCtx.fillStyle = inColor;
+            circCtx.font = '800 14px Inter, sans-serif';
+            circCtx.textAlign = 'right';
+            circCtx.fillText('INPUT', inBorneX - 12, outY - 4);
+            circCtx.font = 'bold 12px JetBrains Mono, monospace';
+            circCtx.fillText(isInput0 ? '0 (0 V)' : '1 (5 V)', inBorneX - 12, outY + 13);
+
+            // 4. TRANSISTOR SUPERIOR: PMOS (CON CÍRCULO INVERSOR EN PUERTA G Y S, G, D)
+            // Placa de Puerta G aislada
+            circCtx.strokeStyle = '#e2e8f0';
+            circCtx.lineWidth = 3.2;
+            circCtx.beginPath();
+            circCtx.moveTo(gatePlateX, pmosTopY + 4);
+            circCtx.lineTo(gatePlateX, pmosBotY - 4);
+            circCtx.stroke();
+
+            // Círculo inversor (burbuja) en la puerta G del PMOS
+            circCtx.beginPath();
+            circCtx.arc(gatePlateX - 5.5, pmosMidY, 5.5, 0, Math.PI * 2);
+            circCtx.fillStyle = '#070d1a';
+            circCtx.fill();
+            circCtx.strokeStyle = '#fb7185';
+            circCtx.lineWidth = 2.5;
+            circCtx.stroke();
+
+            // Canal S - D del PMOS
+            circCtx.strokeStyle = pmosClosed ? '#34d399' : '#64748b';
+            circCtx.lineWidth = 3.5;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, pmosTopY);
+            circCtx.lineTo(channelX, pmosTopY);
+            circCtx.lineTo(channelX, pmosBotY);
+            circCtx.lineTo(cx, pmosBotY);
+            circCtx.stroke();
+
+            // Etiquetas S, G, D del PMOS (idénticas a la imagen)
+            circCtx.fillStyle = '#93c5fd';
+            circCtx.font = 'bold 13px Inter, sans-serif';
+            circCtx.textAlign = 'right';
+            circCtx.fillText('S', cx - 6, pmosTopY - 5);
+            circCtx.fillText('G', gatePlateX - 13, pmosMidY - 8);
+            circCtx.fillText('D', cx - 6, pmosBotY + 14);
+
+            // Nombre PMOS + Interruptor equivalente gráfico al lado derecho
+            circCtx.fillStyle = '#fda4af';
+            circCtx.font = '800 14px Inter, sans-serif';
+            circCtx.textAlign = 'left';
+            circCtx.fillText('PMOS', cx + 14, pmosMidY - 6);
+            drawEquivalentSwitch(circCtx, cx + 82, pmosMidY, pmosClosed);
+
+            // 5. TRANSISTOR INFERIOR: NMOS (CON S, G, D)
+            // Placa de Puerta G aislada
+            circCtx.strokeStyle = '#e2e8f0';
+            circCtx.lineWidth = 3.2;
+            circCtx.beginPath();
+            circCtx.moveTo(gatePlateX, nmosTopY + 4);
+            circCtx.lineTo(gatePlateX, nmosBotY - 4);
+            circCtx.stroke();
+
+            // Canal D - S del NMOS
+            circCtx.strokeStyle = nmosClosed ? '#34d399' : '#64748b';
+            circCtx.lineWidth = 3.5;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, nmosTopY);
+            circCtx.lineTo(channelX, nmosTopY);
+            circCtx.lineTo(channelX, nmosBotY);
+            circCtx.lineTo(cx, nmosBotY);
+            circCtx.stroke();
+
+            // Etiquetas D, G, S del NMOS (idénticas a la imagen)
+            circCtx.fillStyle = '#93c5fd';
+            circCtx.font = 'bold 13px Inter, sans-serif';
+            circCtx.textAlign = 'right';
+            circCtx.fillText('D', cx - 6, nmosTopY - 5);
+            circCtx.fillText('G', gatePlateX - 8, nmosMidY + 15);
+            circCtx.fillText('S', cx - 6, nmosBotY + 14);
+
+            // Nombre NMOS + Interruptor equivalente gráfico al lado derecho
+            circCtx.fillStyle = '#67e8f9';
+            circCtx.font = '800 14px Inter, sans-serif';
+            circCtx.textAlign = 'left';
+            circCtx.fillText('NMOS', cx + 14, nmosMidY - 6);
+            drawEquivalentSwitch(circCtx, cx + 82, nmosMidY, nmosClosed);
+
+            // 6. UNIÓN CENTRAL ENTRE D DEL PMOS Y D DEL NMOS -> SALIDA (OUTPUT)
+            const outBorneX = w * 0.80;
+            circCtx.strokeStyle = pmosClosed ? '#34d399' : '#475569';
+            circCtx.lineWidth = 3.2;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, pmosBotY);
+            circCtx.lineTo(cx, outY);
+            circCtx.stroke();
+
+            circCtx.strokeStyle = nmosClosed ? '#38bdf8' : '#475569';
+            circCtx.beginPath();
+            circCtx.moveTo(cx, outY);
+            circCtx.lineTo(cx, nmosTopY);
+            circCtx.stroke();
+
+            // Cable horizontal hacia OUTPUT
+            circCtx.strokeStyle = outColor;
+            circCtx.lineWidth = 3.6;
+            circCtx.beginPath();
+            circCtx.moveTo(cx, outY);
+            circCtx.lineTo(outBorneX, outY);
+            circCtx.stroke();
+
+            // Borne OUTPUT con halo luminoso
+            circCtx.save();
+            circCtx.shadowColor = outColor;
+            circCtx.shadowBlur = 14;
+            circCtx.beginPath();
+            circCtx.arc(outBorneX, outY, 6.5, 0, Math.PI * 2);
+            circCtx.fillStyle = outColor;
+            circCtx.fill();
+            circCtx.restore();
+
+            circCtx.fillStyle = outColor;
+            circCtx.font = '800 14px Inter, sans-serif';
+            circCtx.textAlign = 'left';
+            circCtx.fillText('OUTPUT', outBorneX + 12, outY - 4);
+            circCtx.font = 'bold 12px JetBrains Mono, monospace';
+            circCtx.fillText(state.outputLevel > 0.5 ? '1 (5 V)' : '0 (0 V)', outBorneX + 12, outY + 13);
+
+            // 7. FLUJO ANIMADO DE CARGA/DESCARGA DEL NODO OUTPUT DURANTE LA CONMUTACIÓN
+            if (state.isTransitioning) {
+                if (state.transitionDir > 0) {
+                    // PMOS carga OUTPUT desde Vdd
+                    drawAnimatedFlowDots(circCtx, [
+                        { x: cx, y: vddY },
+                        { x: cx, y: pmosTopY },
+                        { x: channelX, y: pmosTopY },
+                        { x: channelX, y: pmosBotY },
+                        { x: cx, y: pmosBotY },
+                        { x: cx, y: outY },
+                        { x: outBorneX, y: outY }
+                    ], state.flowPhase, '#34d399');
+                } else {
+                    // NMOS descarga OUTPUT hacia GND
+                    drawAnimatedFlowDots(circCtx, [
+                        { x: outBorneX, y: outY },
+                        { x: cx, y: outY },
+                        { x: cx, y: nmosTopY },
+                        { x: channelX, y: nmosTopY },
+                        { x: channelX, y: nmosBotY },
+                        { x: cx, y: nmosBotY },
+                        { x: cx, y: gndY }
+                    ], state.flowPhase, '#38bdf8');
+                }
+            }
+        }
+
+        function drawEquivalentSwitch(ctx, x, y, isClosed) {
+            ctx.save();
+            ctx.fillStyle = isClosed ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.12)';
+            ctx.strokeStyle = isClosed ? '#34d399' : '#fb7185';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(x - 10, y - 22, 86, 44, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Contactos del interruptor
+            ctx.beginPath();
+            ctx.arc(x + 8, y - 11, 3, 0, Math.PI * 2);
+            ctx.arc(x + 8, y + 11, 3, 0, Math.PI * 2);
+            ctx.fillStyle = isClosed ? '#34d399' : '#fb7185';
+            ctx.fill();
+
+            ctx.strokeStyle = isClosed ? '#34d399' : '#fb7185';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(x + 8, y + 11);
+            if (isClosed) {
+                ctx.lineTo(x + 8, y - 11);
+            } else {
+                ctx.lineTo(x + 19, y - 8);
+            }
+            ctx.stroke();
+
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(isClosed ? 'CERRADO' : 'ABIERTO', x + 24, y - 1);
+            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(isClosed ? '(Conduce)' : '(Corte)', x + 24, y + 11);
+            ctx.restore();
+        }
+
+        function drawAnimatedFlowDots(ctx, pts, phase, color) {
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            if (total <= 1) return;
+
+            for (let k = 0; k < 6; k++) {
+                const t = (phase + k / 6) % 1;
+                let d = t * total;
+                for (const s of segs) {
+                    if (d <= s.len) {
+                        const r = s.len === 0 ? 0 : d / s.len;
+                        const px = s.a.x + (s.b.x - s.a.x) * r;
+                        const py = s.a.y + (s.b.y - s.a.y) * r;
+                        ctx.beginPath();
+                        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.1;
+                        ctx.stroke();
+                        break;
+                    }
+                    d -= s.len;
+                }
+            }
+        }
+
+        // =========================================================================
+        // DIBUJO 2: MINI OSCILOSCOPIO SINCRONIZADO (INPUT, OUTPUT Y PICO I_DD)
+        // =========================================================================
+        function drawCmosOscilloscope() {
+            const rect = dom.scopeCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            scopeCtx.clearRect(0, 0, w, h);
+
+            scopeCtx.fillStyle = '#050811';
+            scopeCtx.fillRect(0, 0, w, h);
+
+            // 3 bandas horizontales: INPUT (arriba), OUTPUT (centro), I_DD (abajo)
+            const bandH = h / 3;
+            scopeCtx.strokeStyle = '#1e293b';
+            scopeCtx.lineWidth = 1;
+            for (let b = 1; b <= 2; b++) {
+                scopeCtx.beginPath();
+                scopeCtx.moveTo(0, b * bandH);
+                scopeCtx.lineTo(w, b * bandH);
+                scopeCtx.stroke();
+            }
+
+            // 1. Trazo INPUT (azul celeste)
+            drawWaveTrace(scopeCtx, state.scopeInput, 8, bandH - 8, w, '#38bdf8', 'IN');
+            // 2. Trazo OUTPUT (verde esmeralda - invertida!)
+            drawWaveTrace(scopeCtx, state.scopeOutput, bandH + 8, 2 * bandH - 8, w, '#34d399', 'OUT');
+            // 3. Trazo Corriente I_DD (ámbar - micro-pico solo en el instante de salto!)
+            drawWaveTrace(scopeCtx, state.scopeIdd, 2 * bandH + 8, h - 8, w, '#fbbf24', 'I_DD');
+        }
+
+        function drawWaveTrace(ctx, arr, topY, botY, w, color, tag) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let i = 0; i < arr.length; i++) {
+                const x = (i / (arr.length - 1)) * w;
+                const y = botY - arr[i] * (botY - topY);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = color;
+            ctx.font = 'bold 9.5px JetBrains Mono, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(tag, 6, topY + 9);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // DIBUJO 3: ANALOGÍA HIDRÁULICA DE DOS GRIFOS COMPLEMENTARIOS
+        // =========================================================================
+        function drawValvesAnalogy() {
+            const rect = dom.valvesCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            valveCtx.clearRect(0, 0, w, h);
+
+            valveCtx.fillStyle = '#070d1a';
+            valveCtx.fillRect(0, 0, w, h);
+
+            const cx = w * 0.50;
+            const tankTopY = 24;
+            const tankH = 54;
+            const pipeTopY = tankTopY + tankH;
+            const chamberTopY = h * 0.42;
+            const chamberH = h * 0.24;
+            const chamberBotY = chamberTopY + chamberH;
+            const drainY = h - 36;
+
+            const isInput0 = state.inputBit === 0;
+            const pmosValveOpen = isInput0;  // Grifo PMOS abierto con 0
+            const nmosValveOpen = !isInput0; // Desagüe NMOS abierto con 1
+
+            // 1. DEPÓSITO SUPERIOR V_DD (+5 V) LLENO DE AGUA LUMINOSA
+            valveCtx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+            valveCtx.strokeStyle = '#34d399';
+            valveCtx.lineWidth = 2.5;
+            valveCtx.beginPath();
+            valveCtx.roundRect(cx - 110, tankTopY, 220, tankH, 10);
+            valveCtx.fill();
+            valveCtx.stroke();
+
+            valveCtx.fillStyle = '#a7f3d0';
+            valveCtx.font = '800 13px Inter, sans-serif';
+            valveCtx.textAlign = 'center';
+            valveCtx.fillText('DEPÓSITO SUPERIOR: Alimentación V_DD (+5 V)', cx, tankTopY + 32);
+
+            // 2. TUBERÍA SUPERIOR + VÁLVULA PMOS
+            const pmosValveY = (pipeTopY + chamberTopY) * 0.5;
+            valveCtx.strokeStyle = '#475569';
+            valveCtx.lineWidth = 22;
+            valveCtx.beginPath();
+            valveCtx.moveTo(cx, pipeTopY);
+            valveCtx.lineTo(cx, chamberTopY);
+            valveCtx.stroke();
+
+            // Agua dentro del tramo superior
+            valveCtx.strokeStyle = '#34d399';
+            valveCtx.lineWidth = 14;
+            valveCtx.beginPath();
+            valveCtx.moveTo(cx, pipeTopY);
+            valveCtx.lineTo(cx, pmosValveOpen ? chamberTopY : pmosValveY);
+            valveCtx.stroke();
+
+            // Dibujar Válvula PMOS
+            drawValveWidget(valveCtx, cx, pmosValveY, 'Válvula PMOS', pmosValveOpen, '#fb7185', isInput0 ? 'Abierta por INPUT = 0' : 'Cerrada por INPUT = 1');
+
+            // 3. CÁMARA CENTRAL DE SALIDA (NODO OUTPUT)
+            const chW = 190;
+            valveCtx.fillStyle = '#0f172a';
+            valveCtx.strokeStyle = '#94a3b8';
+            valveCtx.lineWidth = 2.5;
+            valveCtx.beginPath();
+            valveCtx.roundRect(cx - chW / 2, chamberTopY, chW, chamberH, 12);
+            valveCtx.fill();
+            valveCtx.stroke();
+
+            // Nivel de agua dentro de la cámara OUTPUT (sube a 100% con INPUT=0, baja a 0% con INPUT=1)
+            const fillH = (chamberH - 6) * state.waterLevel;
+            if (fillH > 2) {
+                valveCtx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+                valveCtx.beginPath();
+                valveCtx.roundRect(cx - chW / 2 + 3, chamberBotY - 3 - fillH, chW - 6, fillH, 8);
+                valveCtx.fill();
+            }
+
+            // Tubo lateral derecho hacia OUTPUT
+            const outTubeEndX = w * 0.84;
+            const outMidY = (chamberTopY + chamberBotY) * 0.5;
+            valveCtx.strokeStyle = '#475569';
+            valveCtx.lineWidth = 18;
+            valveCtx.beginPath();
+            valveCtx.moveTo(cx + chW / 2, outMidY);
+            valveCtx.lineTo(outTubeEndX, outMidY);
+            valveCtx.stroke();
+
+            if (state.waterLevel > 0.3) {
+                valveCtx.strokeStyle = '#34d399';
+                valveCtx.lineWidth = 11;
+                valveCtx.beginPath();
+                valveCtx.moveTo(cx + chW / 2 - 2, outMidY);
+                valveCtx.lineTo(outTubeEndX, outMidY);
+                valveCtx.stroke();
+            }
+
+            valveCtx.fillStyle = state.waterLevel > 0.5 ? '#34d399' : '#38bdf8';
+            valveCtx.font = '800 14px Inter, sans-serif';
+            valveCtx.textAlign = 'left';
+            valveCtx.fillText(state.waterLevel > 0.5 ? 'OUTPUT = 1 (5 V)' : 'OUTPUT = 0 (0 V)', outTubeEndX + 10, outMidY + 5);
+
+            // 4. TUBERÍA INFERIOR + VÁLVULA DESAGÜE NMOS -> GND (0 V)
+            const nmosValveY = (chamberBotY + drainY) * 0.5;
+            valveCtx.strokeStyle = '#475569';
+            valveCtx.lineWidth = 22;
+            valveCtx.beginPath();
+            valveCtx.moveTo(cx, chamberBotY);
+            valveCtx.lineTo(cx, drainY);
+            valveCtx.stroke();
+
+            if (nmosValveOpen) {
+                valveCtx.strokeStyle = '#38bdf8';
+                valveCtx.lineWidth = 14;
+                valveCtx.beginPath();
+                valveCtx.moveTo(cx, chamberBotY);
+                valveCtx.lineTo(cx, drainY);
+                valveCtx.stroke();
+            }
+
+            drawValveWidget(valveCtx, cx, nmosValveY, 'Válvula NMOS', nmosValveOpen, '#38bdf8', isInput0 ? 'Cerrada por INPUT = 0' : 'Abierta por INPUT = 1');
+
+            // Desagüe inferior GND (0 V)
+            valveCtx.fillStyle = '#94a3b8';
+            valveCtx.font = '800 13px Inter, sans-serif';
+            valveCtx.textAlign = 'center';
+            valveCtx.fillText('DESAGÜE INFERIOR: Masa GND (0 V)', cx, drainY + 20);
+        }
+
+        function drawValveWidget(ctx, cx, cy, title, isOpen, accentColor, subText) {
+            ctx.save();
+            // Compuerta horizontal dentro de la tubería
+            ctx.fillStyle = isOpen ? '#34d399' : '#f43f5e';
+            if (isOpen) {
+                // Compuerta retraída a los lados (paso libre)
+                ctx.fillRect(cx - 22, cy - 8, 10, 16);
+                ctx.fillRect(cx + 12, cy - 8, 10, 16);
+            } else {
+                // Compuerta cerrando completamente el tubo
+                ctx.fillRect(cx - 14, cy - 6, 28, 12);
+            }
+
+            // Cartel explicativo a la izquierda de la válvula
+            ctx.textAlign = 'right';
+            ctx.fillStyle = accentColor;
+            ctx.font = '800 13px Inter, sans-serif';
+            ctx.fillText(title, cx - 32, cy - 4);
+            ctx.fillStyle = isOpen ? '#34d399' : '#fda4af';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(subText, cx - 32, cy + 12);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // REDIMENSIONADO Y BUCLE DE ANIMACIÓN
+        // =========================================================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            if (!dom.viewInverter.classList.contains('hidden')) {
+                const r1 = dom.circuitCanvas.parentElement.getBoundingClientRect();
+                dom.circuitCanvas.width = r1.width * dpr;
+                dom.circuitCanvas.height = r1.height * dpr;
+                circCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const r2 = dom.scopeCanvas.parentElement.getBoundingClientRect();
+                dom.scopeCanvas.width = r2.width * dpr;
+                dom.scopeCanvas.height = r2.height * dpr;
+                scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            if (!dom.viewValves.classList.contains('hidden')) {
+                const r3 = dom.valvesCanvas.parentElement.getBoundingClientRect();
+                dom.valvesCanvas.width = r3.width * dpr;
+                dom.valvesCanvas.height = r3.height * dpr;
+                valveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            updateSimulation(dt);
+
+            if (state.activeTab === 'inverter') {
+                drawCmosCircuit();
+                drawCmosOscilloscope();
+            } else {
+                drawValvesAnalogy();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            updateControlButtonsUI();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>

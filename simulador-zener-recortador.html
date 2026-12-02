@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Diodo Zener como Protector y Recortador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+        @keyframes pulseDanger {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 18px 4px rgba(239, 68, 68, 0.75); }
+        }
+        .thermal-alert {
+            animation: pulseDanger 1.1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- CABECERA SUPERIOR CON SELECTOR DE TOPOLOGÍA -->
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3.5 sm:px-6 sticky top-0 z-20 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-lg shadow-sky-500/20">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+                        El Diodo Zener: Protector y Recortador (Clipper)
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        Laboratorio interactivo: recorte asimétrico (1 Zener) vs. recorte simétrico (2 Zener en contraposición)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Selector de 2 Pestañas Grandes -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+                <button id="tab-1z" onclick="setTopology('1z')"
+                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-sky-500 text-slate-950 shadow-md cursor-pointer text-center">
+                    1. Un Zener (Protección y Recorte)
+                </button>
+                <button id="tab-2z" onclick="setTopology('2z')"
+                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    2. Dos Zener en contraposición
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- PANEL DE CONTROLES INTERACTIVOS -->
+        <section class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+                <!-- Bloque 1: Tipo de Señal de Entrada V_F (5 columnas) -->
+                <div class="lg:col-span-5 bg-slate-950/70 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between gap-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                        📡 Señal de Entrada (V<sub>F</sub>)
+                    </span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="sig-sine" onclick="setSignalType('sine')"
+                            class="py-2 px-3 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer">
+                            〰️ Onda Senoidal (Recortador)
+                        </button>
+                        <button id="sig-dc" onclick="setSignalType('dc')"
+                            class="py-2 px-3 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer">
+                            🔋 Pila DC + Pico (Protección)
+                        </button>
+                    </div>
+
+                    <!-- Botones especiales de Pico de Sobretensión (visibles en modo Protección DC) -->
+                    <div id="surge-controls" class="hidden pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2">
+                        <button onclick="triggerSurge(false)"
+                            class="flex-1 py-2 px-3 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition-all cursor-pointer active:scale-95">
+                            ⚡ ¡Lanzar Pico Corto!
+                        </button>
+                        <button id="btn-sustained-surge" onclick="triggerSurge(true)"
+                            class="py-2 px-3 rounded-lg text-xs font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 transition-all cursor-pointer">
+                            🔥 Pico Sostenido
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bloque 2: Deslizadores de Amplitud V_F y Tensión Zener V_Z (7 columnas) -->
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 rounded-xl border border-slate-800 p-3.5">
+                    <!-- Slider V_F -->
+                    <div class="flex flex-col justify-between gap-2">
+                        <div class="flex items-center justify-between">
+                            <label id="vf-slider-label" for="vf-slider" class="text-xs font-bold text-slate-300">
+                                Amplitud Pico V<sub>F</sub>:
+                            </label>
+                            <span id="vf-slider-val" class="mono text-sm font-extrabold text-sky-400 bg-sky-950/80 border border-sky-800/60 px-2.5 py-0.5 rounded-md">
+                                10.0 V
+                            </span>
+                        </div>
+                        <input id="vf-slider" type="range" min="1" max="15" step="0.1" value="10.0" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-500 mono">
+                            <span>1 V</span>
+                            <span>5 V</span>
+                            <span>10 V</span>
+                            <span>15 V</span>
+                        </div>
+                    </div>
+
+                    <!-- Selector V_Z -->
+                    <div class="flex flex-col justify-between gap-2 sm:border-l sm:border-slate-800 sm:pl-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-300">Tensión Zener (V<sub>Z</sub>):</span>
+                            <span id="vz-top-badge" class="mono text-xs font-extrabold text-amber-400">
+                                Tope: +5.1 V / -0.7 V
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
+                            <button id="vz-3.3" onclick="setVz(3.3)" class="py-1.5 rounded-md text-xs font-bold text-slate-400 hover:text-white cursor-pointer">3.3V</button>
+                            <button id="vz-5.1" onclick="setVz(5.1)" class="py-1.5 rounded-md text-xs font-extrabold bg-amber-500 text-slate-950 shadow-sm cursor-pointer">5.1V</button>
+                            <button id="vz-6.8" onclick="setVz(6.8)" class="py-1.5 rounded-md text-xs font-bold text-slate-400 hover:text-white cursor-pointer">6.8V</button>
+                            <button id="vz-9.1" onclick="setVz(9.1)" class="py-1.5 rounded-md text-xs font-bold text-slate-400 hover:text-white cursor-pointer">9.1V</button>
+                        </div>
+                        <span class="text-[10px] text-slate-500">
+                            Resistencia limitadora serie: <b class="text-slate-300">R = 100 Ω</b>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fila Inferior: Reproducción + Botones Paso a Paso -->
+            <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-play" onclick="togglePlay()"
+                        class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
+                        <span id="play-icon">⏸️</span>
+                        <span id="play-label">Pausar</span>
+                    </button>
+
+                    <span class="text-xs font-bold text-slate-400 ml-1">⏭️ Congelar paso a paso:</span>
+
+                    <button onclick="freezeStep('pos_normal')"
+                        class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition-all cursor-pointer">
+                        1. Semiciclo + normal (V<sub>F</sub> &lt; tope)
+                    </button>
+
+                    <button onclick="freezeStep('pos_clip')"
+                        class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-all cursor-pointer">
+                        2. Semiciclo + recortado (V<sub>F</sub> &gt; tope)
+                    </button>
+
+                    <button onclick="freezeStep('neg_clip')"
+                        class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 transition-all cursor-pointer">
+                        3. Semiciclo negativo (–)
+                    </button>
+                </div>
+
+                <!-- Alerta térmica (aparece cuando hay sobrecorriente sostenida en el Zener) -->
+                <div id="thermal-banner" class="hidden px-3 py-1.5 rounded-xl bg-rose-950 border border-rose-500 text-rose-200 text-xs font-extrabold flex items-center gap-2 thermal-alert">
+                    <span>🔥 ¡PELIGRO TÉRMICO!</span>
+                    <span id="thermal-text" class="font-normal">El Zener disipa demasiada potencia de forma continua y puede quemarse.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZONA CENTRAL: ESQUEMA DEL CIRCUITO (IZQUIERDA) + OSCILOSCOPIO (DERECHA) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- ESQUEMA ANIMADO DEL CIRCUITO (7 columnas) -->
+            <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 id="schematic-title" class="text-sm sm:text-base font-extrabold text-white">
+                        Esquema: Protección y Recorte con 1 Diodo Zener
+                    </h2>
+                    <span id="circuit-mode-pill" class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400 border border-slate-700">
+                        Nodo V_X protegido
+                    </span>
+                </div>
+
+                <div class="w-full aspect-[16/10] min-h-[320px] flex items-center justify-center bg-slate-950 rounded-xl border border-slate-800/90 p-2 relative overflow-hidden">
+                    <svg id="circuit-svg" viewBox="0 0 780 470" class="w-full h-full select-none">
+                        <defs>
+                            <pattern id="dark-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1e293b" stroke-width="0.9"/>
+                            </pattern>
+                            <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.85"/>
+                                <stop offset="70%" stop-color="#f59e0b" stop-opacity="0.2"/>
+                                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                            </radialGradient>
+                            <radialGradient id="glow-emerald" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#10b981" stop-opacity="0.85"/>
+                                <stop offset="70%" stop-color="#10b981" stop-opacity="0.2"/>
+                                <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+                            </radialGradient>
+                            <radialGradient id="glow-rose" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.95"/>
+                                <stop offset="70%" stop-color="#f43f5e" stop-opacity="0.3"/>
+                                <stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+
+                        <rect width="780" height="470" fill="url(#dark-grid)" rx="10"/>
+
+                        <!-- ===================================================== -->
+                        <!-- FUENTE DE ENTRADA V_F + RESISTENCIA LIMITADORA R      -->
+                        <!-- ===================================================== -->
+                        <g id="base-wires">
+                            <!-- Cable izquierdo desde fuente a R -->
+                            <polyline points="90,198 90,100 185,100" fill="none" stroke="#64748b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Cable desde R al nodo V_X y al bloque CIRCUITO -->
+                            <line x1="285" y1="100" x2="555" y2="100" stroke="#64748b" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- Línea común de retorno inferior (GND) -->
+                            <polyline points="90,272 90,375 555,375" fill="none" stroke="#64748b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+                            <!-- Fuente V_F (círculo con onda o pila) -->
+                            <g transform="translate(90, 235)">
+                                <circle cx="0" cy="0" r="36" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                                <!-- Símbolo onda senoidal dentro de V_F -->
+                                <path id="vf-symbol-sine" d="M -16,0 Q -8,-16 0,0 T 16,0" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                                <!-- Símbolo pila DC dentro de V_F (oculto por defecto) -->
+                                <g id="vf-symbol-dc" opacity="0">
+                                    <line x1="-14" y1="-6" x2="14" y2="-6" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+                                    <line x1="-7" y1="6" x2="7" y2="6" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                                <text x="-46" y="5" text-anchor="end" font-size="18" font-weight="800" fill="#f8fafc">V<tspan dy="4" font-size="12">F</tspan></text>
+                                <text id="svg-vf-live" x="0" y="54" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8" class="mono">+0.0 V</text>
+                            </g>
+
+                            <!-- Resistencia limitadora R -->
+                            <g transform="translate(235, 100)">
+                                <rect x="-50" y="-15" width="100" height="30" rx="6" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
+                                <text x="0" y="-23" text-anchor="middle" font-size="15" font-weight="800" fill="#f8fafc">R</text>
+                                <text id="svg-vr-drop" x="0" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8" class="mono">ΔV_R: 0.0V</text>
+                            </g>
+
+                            <!-- NODO V_X (Punto clave protegido) -->
+                            <circle cx="400" cy="100" r="6.5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+                            <rect x="348" y="42" width="104" height="42" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                            <text x="400" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#94a3b8">NODO V<tspan dy="2" font-size="8">X</tspan></text>
+                            <text id="svg-vx-live" x="400" y="76" text-anchor="middle" font-size="14" font-weight="800" fill="#38bdf8" class="mono">+0.00 V</text>
+
+                            <!-- TOMA DE TIERRA (GND) -->
+                            <g transform="translate(400, 375)">
+                                <circle cx="0" cy="0" r="5.5" fill="#94a3b8"/>
+                                <line x1="0" y1="0" x2="0" y2="20" stroke="#94a3b8" stroke-width="3"/>
+                                <line x1="-22" y1="20" x2="22" y2="20" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="-14" y1="27" x2="14" y2="27" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="-6" y1="34" x2="6" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                                <text x="0" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b">GND (0V)</text>
+                            </g>
+
+                            <!-- BLOQUE "CIRCUITO" A PROTEGER (DERECHA) -->
+                            <g transform="translate(555, 75)">
+                                <rect id="circuit-box-rect" x="0" y="0" width="185" height="325" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                                <text x="92" y="155" text-anchor="middle" font-size="20" font-weight="800" fill="#f8fafc" letter-spacing="1">CIRCUITO</text>
+                                <text id="circuit-box-sub" x="92" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">✅ Protegido por Zener</text>
+                                <text id="circuit-load-i" x="92" y="202" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8" class="mono">I_carga: 0.0 mA</text>
+                            </g>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- RAMA CENTRAL MODO 1: UN SOLO DIODO ZENER EN PARALELO  -->
+                        <!-- ===================================================== -->
+                        <g id="branch-1z">
+                            <!-- Cables rama vertical -->
+                            <line x1="400" y1="100" x2="400" y2="202" stroke="#64748b" stroke-width="3.2"/>
+                            <line x1="400" y1="268" x2="400" y2="375" stroke="#64748b" stroke-width="3.2"/>
+
+                            <!-- Halo luminoso -->
+                            <circle id="z1-single-halo" cx="400" cy="235" r="56" fill="url(#glow-amber)" opacity="0"/>
+
+                            <!-- Caja fondo símbolo -->
+                            <rect id="z1-single-box" x="366" y="202" width="68" height="66" rx="12" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+
+                            <!-- Símbolo Zener apuntando arriba (Cátodo K arriba con puntas dobladas) -->
+                            <polyline id="z1-single-bar" points="376,210 384,220 416,220 424,230" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <polygon id="z1-single-tri" points="382,252 418,252 400,220" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
+
+                            <!-- Cartel de estado dinámico del Zener -->
+                            <g transform="translate(200, 206)">
+                                <rect id="z1-badge-bg" x="0" y="0" width="156" height="58" rx="10" fill="#0f172a" stroke="#475569" stroke-width="1.8"/>
+                                <text id="z1-state-title" x="78" y="20" text-anchor="middle" font-size="11.5" font-weight="800" fill="#94a3b8">CORTE (ABIERTO)</text>
+                                <text id="z1-state-sub" x="78" y="37" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" class="mono">I_Z = 0.0 mA</text>
+                                <text id="z1-state-clamp" x="78" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">No recorta</text>
+                            </g>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- RAMA CENTRAL MODO 2: DOS ZENER EN CONTRAPOSICIÓN      -->
+                        <!-- ===================================================== -->
+                        <g id="branch-2z" opacity="0" style="pointer-events: none;">
+                            <!-- Cables rama vertical -->
+                            <line x1="400" y1="100" x2="400" y2="145" stroke="#64748b" stroke-width="3.2"/>
+                            <line x1="400" y1="205" x2="400" y2="265" stroke="#64748b" stroke-width="3.2"/>
+                            <line x1="400" y1="325" x2="400" y2="375" stroke="#64748b" stroke-width="3.2"/>
+
+                            <!-- ZENER SUPERIOR Z1 (Apuntando arriba: Cátodo K arriba, Ánodo A abajo) -->
+                            <g transform="translate(400, 175)">
+                                <circle id="z2-top-halo" cx="0" cy="0" r="44" fill="url(#glow-amber)" opacity="0"/>
+                                <rect id="z2-top-box" x="-30" y="-30" width="60" height="60" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+                                <polyline id="z2-top-bar" points="-22,-22 -14,-13 14,-13 22,-4" fill="none" stroke="#94a3b8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polygon id="z2-top-tri" points="-16,15 16,15 0,-13" fill="#475569" stroke="#94a3b8" stroke-width="1.8"/>
+                            </g>
+
+                            <!-- Cartel Zener Superior Z1 -->
+                            <g transform="translate(192, 147)">
+                                <rect id="z2-top-badge" x="0" y="0" width="166" height="54" rx="9" fill="#0f172a" stroke="#475569" stroke-width="1.6"/>
+                                <text x="83" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#cbd5e1">Z1 (Superior)</text>
+                                <text id="z2-top-status" x="83" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#94a3b8">Corte (Abierto)</text>
+                                <text id="z2-top-volt" x="83" y="46" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" class="mono">0.0 V</text>
+                            </g>
+
+                            <!-- ZENER INFERIOR Z2 (Apuntando abajo: Ánodo A arriba, Cátodo K abajo) -->
+                            <g transform="translate(400, 295)">
+                                <circle id="z2-bot-halo" cx="0" cy="0" r="44" fill="url(#glow-emerald)" opacity="0"/>
+                                <rect id="z2-bot-box" x="-30" y="-30" width="60" height="60" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+                                <polygon id="z2-bot-tri" points="-16,-15 16,-15 0,13" fill="#475569" stroke="#94a3b8" stroke-width="1.8"/>
+                                <polyline id="z2-bot-bar" points="-22,4 -14,13 14,13 22,22" fill="none" stroke="#94a3b8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+
+                            <!-- Cartel Zener Inferior Z2 -->
+                            <g transform="translate(192, 268)">
+                                <rect id="z2-bot-badge" x="0" y="0" width="166" height="54" rx="9" fill="#0f172a" stroke="#475569" stroke-width="1.6"/>
+                                <text x="83" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#cbd5e1">Z2 (Inferior)</text>
+                                <text id="z2-bot-status" x="83" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#94a3b8">Corte (Abierto)</text>
+                                <text id="z2-bot-volt" x="83" y="46" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" class="mono">0.0 V</text>
+                            </g>
+
+                            <!-- Etiqueta suma de caída cuando recortan -->
+                            <g id="z2-sum-pill" transform="translate(438, 222)" opacity="0">
+                                <rect x="0" y="0" width="108" height="28" rx="7" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                                <text id="z2-sum-text" x="54" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fbbf24" class="mono">V_Z + 0.7V</text>
+                            </g>
+                        </g>
+
+                        <!-- CAPA DE PUNTOS LUMINOSOS DE CORRIENTE -->
+                        <g id="particles-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- Leyenda visual rápida -->
+                <div class="mt-2.5 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8]"></span>
+                        <span>Corriente hacia CIRCUITO</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]"></span>
+                        <span>Exceso desviado por Zener (Ruptura V<sub>Z</sub>)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                        <span>Conducción directa (0.7 V)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OSCILOSCOPIO DOBLE SINCRONIZADO (5 columnas) -->
+            <div class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-xl flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm sm:text-base font-extrabold text-white">
+                        Osciloscopio Sincronizado
+                    </h2>
+                    <span id="scope-legend-top" class="mono text-[11px] font-bold text-slate-400">
+                        --- V_F sin diodos | ━ V_X con diodos
+                    </span>
+                </div>
+
+                <!-- Canvas de Osciloscopio -->
+                <div class="flex-1 bg-slate-950 rounded-xl border border-slate-800 p-2 min-h-[300px] relative">
+                    <canvas id="scope-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Regla visual resumida del tope -->
+                <div id="scope-rule-box" class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+                    <strong class="text-amber-400 font-extrabold">Con 1 Zener:</strong>
+                    Por arriba recorta en <b class="mono text-amber-300">+V<sub>Z</sub></b> (ruptura inversa) y por abajo conduce como un diodo normal en <b class="mono text-emerald-300">–0.7 V</b> (recorte asimétrico).
+                </div>
+            </div>
+        </section>
+
+        <!-- TARJETAS RESUMEN INFERIORES CON LECTURA NUMÉRICA EN VIVO -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Tarjeta 1: V_F instantáneo -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
+                    1. Fuente de Entrada (V<sub>F</sub>)
+                </span>
+                <div id="card-vf-val" class="mono text-2xl font-extrabold text-sky-400 mb-1">+0.00 V</div>
+                <p id="card-vf-sub" class="text-xs text-slate-400">Tensión antes de pasar por R.</p>
+            </div>
+
+            <!-- Tarjeta 2: V_X protegido que llega al circuito -->
+            <div id="card-vx-box" class="bg-slate-900 rounded-2xl border-2 border-emerald-500/50 p-4 shadow-lg transition-colors">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 block mb-1">
+                    2. Salida al Circuito (V<sub>X</sub>)
+                </span>
+                <div id="card-vx-val" class="mono text-2xl font-extrabold text-emerald-400 mb-1">+0.00 V</div>
+                <p id="card-vx-sub" class="text-xs text-slate-300">Tensión real que recibe el bloque CIRCUITO.</p>
+            </div>
+
+            <!-- Tarjeta 3: Estado exacto de los diodos -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 block mb-1">
+                    3. Estado de los Diodos
+                </span>
+                <div id="card-diode-state" class="text-sm font-extrabold text-white mb-1">En corte (Abiertos)</div>
+                <p id="card-diode-sub" class="text-xs text-slate-400">I<sub>Z</sub> = 0.0 mA (sin derivación a tierra).</p>
+            </div>
+
+            <!-- Tarjeta 4: Qué está pasando ahora (explicación breve) -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-400 block mb-1">
+                    4. ¿Qué ocurre ahora mismo?
+                </span>
+                <p id="card-live-explain" class="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium">
+                    La tensión está dentro del rango seguro; toda la corriente va al bloque CIRCUITO.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO DE LA SIMULACIÓN
+        // =========================================================================
+        const VF_FORWARD_DROP = 0.7; // Caída típica de silicio en conducción directa (0.7 V)
+        const R_SERIES = 100;        // Resistencia limitadora R = 100 Ohmios
+        const R_LOAD = 1000;         // Resistencia equivalente del bloque CIRCUITO = 1 kOhm
+
+        const state = {
+            topology: '1z',          // '1z' = 1 Zener | '2z' = 2 Zener en contraposición
+            signalType: 'sine',      // 'sine' = Senoidal | 'dc' = Pila DC + Pico de sobretensión
+            vfAmp: 10.0,             // Amplitud senoidal o tensión base DC (1V a 15V)
+            vz: 5.1,                 // Tensión Zener nominal (3.3, 5.1, 6.8, 9.1 V)
+            isPlaying: true,
+            phase: 0.2 * Math.PI,    // Fase actual para modo senoidal
+            particleOffset: 0,
+            // Variables para modo Protección DC + Pico
+            surgeTimer: 0,           // Segundos restantes del pico corto
+            surgeSustained: false,   // Pico sostenido activado
+            surgeDurationAccum: 0,   // Tiempo acumulado en sobrecorriente para aviso térmico
+            dcHistory: []            // Buffer de historial para osciloscopio en modo DC
+        };
+
+        // Inicializar buffer de historial DC
+        for (let i = 0; i < 260; i++) {
+            state.dcHistory.push({ vf: 4.0, vx: 4.0 });
+        }
+
+        // Referencias a elementos DOM
+        const dom = {
+            tab1z: document.getElementById('tab-1z'),
+            tab2z: document.getElementById('tab-2z'),
+            sigSine: document.getElementById('sig-sine'),
+            sigDc: document.getElementById('sig-dc'),
+            surgeControls: document.getElementById('surge-controls'),
+            btnSustainedSurge: document.getElementById('btn-sustained-surge'),
+            vfSliderLabel: document.getElementById('vf-slider-label'),
+            vfSlider: document.getElementById('vf-slider'),
+            vfSliderVal: document.getElementById('vf-slider-val'),
+            vzTopBadge: document.getElementById('vz-top-badge'),
+            btnPlay: document.getElementById('btn-play'),
+            playIcon: document.getElementById('play-icon'),
+            playLabel: document.getElementById('play-label'),
+            thermalBanner: document.getElementById('thermal-banner'),
+            thermalText: document.getElementById('thermal-text'),
+            schematicTitle: document.getElementById('schematic-title'),
+            branch1z: document.getElementById('branch-1z'),
+            branch2z: document.getElementById('branch-2z'),
+            vfSymbolSine: document.getElementById('vf-symbol-sine'),
+            vfSymbolDc: document.getElementById('vf-symbol-dc'),
+            svgVfLive: document.getElementById('svg-vf-live'),
+            svgVxLive: document.getElementById('svg-vx-live'),
+            svgVrDrop: document.getElementById('svg-vr-drop'),
+            circuitBoxRect: document.getElementById('circuit-box-rect'),
+            circuitBoxSub: document.getElementById('circuit-box-sub'),
+            circuitLoadI: document.getElementById('circuit-load-i'),
+            particlesLayer: document.getElementById('particles-layer'),
+            scopeRuleBox: document.getElementById('scope-rule-box'),
+            canvas: document.getElementById('scope-canvas'),
+            // Tarjetas inferiores
+            cardVfVal: document.getElementById('card-vf-val'),
+            cardVfSub: document.getElementById('card-vf-sub'),
+            cardVxBox: document.getElementById('card-vx-box'),
+            cardVxVal: document.getElementById('card-vx-val'),
+            cardVxSub: document.getElementById('card-vx-sub'),
+            cardDiodeState: document.getElementById('card-diode-state'),
+            cardDiodeSub: document.getElementById('card-diode-sub'),
+            cardLiveExplain: document.getElementById('card-live-explain')
+        };
+
+        const ctx = dom.canvas.getContext('2d');
+
+        // =========================================================================
+        // FÍSICA ELÉCTRICA DEL RECORTADOR Y PROTECTOR ZENER
+        // =========================================================================
+        function getTopes() {
+            if (state.topology === '1z') {
+                return { posMax: state.vz, negMin: -VF_FORWARD_DROP };
+            } else {
+                const limit = state.vz + VF_FORWARD_DROP;
+                return { posMax: limit, negMin: -limit };
+            }
+        }
+
+        function computeInstantValues(vf) {
+            const { posMax, negMin } = getTopes();
+            // Tensión que vería el nodo V_X si los Zener estuvieran en corte (divisor R con R_LOAD)
+            const vxOpen = vf * (R_LOAD / (R_SERIES + R_LOAD));
+
+            let vx = vxOpen;
+            let region = 'normal'; // 'normal' | 'pos_clip' | 'neg_clip'
+            let iz_mA = 0;
+
+            if (vxOpen > posMax) {
+                vx = posMax;
+                region = 'pos_clip';
+            } else if (vxOpen < negMin) {
+                vx = negMin;
+                region = 'neg_clip';
+            }
+
+            const iTotal_mA = ((vf - vx) / R_SERIES) * 1000;
+            const iLoad_mA = (vx / R_LOAD) * 1000;
+            iz_mA = region === 'normal' ? 0 : (iTotal_mA - iLoad_mA);
+            const vrDrop = vf - vx;
+
+            return { vf, vx, vxOpen, region, iz_mA, iLoad_mA, iTotal_mA, vrDrop, posMax, negMin };
+        }
+
+        function getCurrentVf() {
+            if (state.signalType === 'sine') {
+                return state.vfAmp * Math.sin(state.phase);
+            } else {
+                // Modo pila DC + posible pico de sobretensión
+                let surgeAdd = 0;
+                if (state.surgeSustained) {
+                    surgeAdd = 8.5;
+                } else if (state.surgeTimer > 0) {
+                    // Pulso suavizado tipo campana
+                    const progress = 1 - (state.surgeTimer / 1.4);
+                    surgeAdd = 9.0 * Math.sin(progress * Math.PI);
+                }
+                return Math.min(18.5, state.vfAmp + surgeAdd);
+            }
+        }
+
+        // =========================================================================
+        // CONTROLES DE INTERFAZ
+        // =========================================================================
+        function setTopology(mode) {
+            state.topology = mode;
+            if (mode === '1z') {
+                dom.tab1z.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-sky-500 text-slate-950 shadow-md cursor-pointer text-center";
+                dom.tab2z.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                dom.schematicTitle.textContent = "Esquema: Protección y Recorte con 1 Diodo Zener";
+                dom.branch1z.setAttribute('opacity', '1');
+                dom.branch2z.setAttribute('opacity', '0');
+                dom.scopeRuleBox.innerHTML = `<strong class="text-amber-400 font-extrabold">Con 1 Zener:</strong> Por arriba recorta en <b class="mono text-amber-300">+V<sub>Z</sub> (+${state.vz.toFixed(1)}V)</b> (ruptura inversa) y por abajo conduce como un diodo normal en <b class="mono text-emerald-300">–0.7 V</b> (recorte asimétrico).`;
+            } else {
+                dom.tab2z.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-sky-500 text-slate-950 shadow-md cursor-pointer text-center";
+                dom.tab1z.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                dom.schematicTitle.textContent = "Esquema: Recorte Simétrico con 2 Zener en Contraposición";
+                dom.branch1z.setAttribute('opacity', '0');
+                dom.branch2z.setAttribute('opacity', '1');
+                const lim = (state.vz + 0.7).toFixed(1);
+                dom.scopeRuleBox.innerHTML = `<strong class="text-amber-400 font-extrabold">Con 2 Zener en contraposición:</strong> Uno trabaja en ruptura inversa (<b class="mono text-amber-300">V<sub>Z</sub></b>) y el otro en directa (<b class="mono text-emerald-300">0.7 V</b>), recortando simétricamente entre <b class="mono text-amber-300">+${lim} V</b> y <b class="mono text-amber-300">–${lim} V</b>.`;
+            }
+            updateBadges();
+        }
+
+        function setSignalType(type) {
+            state.signalType = type;
+            state.surgeSustained = false;
+            state.surgeTimer = 0;
+            state.surgeDurationAccum = 0;
+            dom.thermalBanner.classList.add('hidden');
+
+            if (type === 'sine') {
+                dom.sigSine.className = "py-2 px-3 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer";
+                dom.sigDc.className = "py-2 px-3 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer";
+                dom.surgeControls.classList.add('hidden');
+                dom.vfSliderLabel.innerHTML = 'Amplitud Pico V<sub>F</sub>:';
+                state.vfAmp = 10.0;
+                dom.vfSlider.value = 10.0;
+                dom.vfSymbolSine.setAttribute('opacity', '1');
+                dom.vfSymbolDc.setAttribute('opacity', '0');
+            } else {
+                dom.sigDc.className = "py-2 px-3 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer";
+                dom.sigSine.className = "py-2 px-3 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer";
+                dom.surgeControls.classList.remove('hidden');
+                dom.vfSliderLabel.innerHTML = 'Tensión Pila DC (V<sub>F</sub>):';
+                state.vfAmp = 4.0;
+                dom.vfSlider.value = 4.0;
+                dom.vfSymbolSine.setAttribute('opacity', '0');
+                dom.vfSymbolDc.setAttribute('opacity', '1');
+
+                // Rellenar historial DC limpio
+                state.dcHistory = [];
+                const initVal = computeInstantValues(state.vfAmp);
+                for (let i = 0; i < 260; i++) {
+                    state.dcHistory.push({ vf: initVal.vf, vx: initVal.vx });
+                }
+            }
+            updateBadges();
+        }
+
+        function triggerSurge(sustained) {
+            if (sustained) {
+                state.surgeSustained = !state.surgeSustained;
+                state.surgeTimer = 0;
+                if (state.surgeSustained) {
+                    dom.btnSustainedSurge.className = "py-2 px-3 rounded-lg text-xs font-extrabold bg-rose-600 text-white border border-rose-400 shadow-md transition-all cursor-pointer";
+                    dom.btnSustainedSurge.textContent = "⏹️ Detener Pico";
+                } else {
+                    dom.btnSustainedSurge.className = "py-2 px-3 rounded-lg text-xs font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 transition-all cursor-pointer";
+                    dom.btnSustainedSurge.textContent = "🔥 Pico Sostenido";
+                }
+            } else {
+                state.surgeSustained = false;
+                state.surgeTimer = 1.4; // Pico corto de 1.4 segundos
+                dom.btnSustainedSurge.className = "py-2 px-3 rounded-lg text-xs font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/70 transition-all cursor-pointer";
+                dom.btnSustainedSurge.textContent = "🔥 Pico Sostenido";
+            }
+            if (!state.isPlaying) togglePlay();
+        }
+
+        dom.vfSlider.addEventListener('input', (e) => {
+            state.vfAmp = parseFloat(e.target.value);
+            updateBadges();
+        });
+
+        function setVz(val) {
+            state.vz = val;
+            [3.3, 5.1, 6.8, 9.1].forEach(v => {
+                const btn = document.getElementById('vz-' + v);
+                if (v === val) {
+                    btn.className = "py-1.5 rounded-md text-xs font-extrabold bg-amber-500 text-slate-950 shadow-sm cursor-pointer";
+                } else {
+                    btn.className = "py-1.5 rounded-md text-xs font-bold text-slate-400 hover:text-white cursor-pointer";
+                }
+            });
+            setTopology(state.topology);
+        }
+
+        function togglePlay() {
+            state.isPlaying = !state.isPlaying;
+            dom.playIcon.textContent = state.isPlaying ? '⏸️' : '▶️';
+            dom.playLabel.textContent = state.isPlaying ? 'Pausar' : 'Reanudar';
+        }
+
+        function freezeStep(stepName) {
+            if (state.signalType !== 'sine') {
+                setSignalType('sine');
+            }
+            state.isPlaying = false;
+            dom.playIcon.textContent = '▶️';
+            dom.playLabel.textContent = 'Reanudar';
+
+            const { posMax } = getTopes();
+            if (stepName === 'pos_normal') {
+                // Asegurar que la amplitud o fase esté por debajo del tope positivo
+                if (state.vfAmp <= posMax) {
+                    state.phase = 0.5 * Math.PI;
+                } else {
+                    const targetSin = Math.min(0.95, (posMax * 0.65) / state.vfAmp);
+                    state.phase = Math.asin(targetSin);
+                }
+            } else if (stepName === 'pos_clip') {
+                // Forzar amplitud suficiente para recortar arriba si hace falta
+                if (state.vfAmp <= posMax + 1.0) {
+                    state.vfAmp = Math.min(15, +(posMax + 3.5).toFixed(1));
+                    dom.vfSlider.value = state.vfAmp;
+                    updateBadges();
+                }
+                state.phase = 0.5 * Math.PI;
+            } else if (stepName === 'neg_clip') {
+                if (state.vfAmp <= posMax + 1.0) {
+                    state.vfAmp = Math.min(15, +(posMax + 3.5).toFixed(1));
+                    dom.vfSlider.value = state.vfAmp;
+                    updateBadges();
+                }
+                state.phase = 1.5 * Math.PI;
+            }
+        }
+
+        function updateBadges() {
+            dom.vfSliderVal.textContent = state.vfAmp.toFixed(1) + ' V';
+            const { posMax, negMin } = getTopes();
+            dom.vzTopBadge.textContent = `Tope: +${posMax.toFixed(1)}V / ${negMin.toFixed(1)}V`;
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN VISUAL DEL CIRCUITO Y TARJETAS EN TIEMPO REAL
+        // =========================================================================
+        function updateSchematicAndCards(data) {
+            const { vf, vx, region, iz_mA, iLoad_mA, vrDrop, posMax, negMin } = data;
+
+            // Lecturas SVG
+            dom.svgVfLive.textContent = `${vf >= 0 ? '+' : ''}${vf.toFixed(2)} V`;
+            dom.svgVxLive.textContent = `${vx >= 0 ? '+' : ''}${vx.toFixed(2)} V`;
+            dom.svgVrDrop.textContent = `ΔV_R: ${vrDrop.toFixed(1)}V`;
+            dom.circuitLoadI.textContent = `I_carga: ${iLoad_mA.toFixed(1)} mA`;
+
+            // Tarjetas inferiores 1 y 2
+            dom.cardVfVal.textContent = `${vf >= 0 ? '+' : ''}${vf.toFixed(2)} V`;
+            dom.cardVxVal.textContent = `${vx >= 0 ? '+' : ''}${vx.toFixed(2)} V`;
+
+            if (region === 'normal') {
+                dom.cardVxBox.className = "bg-slate-900 rounded-2xl border-2 border-sky-500/40 p-4 shadow-lg transition-colors";
+                dom.cardVxVal.className = "mono text-2xl font-extrabold text-sky-400 mb-1";
+                dom.circuitBoxRect.setAttribute('stroke', '#38bdf8');
+                dom.circuitBoxSub.textContent = "✅ Tensión dentro de rango";
+                dom.circuitBoxSub.setAttribute('fill', '#38bdf8');
+            } else {
+                dom.cardVxBox.className = "bg-slate-900 rounded-2xl border-2 border-amber-400 p-4 shadow-lg transition-colors";
+                dom.cardVxVal.className = "mono text-2xl font-extrabold text-amber-400 mb-1";
+                dom.circuitBoxRect.setAttribute('stroke', '#34d399');
+                dom.circuitBoxSub.textContent = `🛡️ Clavado en ${vx >= 0 ? '+' : ''}${vx.toFixed(1)}V`;
+                dom.circuitBoxSub.setAttribute('fill', '#34d399');
+            }
+
+            // Actualizar estado específico según topología (1 Zener vs 2 Zener)
+            if (state.topology === '1z') {
+                updateSingleZenerVisuals(data);
+            } else {
+                updateDualZenerVisuals(data);
+            }
+        }
+
+        function updateSingleZenerVisuals(data) {
+            const { vx, region, iz_mA, posMax } = data;
+            const halo = document.getElementById('z1-single-halo');
+            const box = document.getElementById('z1-single-box');
+            const bar = document.getElementById('z1-single-bar');
+            const tri = document.getElementById('z1-single-tri');
+            const badge = document.getElementById('z1-badge-bg');
+            const title = document.getElementById('z1-state-title');
+            const sub = document.getElementById('z1-state-sub');
+            const clamp = document.getElementById('z1-state-clamp');
+
+            if (region === 'normal') {
+                halo.setAttribute('opacity', '0');
+                box.setAttribute('stroke', '#475569');
+                bar.setAttribute('stroke', '#94a3b8');
+                tri.setAttribute('fill', '#475569');
+                badge.setAttribute('stroke', '#475569');
+                title.textContent = "CORTE (ABIERTO)";
+                title.setAttribute('fill', '#94a3b8');
+                sub.textContent = "I_Z = 0.0 mA";
+                sub.setAttribute('fill', '#64748b');
+                clamp.textContent = "No recorta";
+                clamp.setAttribute('fill', '#64748b');
+
+                dom.cardDiodeState.textContent = "Zener en Corte (Abierto)";
+                dom.cardDiodeState.className = "text-sm font-extrabold text-slate-300 mb-1";
+                dom.cardDiodeSub.textContent = "No conduce corriente; actúa como circuito abierto.";
+                dom.cardLiveExplain.textContent = "La tensión está entre –0.7 V y +V_Z: el Zener no hace nada y toda la señal llega intacta al CIRCUITO.";
+            } else if (region === 'pos_clip') {
+                halo.setAttribute('fill', 'url(#glow-amber)');
+                halo.setAttribute('opacity', '0.9');
+                box.setAttribute('stroke', '#f59e0b');
+                bar.setAttribute('stroke', '#f59e0b');
+                tri.setAttribute('fill', '#d97706');
+                badge.setAttribute('stroke', '#f59e0b');
+                title.textContent = "RUPTURA ZENER (+V_Z)";
+                title.setAttribute('fill', '#fbbf24');
+                sub.textContent = `I_Z = ${Math.abs(iz_mA).toFixed(1)} mA ↓`;
+                sub.setAttribute('fill', '#fbbf24');
+                clamp.textContent = `Clava V_X = +${posMax.toFixed(1)} V`;
+                clamp.setAttribute('fill', '#34d399');
+
+                dom.cardDiodeState.textContent = `Ruptura Inversa (+${posMax.toFixed(1)} V)`;
+                dom.cardDiodeState.className = "text-sm font-extrabold text-amber-400 mb-1";
+                dom.cardDiodeSub.textContent = `Desvía ${Math.abs(iz_mA).toFixed(1)} mA hacia tierra.`;
+                dom.cardLiveExplain.textContent = `¡Tope positivo alcanzado! El Zener entra en ruptura y desvía el exceso de corriente a tierra para que V_X no pase de +${posMax.toFixed(1)} V.`;
+            } else {
+                // region === 'neg_clip' (conducción directa normal a -0.7 V)
+                halo.setAttribute('fill', 'url(#glow-emerald)');
+                halo.setAttribute('opacity', '0.9');
+                box.setAttribute('stroke', '#10b981');
+                bar.setAttribute('stroke', '#10b981');
+                tri.setAttribute('fill', '#059669');
+                badge.setAttribute('stroke', '#10b981');
+                title.textContent = "DIRECTA NORMAL (-0.7V)";
+                title.setAttribute('fill', '#34d399');
+                sub.textContent = `I_Z = ${Math.abs(iz_mA).toFixed(1)} mA ↑`;
+                sub.setAttribute('fill', '#34d399');
+                clamp.textContent = "Clava V_X = -0.70 V";
+                clamp.setAttribute('fill', '#34d399');
+
+                dom.cardDiodeState.textContent = "Conducción Directa (–0.7 V)";
+                dom.cardDiodeState.className = "text-sm font-extrabold text-emerald-400 mb-1";
+                dom.cardDiodeSub.textContent = `Conduce desde tierra hacia arriba (${Math.abs(iz_mA).toFixed(1)} mA).`;
+                dom.cardLiveExplain.textContent = "En el semiciclo negativo, el Zener conduce como un diodo normal en directa, recortando la onda en –0.7 V.";
+            }
+        }
+
+        function updateDualZenerVisuals(data) {
+            const { region, iz_mA, posMax } = data;
+
+            const topHalo = document.getElementById('z2-top-halo');
+            const topBox = document.getElementById('z2-top-box');
+            const topBar = document.getElementById('z2-top-bar');
+            const topTri = document.getElementById('z2-top-tri');
+            const topBadge = document.getElementById('z2-top-badge');
+            const topStatus = document.getElementById('z2-top-status');
+            const topVolt = document.getElementById('z2-top-volt');
+
+            const botHalo = document.getElementById('z2-bot-halo');
+            const botBox = document.getElementById('z2-bot-box');
+            const botBar = document.getElementById('z2-bot-bar');
+            const botTri = document.getElementById('z2-bot-tri');
+            const botBadge = document.getElementById('z2-bot-badge');
+            const botStatus = document.getElementById('z2-bot-status');
+            const botVolt = document.getElementById('z2-bot-volt');
+
+            const sumPill = document.getElementById('z2-sum-pill');
+            const sumText = document.getElementById('z2-sum-text');
+
+            if (region === 'normal') {
+                topHalo.setAttribute('opacity', '0');
+                botHalo.setAttribute('opacity', '0');
+                topBox.setAttribute('stroke', '#475569');
+                botBox.setAttribute('stroke', '#475569');
+                topBar.setAttribute('stroke', '#94a3b8');
+                topTri.setAttribute('fill', '#475569');
+                botBar.setAttribute('stroke', '#94a3b8');
+                botTri.setAttribute('fill', '#475569');
+                topBadge.setAttribute('stroke', '#475569');
+                botBadge.setAttribute('stroke', '#475569');
+
+                topStatus.textContent = "Corte (Abierto)";
+                topStatus.setAttribute('fill', '#94a3b8');
+                topVolt.textContent = "0.0 V";
+
+                botStatus.textContent = "Corte (Abierto)";
+                botStatus.setAttribute('fill', '#94a3b8');
+                botVolt.textContent = "0.0 V";
+
+                sumPill.setAttribute('opacity', '0');
+
+                dom.cardDiodeState.textContent = "Ambos Zener en Corte";
+                dom.cardDiodeState.className = "text-sm font-extrabold text-slate-300 mb-1";
+                dom.cardDiodeSub.textContent = "Rama central abierta (I_Z = 0 mA).";
+                dom.cardLiveExplain.textContent = `La señal está dentro de ±${posMax.toFixed(1)} V; ningún Zener alcanza su ruptura y la onda pasa libremente.`;
+            } else if (region === 'pos_clip') {
+                // Z1 en ruptura inversa (+V_Z), Z2 en directa (+0.7 V)
+                topHalo.setAttribute('fill', 'url(#glow-amber)');
+                topHalo.setAttribute('opacity', '0.9');
+                topBox.setAttribute('stroke', '#f59e0b');
+                topBar.setAttribute('stroke', '#f59e0b');
+                topTri.setAttribute('fill', '#d97706');
+                topBadge.setAttribute('stroke', '#f59e0b');
+                topStatus.textContent = "Ruptura Zener";
+                topStatus.setAttribute('fill', '#fbbf24');
+                topVolt.textContent = `+V_Z (+${state.vz.toFixed(1)}V)`;
+
+                botHalo.setAttribute('fill', 'url(#glow-emerald)');
+                botHalo.setAttribute('opacity', '0.9');
+                botBox.setAttribute('stroke', '#10b981');
+                botBar.setAttribute('stroke', '#10b981');
+                botTri.setAttribute('fill', '#059669');
+                botBadge.setAttribute('stroke', '#10b981');
+                botStatus.textContent = "Directa normal";
+                botStatus.setAttribute('fill', '#34d399');
+                botVolt.textContent = "+0.70 V";
+
+                sumPill.setAttribute('opacity', '1');
+                sumText.textContent = `+${posMax.toFixed(1)} V`;
+
+                dom.cardDiodeState.textContent = "Z1 Ruptura + Z2 Directa";
+                dom.cardDiodeState.className = "text-sm font-extrabold text-amber-400 mb-1";
+                dom.cardDiodeSub.textContent = `Tope = +${state.vz.toFixed(1)}V + 0.7V = +${posMax.toFixed(1)}V`;
+                dom.cardLiveExplain.textContent = `Recorte superior simétrico: Z1 frena en +V_Z (${state.vz.toFixed(1)}V) y Z2 suma 0.7V en directa, clavando V_X en +${posMax.toFixed(1)} V.`;
+            } else {
+                // region === 'neg_clip': Z1 en directa (-0.7 V), Z2 en ruptura inversa (-V_Z)
+                topHalo.setAttribute('fill', 'url(#glow-emerald)');
+                topHalo.setAttribute('opacity', '0.9');
+                topBox.setAttribute('stroke', '#10b981');
+                topBar.setAttribute('stroke', '#10b981');
+                topTri.setAttribute('fill', '#059669');
+                topBadge.setAttribute('stroke', '#10b981');
+                topStatus.textContent = "Directa normal";
+                topStatus.setAttribute('fill', '#34d399');
+                topVolt.textContent = "–0.70 V";
+
+                botHalo.setAttribute('fill', 'url(#glow-amber)');
+                botHalo.setAttribute('opacity', '0.9');
+                botBox.setAttribute('stroke', '#f59e0b');
+                botBar.setAttribute('stroke', '#f59e0b');
+                botTri.setAttribute('fill', '#d97706');
+                botBadge.setAttribute('stroke', '#f59e0b');
+                botStatus.textContent = "Ruptura Zener";
+                botStatus.setAttribute('fill', '#fbbf24');
+                botVolt.textContent = `–V_Z (–${state.vz.toFixed(1)}V)`;
+
+                sumPill.setAttribute('opacity', '1');
+                sumText.textContent = `–${posMax.toFixed(1)} V`;
+
+                dom.cardDiodeState.textContent = "Z1 Directa + Z2 Ruptura";
+                dom.cardDiodeState.className = "text-sm font-extrabold text-purple-300 mb-1";
+                dom.cardDiodeSub.textContent = `Tope = –0.7V – ${state.vz.toFixed(1)}V = –${posMax.toFixed(1)}V`;
+                dom.cardLiveExplain.textContent = `¡La magia de la contraposición! En negativo, Z2 trabaja en ruptura (–V_Z) y Z1 en directa (–0.7V), recortando abajo en –${posMax.toFixed(1)} V.`;
+            }
+        }
+
+        // =========================================================================
+        // ANIMACIÓN DE PARTÍCULAS DE CORRIENTE POR LOS CABLES
+        // =========================================================================
+        const paths = {
+            // Tramo superior desde fuente -> R -> nodo V_X -> bloque CIRCUITO -> retorno GND
+            loadLoopPos: [
+                {x: 90, y: 198}, {x: 90, y: 100}, {x: 555, y: 100},
+                {x: 555, y: 375}, {x: 90, y: 375}, {x: 90, y: 272}
+            ],
+            // Tramo rama Zener (de nodo V_X 400,100 hacia abajo hasta GND 400,375)
+            zenerDown: [
+                {x: 90, y: 198}, {x: 90, y: 100}, {x: 400, y: 100},
+                {x: 400, y: 375}, {x: 90, y: 375}, {x: 90, y: 272}
+            ]
+        };
+
+        function getPointOnPolyline(pts, t) {
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            let d = t * total;
+            for (const s of segs) {
+                if (d <= s.len) {
+                    const r = s.len === 0 ? 0 : d / s.len;
+                    return { x: s.a.x + (s.b.x - s.a.x) * r, y: s.a.y + (s.b.y - s.a.y) * r };
+                }
+                d -= s.len;
+            }
+            return pts[pts.length - 1];
+        }
+
+        function renderParticles(data) {
+            const { vf, region, iz_mA } = data;
+            if (Math.abs(vf) < 0.25) {
+                dom.particlesLayer.innerHTML = '';
+                return;
+            }
+
+            const isNeg = vf < 0;
+            let html = '';
+
+            // 1. Partículas azules que alimentan el bloque CIRCUITO
+            const loadCount = 8;
+            for (let i = 0; i < loadCount; i++) {
+                let t = (state.particleOffset + i / loadCount) % 1;
+                if (isNeg) t = 1 - t;
+                const pt = getPointOnPolyline(paths.loadLoopPos, t);
+                html += `<circle cx="${pt.x}" cy="${pt.y}" r="4.3" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>`;
+            }
+
+            // 2. Partículas por la rama de los Zener cuando recortan exceso de corriente
+            if (region !== 'normal' && Math.abs(iz_mA) > 0.5) {
+                const zCount = Math.min(10, Math.max(4, Math.round(Math.abs(iz_mA) / 8)));
+                const color = (state.topology === '1z' && region === 'neg_clip') ? '#34d399' : '#fbbf24';
+                for (let i = 0; i < zCount; i++) {
+                    let t = (state.particleOffset * 1.25 + i / zCount) % 1;
+                    if (isNeg) t = 1 - t;
+                    const pt = getPointOnPolyline(paths.zenerDown, t);
+                    html += `<circle cx="${pt.x}" cy="${pt.y}" r="4.8" fill="${color}" stroke="#0f172a" stroke-width="1.3"/>`;
+                }
+            }
+
+            dom.particlesLayer.innerHTML = html;
+        }
+
+        // =========================================================================
+        // OSCILOSCOPIO SINCRONIZADO EN TIEMPO REAL
+        // =========================================================================
+        function resizeCanvas() {
+            const rect = dom.canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            dom.canvas.width = rect.width * dpr;
+            dom.canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawOscilloscope(liveData) {
+            const rect = dom.canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const padL = 44;
+            const padR = 16;
+            const padT = 22;
+            const padB = 22;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const midY = padT + plotH * 0.5;
+            const maxVoltScale = 16.5; // +/- 16.5 V
+            const pxPerVolt = (plotH * 0.46) / maxVoltScale;
+
+            const { posMax, negMin } = getTopes();
+
+            // 1. Rejilla de fondo sutil
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let v = -15; v <= 15; v += 5) {
+                const y = midY - v * pxPerVolt;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(padL + plotW, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 10px JetBrains Mono, monospace';
+                ctx.fillText(`${v > 0 ? '+' : ''}${v}V`, 6, y + 3);
+            }
+
+            // Eje 0V más visible
+            ctx.beginPath();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(padL, midY);
+            ctx.lineTo(padL + plotW, midY);
+            ctx.stroke();
+
+            // 2. Bandas y líneas horizontales de los topes Zener (+Tope y -Tope)
+            const yTopClamp = midY - posMax * pxPerVolt;
+            const yBotClamp = midY - negMin * pxPerVolt;
+
+            // Zona recortada superior (sombreado ámbar)
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+            ctx.fillRect(padL, padT, plotW, Math.max(0, yTopClamp - padT));
+
+            // Línea de tope superior
+            ctx.beginPath();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(padL, yTopClamp);
+            ctx.lineTo(padL + plotW, yTopClamp);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            const topLabel = state.topology === '1z' ? `+V_Z (+${posMax.toFixed(1)}V)` : `+(V_Z+0.7)=+${posMax.toFixed(1)}V`;
+            ctx.fillText(topLabel, padL + 6, yTopClamp - 5);
+
+            // Línea de tope inferior
+            ctx.beginPath();
+            ctx.strokeStyle = state.topology === '1z' ? '#10b981' : '#a855f7';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(padL, yBotClamp);
+            ctx.lineTo(padL + plotW, yBotClamp);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = state.topology === '1z' ? '#34d399' : '#c084fc';
+            const botLabel = state.topology === '1z' ? `-0.7V` : `-(V_Z+0.7)=${negMin.toFixed(1)}V`;
+            ctx.fillText(botLabel, padL + 6, yBotClamp + 13);
+
+            // 3. Dibujo de curvas según modo Senoidal vs DC
+            if (state.signalType === 'sine') {
+                const totalCycles = 4 * Math.PI; // 2 ciclos completos
+
+                // Curva 1: Sin diodos (V_F original discontinua)
+                ctx.beginPath();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2;
+                for (let px = 0; px <= plotW; px++) {
+                    const theta = (px / plotW) * totalCycles;
+                    const vf = state.vfAmp * Math.sin(theta);
+                    const y = midY - vf * pxPerVolt;
+                    if (px === 0) ctx.moveTo(padL + px, y);
+                    else ctx.lineTo(padL + px, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Curva 2: Con diodos (V_X protegida y recortada)
+                ctx.beginPath();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                for (let px = 0; px <= plotW; px++) {
+                    const theta = (px / plotW) * totalCycles;
+                    const d = computeInstantValues(state.vfAmp * Math.sin(theta));
+                    const y = midY - d.vx * pxPerVolt;
+                    if (px === 0) ctx.moveTo(padL + px, y);
+                    else ctx.lineTo(padL + px, y);
+                }
+                ctx.stroke();
+
+                // Cursor vertical y puntos móviles sincronizados
+                const normPhase = state.phase % totalCycles;
+                const curX = padL + (normPhase / totalCycles) * plotW;
+                const curYVf = midY - liveData.vf * pxPerVolt;
+                const curYVx = midY - liveData.vx * pxPerVolt;
+
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+                ctx.lineWidth = 1.2;
+                ctx.moveTo(curX, padT);
+                ctx.lineTo(curX, padT + plotH);
+                ctx.stroke();
+
+                // Punto fantasma en onda original
+                ctx.beginPath();
+                ctx.arc(curX, curYVf, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fill();
+
+                // Punto brillante en onda recortada V_X
+                ctx.beginPath();
+                ctx.arc(curX, curYVx, 6.5, 0, Math.PI * 2);
+                ctx.fillStyle = liveData.region === 'normal' ? '#38bdf8' : '#fbbf24';
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                // Modo Pila DC + Pico de sobretensión (historial deslizante)
+                const len = state.dcHistory.length;
+
+                // Trazo V_F sin protección
+                ctx.beginPath();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < len; i++) {
+                    const x = padL + (i / (len - 1)) * plotW;
+                    const y = midY - state.dcHistory[i].vf * pxPerVolt;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Trazo V_X protegido
+                ctx.beginPath();
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 3;
+                for (let i = 0; i < len; i++) {
+                    const x = padL + (i / (len - 1)) * plotW;
+                    const y = midY - state.dcHistory[i].vx * pxPerVolt;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Punto en el extremo derecho (tiempo real)
+                const lastPt = state.dcHistory[len - 1];
+                const endX = padL + plotW;
+                const endY = midY - lastPt.vx * pxPerVolt;
+                ctx.beginPath();
+                ctx.arc(endX, endY, 6, 0, Math.PI * 2);
+                ctx.fillStyle = liveData.region === 'normal' ? '#34d399' : '#fbbf24';
+                ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // BUCLE PRINCIPAL DE ANIMACIÓN
+        // =========================================================================
+        let lastTime = 0;
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            if (state.isPlaying) {
+                if (state.signalType === 'sine') {
+                    state.phase = (state.phase + dt * 2.1) % (4 * Math.PI);
+                } else {
+                    if (state.surgeTimer > 0) {
+                        state.surgeTimer = Math.max(0, state.surgeTimer - dt);
+                    }
+                }
+            }
+
+            const vfNow = getCurrentVf();
+            const liveData = computeInstantValues(vfNow);
+
+            // Actualizar historial si estamos en modo DC
+            if (state.signalType === 'dc' && state.isPlaying) {
+                state.dcHistory.push({ vf: liveData.vf, vx: liveData.vx });
+                if (state.dcHistory.length > 260) state.dcHistory.shift();
+
+                // Control de fatiga térmica si hay sobrecorriente sostenida (> 2.2 segundos)
+                if (liveData.region !== 'normal' && Math.abs(liveData.iz_mA) > 35) {
+                    state.surgeDurationAccum += dt;
+                    if (state.surgeDurationAccum > 2.2) {
+                        dom.thermalBanner.classList.remove('hidden');
+                        const powerMw = Math.round(Math.abs(liveData.vx * liveData.iz_mA));
+                        dom.thermalText.textContent = `Disipando ${powerMw} mW de forma continua. ¡El Zener es para picos cortos o se quema!`;
+                    }
+                } else {
+                    state.surgeDurationAccum = Math.max(0, state.surgeDurationAccum - dt * 2);
+                    if (state.surgeDurationAccum === 0) {
+                        dom.thermalBanner.classList.add('hidden');
+                    }
+                }
+            }
+
+            // Avance fluido de partículas de corriente
+            const speedScale = Math.max(0.25, Math.abs(liveData.vf) / 8);
+            state.particleOffset = (state.particleOffset + dt * 0.42 * speedScale) % 1;
+
+            updateSchematicAndCards(liveData);
+            renderParticles(liveData);
+            drawOscilloscope(liveData);
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            setTopology('1z');
+            updateBadges();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

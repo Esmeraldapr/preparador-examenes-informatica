@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual: Zonas de Trabajo del Transistor BJT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -8px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 7px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+                    BJT
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                        Transistor BJT: Corte, Zona Activa y Saturación
+                    </h1>
+                    <p class="text-xs text-slate-500">
+                        Cómo pasa de <b>interruptor abierto (0)</b> a <b>amplificador</b> y a <b>interruptor cerrado (1)</b>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Badge dinámico del estado actual -->
+            <div class="flex items-center gap-2 self-start md:self-auto">
+                <span id="header-zone-badge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-slate-200 text-slate-800 border border-slate-300 transition-all">
+                    CORTE (0 Lógico • Interruptor Abierto)
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- PANEL SUPERIOR DE CONTROLES INTERACTIVOS -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+                <!-- Deslizador principal de Corriente de Base Ib (5 columnas) -->
+                <div class="lg:col-span-5 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label for="ib-slider" class="text-xs sm:text-sm font-extrabold text-slate-800">
+                            🎛️ Corriente de Base (I<sub>B</sub>):
+                        </label>
+                        <span id="ib-display" class="mono text-base sm:text-lg font-extrabold text-blue-700 bg-blue-100 px-3 py-0.5 rounded-lg">
+                            0.0 µA
+                        </span>
+                    </div>
+                    <input id="ib-slider" type="range" min="0" max="100" step="0.5" value="0" class="w-full">
+                    <div class="flex justify-between text-[10px] font-bold text-slate-400 mono">
+                        <span>0 µA (Corte)</span>
+                        <span>30 µA (Activa)</span>
+                        <span>60 µA (Límite)</span>
+                        <span>100 µA (Saturación)</span>
+                    </div>
+                </div>
+
+                <!-- Botones rápidos de las 3 Zonas + Modos Dinámicos (7 columnas) -->
+                <div class="lg:col-span-7 flex flex-col gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button id="btn-zone-cutoff" onclick="setZonePreset('cutoff')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 text-white shadow-sm hover:bg-slate-700 transition-all cursor-pointer text-left flex flex-col">
+                            <span>1. Corte (I<sub>B</sub> = 0)</span>
+                            <span class="text-[10px] font-normal text-slate-300">0 lógico • Interruptor abierto</span>
+                        </button>
+
+                        <button id="btn-zone-active" onclick="setZonePreset('active')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 transition-all cursor-pointer text-left flex flex-col">
+                            <span>2. Zona Activa (I<sub>B</sub> = 30 µA)</span>
+                            <span class="text-[10px] font-normal text-blue-700">Regula / Amplifica señal</span>
+                        </button>
+
+                        <button id="btn-zone-sat" onclick="setZonePreset('sat')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer text-left flex flex-col">
+                            <span>3. Saturación (I<sub>B</sub> = 85 µA)</span>
+                            <span class="text-[10px] font-normal text-emerald-700">1 lógico • Interruptor cerrado</span>
+                        </button>
+                    </div>
+
+                    <!-- Modos Automáticos: Audio (Amplificador) y Pulso Digital (0 y 1) -->
+                    <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Modos de uso:</span>
+                        <button id="btn-mode-manual" onclick="setAutoMode('manual')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-800 transition-all cursor-pointer">
+                            ✋ Control Manual
+                        </button>
+                        <button id="btn-mode-audio" onclick="setAutoMode('audio')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-all cursor-pointer">
+                            🎵 Probar señal de audio (Amplificador)
+                        </button>
+                        <button id="btn-mode-digital" onclick="setAutoMode('digital')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-all cursor-pointer">
+                            💻 Pulso Digital (Conmutador 0 / 1)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GRID PRINCIPAL: IZQUIERDA (CIRCUITO + ANALOGÍA AGUA) | DERECHA (CURVAS Ic vs Uce) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- PANEL IZQUIERDO: CIRCUITO FÍSICO + ANALOGÍA HIDRÁULICA (6 columnas) -->
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+                <!-- Cabecera con pestañas Circuito Eléctrico vs Analogía del Agua -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button id="view-circuit-btn" onclick="setLeftView('circuit')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm transition-all cursor-pointer">
+                            ⚡ Circuito + Interruptor
+                        </button>
+                        <button id="view-water-btn" onclick="setLeftView('water')"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                            💧 Analogía del Agua (Compuerta)
+                        </button>
+                    </div>
+
+                    <!-- Estado de las dos uniones BE y BC (clave teórica de la imagen) -->
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                        <span id="badge-ube" class="px-2 py-0.5 rounded-md bg-red-100 text-red-700">BE: Inversa</span>
+                        <span id="badge-ubc" class="px-2 py-0.5 rounded-md bg-red-100 text-red-700">BC: Inversa</span>
+                    </div>
+                </div>
+
+                <!-- VISTA A: CIRCUITO NPN + BOMBILLA + INTERRUPTOR EQUIVALENTE -->
+                <div id="container-circuit" class="w-full aspect-[16/11] min-h-[330px] flex items-center justify-center bg-slate-50 rounded-xl border border-slate-200 p-2 relative">
+                    <svg id="bjt-svg" viewBox="0 0 720 490" class="w-full h-full select-none">
+                        <defs>
+                            <pattern id="tech-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" stroke-width="0.8"/>
+                            </pattern>
+                            <radialGradient id="bulb-glow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.95"/>
+                                <stop offset="50%" stop-color="#facc15" stop-opacity="0.45"/>
+                                <stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+
+                        <rect width="720" height="490" fill="url(#tech-grid)" rx="10"/>
+
+                        <!-- ===================================================== -->
+                        <!-- ALIMENTACIÓN Vcc (12V) Y RESISTENCIA DE COLECTOR Rc   -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(360, 32)">
+                            <circle cx="0" cy="0" r="6" fill="#dc2626"/>
+                            <text x="0" y="-12" text-anchor="middle" font-size="14" font-weight="800" fill="#dc2626">Vcc (+12 V)</text>
+                            <line x1="0" y1="6" x2="0" y2="32" stroke="#1e293b" stroke-width="3"/>
+                        </g>
+
+                        <!-- Resistencia Rc -->
+                        <g transform="translate(360, 86)">
+                            <rect x="-14" y="-22" width="28" height="44" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <text x="-22" y="5" text-anchor="end" font-size="13" font-weight="800" fill="#334155">R<tspan dy="3" font-size="9">C</tspan></text>
+                        </g>
+
+                        <!-- Cable Rc -> Bombilla -> Colector -->
+                        <line x1="360" y1="108" x2="360" y2="132" stroke="#1e293b" stroke-width="3"/>
+                        <line x1="360" y1="196" x2="360" y2="232" stroke="#1e293b" stroke-width="3"/>
+
+                        <!-- ===================================================== -->
+                        <!-- BOMBILLA EN EL COLECTOR (BRILLA PROPORCIONAL A Ic)    -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(360, 164)">
+                            <circle id="svg-bulb-halo" cx="0" cy="0" r="54" fill="url(#bulb-glow)" opacity="0"/>
+                            <circle id="svg-bulb-glass" cx="0" cy="0" r="24" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                            <!-- Filamento interior -->
+                            <path d="M -8,10 L -5,-4 L 0,3 L 5,-4 L 8,10" fill="none" stroke="#64748b" stroke-width="2" id="svg-bulb-filament"/>
+                            <rect x="-10" y="21" width="20" height="10" rx="2" fill="#64748b"/>
+                            <text x="34" y="-4" font-size="12" font-weight="800" fill="#0f172a">Carga / LED</text>
+                            <text id="svg-ic-label" x="34" y="13" font-size="12" font-weight="800" fill="#d97706" class="mono">Ic = 0.0 mA</text>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- CIRCUITO DE BASE (IZQUIERDA: Vb -> Rb -> Base)        -->
+                        <!-- ===================================================== -->
+                        <g>
+                            <!-- Pila de Base -->
+                            <g transform="translate(65, 290)">
+                                <circle cx="0" cy="0" r="24" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+                                <text x="0" y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#2563eb">V<tspan dy="3" font-size="9">B</tspan></text>
+                                <polyline points="0,-24 0,-110 75,-110" fill="none" stroke="#2563eb" stroke-width="2.8" transform="translate(0, 110)"/>
+                            </g>
+                            <polyline points="65,266 65,290 120,290" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+                            <polyline points="65,314 65,425 360,425" fill="none" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Resistencia de Base Rb -->
+                            <rect x="120" y="278" width="56" height="24" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/>
+                            <text x="148" y="270" text-anchor="middle" font-size="12" font-weight="800" fill="#1d4ed8">R<tspan dy="3" font-size="9">B</tspan></text>
+
+                            <!-- Cable Rb -> Base -->
+                            <line x1="176" y1="290" x2="318" y2="290" stroke="#2563eb" stroke-width="3"/>
+                            <text id="svg-ib-label" x="242" y="278" text-anchor="middle" font-size="12" font-weight="800" fill="#2563eb" class="mono">Ib = 0.0 µA</text>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- SÍMBOLO DEL TRANSISTOR NPN (CENTRO)                   -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(360, 290)">
+                            <!-- Cápsula circular -->
+                            <circle id="svg-bjt-circle" cx="-10" cy="0" r="54" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                            <!-- Barra vertical de Base -->
+                            <line x1="-26" y1="-26" x2="-26" y2="26" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+                            <!-- Conexión Base -->
+                            <line x1="-42" y1="0" x2="-26" y2="0" stroke="#2563eb" stroke-width="3"/>
+                            <!-- Colector (arriba) -->
+                            <polyline points="-26,-12 0,-32 0,-58" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- Emisor (abajo con flecha NPN) -->
+                            <polyline points="-26,12 0,32 0,58" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+                            <polygon points="-2,30 -14,27 -8,18" fill="#0f172a"/>
+
+                            <!-- Letras C, B, E -->
+                            <text x="12" y="-36" font-size="13" font-weight="800" fill="#0f172a">C (Colector)</text>
+                            <text x="-52" y="-12" text-anchor="end" font-size="13" font-weight="800" fill="#2563eb">B</text>
+                            <text x="12" y="45" font-size="13" font-weight="800" fill="#0f172a">E (Emisor)</text>
+
+                            <!-- Cartel de tensión U_CE entre Colector y Emisor -->
+                            <rect x="16" y="-14" width="102" height="28" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                            <text id="svg-vce-label" x="67" y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e40af" class="mono">Uce = 12.0V</text>
+                        </g>
+
+                        <!-- Cable Emisor a Tierra GND -->
+                        <line x1="360" y1="348" x2="360" y2="442" stroke="#1e293b" stroke-width="3"/>
+                        <g transform="translate(360, 442)">
+                            <line x1="-20" y1="0" x2="20" y2="0" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="-13" y1="7" x2="13" y2="7" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="-6" y1="14" x2="6" y2="14" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- INTERRUPTOR MECÁNICO EQUIVALENTE (DERECHA)            -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(595, 290)">
+                            <rect x="-85" y="-105" width="170" height="210" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 3"/>
+                            <text x="0" y="-82" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">EQUIVALENTE C–E</text>
+
+                            <!-- Terminal superior C -->
+                            <line x1="0" y1="-62" x2="0" y2="-32" stroke="#1e293b" stroke-width="3"/>
+                            <circle cx="0" cy="-32" r="5.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+
+                            <!-- Palanca móvil del interruptor (gira según zona: abierto, medio, cerrado) -->
+                            <line id="svg-switch-blade" x1="0" y1="32" x2="-36" y2="-22" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/>
+
+                            <!-- Terminal inferior E -->
+                            <circle cx="0" cy="32" r="5.5" fill="#1e293b"/>
+                            <line x1="0" y1="32" x2="0" y2="62" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Etiqueta estado del interruptor -->
+                            <rect id="svg-switch-pill" x="-72" y="68" width="144" height="26" rx="7" fill="#fee2e2"/>
+                            <text id="svg-switch-text" x="0" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">ABIERTO (0 Lógico)</text>
+                        </g>
+
+                        <!-- Capa de partículas animadas -->
+                        <g id="bjt-particles"></g>
+                    </svg>
+                </div>
+
+                <!-- VISTA B: ANALOGÍA HIDRÁULICA (TUBERÍA CON COMPUERTA DE AGUA) -->
+                <div id="container-water" class="hidden w-full aspect-[16/11] min-h-[330px] flex items-center justify-center bg-sky-50/70 rounded-xl border border-sky-200 p-2 relative">
+                    <svg id="water-svg" viewBox="0 0 720 490" class="w-full h-full select-none">
+                        <!-- Tubería vertical principal (Colector -> Emisor) -->
+                        <rect x="330" y="40" width="80" height="410" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+                        <text x="370" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#0369a1">Depósito Vcc (Presión Alta)</text>
+                        <text x="370" y="472" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">Desagüe Emisor (GND)</text>
+
+                        <!-- Agua superior (siempre llena antes de la compuerta) -->
+                        <rect x="333" y="43" width="74" height="205" fill="#38bdf8" opacity="0.75"/>
+
+                        <!-- Agua inferior (caudal Ic que logra pasar la compuerta) -->
+                        <rect id="water-flow-bottom" x="355" y="250" width="30" height="197" fill="#0284c7" opacity="0"/>
+
+                        <!-- Tubería lateral pequeña de Base (Ib) -->
+                        <rect x="70" y="225" width="260" height="36" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+                        <rect id="water-base-stream" x="73" y="233" width="257" height="20" fill="#3b82f6" opacity="0"/>
+                        <text x="180" y="212" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">Hilito de Base (Ib)</text>
+                        <text id="water-base-sub" x="180" y="280" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">Empuja la compuerta grande</text>
+
+                        <!-- Compuerta mecánica giratoria dentro de la tubería principal -->
+                        <g transform="translate(407, 248)">
+                            <!-- Tope mecánico de la tubería (Saturación) -->
+                            <rect x="-74" y="-85" width="12" height="22" rx="3" fill="#059669"/>
+                            <text x="-82" y="-70" text-anchor="end" font-size="10.5" font-weight="800" fill="#059669">Tope Saturación</text>
+
+                            <!-- Bisagra -->
+                            <circle cx="0" cy="0" r="8" fill="#0f172a"/>
+                            <!-- Pala de la compuerta (gira de 0° cerrada a 85° totalmente abierta) -->
+                            <line id="water-gate-paddle" x1="0" y1="0" x2="-72" y2="0" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Cartel explicativo dentro de la analogía -->
+                        <rect x="445" y="185" width="245" height="125" rx="14" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+                        <text x="567" y="212" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">¿Cómo funciona?</text>
+                        <text id="water-explain-1" x="567" y="236" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Sin agua en Base (Ib = 0):</text>
+                        <text id="water-explain-2" x="567" y="256" text-anchor="middle" font-size="11.5" font-weight="800" fill="#dc2626">Compuerta CERRADA (Ic = 0)</text>
+                        <text id="water-explain-3" x="567" y="282" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">Un pequeño caudal Ib controla</text>
+                        <text x="567" y="296" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">un caudal Ic 100 veces mayor.</text>
+                    </svg>
+                </div>
+
+                <!-- Leyenda inferior del panel izquierdo -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Corriente Base (I<sub>B</sub>)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Corriente Colector (I<sub>C</sub>)</span>
+                    </div>
+                    <span class="mono font-bold text-slate-600">Ganancia β = 100</span>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO: GRÁFICA DE CURVAS CARACTERÍSTICAS Ic vs Uce (6 columnas) -->
+            <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                        Curvas del Transistor (I<sub>C</sub> frente a U<sub>CE</sub>)
+                    </h2>
+                    <span id="q-point-readout" class="mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
+                        Punto Q: (12.0 V, 0.0 mA)
+                    </span>
+                </div>
+
+                <!-- Canvas de la Gráfica de Curvas Características -->
+                <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200 p-2 min-h-[330px] relative">
+                    <canvas id="curves-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Mini guía visual de lectura de la gráfica -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+                    <span><b class="text-rose-600">● Punto Q:</b> estado real del circuito sobre la recta de carga.</span>
+                    <span><b class="text-blue-600">---</b> Frontera Saturación | <b class="text-red-700">---</b> Límite P<sub>max</sub></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TARJETA INFERIOR DE RESUMEN DIDÁCTICO EN TIEMPO REAL -->
+        <section id="summary-banner" class="bg-white rounded-2xl border-2 border-slate-300 p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center transition-colors">
+            <div class="md:col-span-8 flex flex-col gap-1">
+                <span id="summary-kicker" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    Estado Actual: Zona de Corte
+                </span>
+                <h3 id="summary-title" class="text-base sm:text-lg font-extrabold text-slate-900">
+                    El transistor está bloqueado: entre Colector y Emisor es un interruptor abierto.
+                </h3>
+                <p id="summary-text" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Como no llega corriente a la Base (<b>I<sub>B</sub> = 0 µA</b>), las dos uniones (Base–Emisor y Base–Colector) están en inversa. No circula corriente hacia la bombilla (<b>I<sub>C</sub> = 0 mA</b>) y toda la tensión de la pila cae entre Colector y Emisor (<b>U<sub>CE</sub> = 12.0 V</b>). En electrónica digital equivale al <b>0 lógico</b>.
+                </p>
+            </div>
+
+            <!-- 3 Indicadores Numéricos Grandes -->
+            <div class="md:col-span-4 grid grid-cols-3 gap-2 text-center">
+                <div class="bg-blue-50 rounded-xl p-2.5 border border-blue-100">
+                    <span class="text-[10px] font-extrabold text-blue-600 block">BASE (I<sub>B</sub>)</span>
+                    <span id="stat-ib" class="mono text-sm sm:text-base font-extrabold text-blue-900">0.0 µA</span>
+                </div>
+                <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-100">
+                    <span class="text-[10px] font-extrabold text-amber-600 block">COLECTOR (I<sub>C</sub>)</span>
+                    <span id="stat-ic" class="mono text-sm sm:text-base font-extrabold text-amber-900">0.0 mA</span>
+                </div>
+                <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-100">
+                    <span class="text-[10px] font-extrabold text-emerald-600 block">TENSIÓN U<sub>CE</sub></span>
+                    <span id="stat-vce" class="mono text-sm sm:text-base font-extrabold text-emerald-900">12.0 V</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // PARÁMETROS DEL CIRCUITO Y ESTADO GLOBAL
+        // =========================================================================
+        const VCC = 12.0;          // Tensión de alimentación (12 V)
+        const RC = 2000;           // Resistencia de colector + bombilla = 2 kΩ -> Ic_max = 12V / 2kΩ = 6.0 mA
+        const BETA = 100;          // Ganancia de corriente hFE = 100
+        const VCE_SAT = 0.2;       // Tensión colector-emisor mínima en saturación (0.2 V)
+        const IC_MAX = (VCC - VCE_SAT) / RC * 1000; // Corriente máxima en saturación = 5.9 mA
+        const IB_SAT = (IC_MAX / BETA) * 1000;      // Corriente de base donde entra en saturación = 59.0 µA
+
+        const state = {
+            ib: 0.0,               // Corriente de base en µA (0 a 100)
+            autoMode: 'manual',    // 'manual' | 'audio' | 'digital'
+            leftView: 'circuit',   // 'circuit' | 'water'
+            phase: 0,
+            particleOffset: 0
+        };
+
+        // Referencias DOM
+        const dom = {
+            ibSlider: document.getElementById('ib-slider'),
+            ibDisplay: document.getElementById('ib-display'),
+            headerZoneBadge: document.getElementById('header-zone-badge'),
+            badgeUbe: document.getElementById('badge-ube'),
+            badgeUbc: document.getElementById('badge-ubc'),
+            // Pestañas vistas izquierda
+            viewCircuitBtn: document.getElementById('view-circuit-btn'),
+            viewWaterBtn: document.getElementById('view-water-btn'),
+            containerCircuit: document.getElementById('container-circuit'),
+            containerWater: document.getElementById('container-water'),
+            // SVG Circuito
+            svgBulbHalo: document.getElementById('svg-bulb-halo'),
+            svgBulbGlass: document.getElementById('svg-bulb-glass'),
+            svgBulbFilament: document.getElementById('svg-bulb-filament'),
+            svgIcLabel: document.getElementById('svg-ic-label'),
+            svgIbLabel: document.getElementById('svg-ib-label'),
+            svgVceLabel: document.getElementById('svg-vce-label'),
+            svgSwitchBlade: document.getElementById('svg-switch-blade'),
+            svgSwitchPill: document.getElementById('svg-switch-pill'),
+            svgSwitchText: document.getElementById('svg-switch-text'),
+            bjtParticles: document.getElementById('bjt-particles'),
+            // SVG Agua
+            waterFlowBottom: document.getElementById('water-flow-bottom'),
+            waterBaseStream: document.getElementById('water-base-stream'),
+            waterGatePaddle: document.getElementById('water-gate-paddle'),
+            waterExplain1: document.getElementById('water-explain-1'),
+            waterExplain2: document.getElementById('water-explain-2'),
+            waterExplain3: document.getElementById('water-explain-3'),
+            // Gráfica y tarjetas
+            canvas: document.getElementById('curves-canvas'),
+            qPointReadout: document.getElementById('q-point-readout'),
+            summaryBanner: document.getElementById('summary-banner'),
+            summaryKicker: document.getElementById('summary-kicker'),
+            summaryTitle: document.getElementById('summary-title'),
+            summaryText: document.getElementById('summary-text'),
+            statIb: document.getElementById('stat-ib'),
+            statIc: document.getElementById('stat-ic'),
+            statVce: document.getElementById('stat-vce')
+        };
+
+        const ctx = dom.canvas.getContext('2d');
+
+        // =========================================================================
+        // CÁLCULO DEL PUNTO DE TRABAJO Q DEL TRANSISTOR
+        // =========================================================================
+        function computeBJTState(ib_uA) {
+            let zone = 'cutoff'; // 'cutoff' | 'active' | 'saturation'
+            let ic_mA = 0;
+            let vce = VCC;
+
+            if (ib_uA <= 0.5) {
+                // ZONA DE CORTE
+                zone = 'cutoff';
+                ic_mA = 0;
+                vce = VCC;
+            } else {
+                const icIdeal = (ib_uA / 1000) * BETA; // Ic = beta * Ib (en mA)
+                if (icIdeal >= IC_MAX) {
+                    // ZONA DE SATURACIÓN: Ic llega a su máximo y no sube más aunque suba Ib
+                    zone = 'saturation';
+                    ic_mA = IC_MAX;
+                    vce = VCE_SAT;
+                } else {
+                    // ZONA ACTIVA: Ic crece proporcionalmente a Ib
+                    zone = 'active';
+                    ic_mA = icIdeal;
+                    vce = VCC - (ic_mA / 1000) * RC;
+                }
+            }
+
+            const ratioOpen = ic_mA / IC_MAX; // 0 (cerrado) a 1 (abierto a tope)
+            return { ib: ib_uA, ic: ic_mA, vce, zone, ratioOpen };
+        }
+
+        // =========================================================================
+        // ACCIONES DE USUARIO
+        // =========================================================================
+        dom.ibSlider.addEventListener('input', (e) => {
+            setAutoMode('manual');
+            state.ib = parseFloat(e.target.value);
+            updateAll();
+        });
+
+        function setZonePreset(preset) {
+            setAutoMode('manual');
+            if (preset === 'cutoff') state.ib = 0;
+            else if (preset === 'active') state.ib = 30;
+            else if (preset === 'sat') state.ib = 85;
+            dom.ibSlider.value = state.ib;
+            updateAll();
+        }
+
+        function setAutoMode(mode) {
+            state.autoMode = mode;
+            const btns = {
+                manual: document.getElementById('btn-mode-manual'),
+                audio: document.getElementById('btn-mode-audio'),
+                digital: document.getElementById('btn-mode-digital')
+            };
+
+            btns.manual.className = mode === 'manual'
+                ? "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-white shadow-sm cursor-pointer"
+                : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer";
+
+            btns.audio.className = mode === 'audio'
+                ? "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm cursor-pointer"
+                : "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer";
+
+            btns.digital.className = mode === 'digital'
+                ? "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 shadow-sm cursor-pointer"
+                : "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer";
+        }
+
+        function setLeftView(view) {
+            state.leftView = view;
+            if (view === 'circuit') {
+                dom.viewCircuitBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm transition-all cursor-pointer";
+                dom.viewWaterBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                dom.containerCircuit.classList.remove('hidden');
+                dom.containerWater.classList.add('hidden');
+            } else {
+                dom.viewWaterBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-sky-700 shadow-sm transition-all cursor-pointer";
+                dom.viewCircuitBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                dom.containerWater.classList.remove('hidden');
+                dom.containerCircuit.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN VISUAL DE CIRCUITO, AGUA Y TEXTOS EXPLICATIVOS
+        // =========================================================================
+        function updateAll() {
+            const q = computeBJTState(state.ib);
+
+            dom.ibDisplay.textContent = `${q.ib.toFixed(1)} µA`;
+            dom.statIb.textContent = `${q.ib.toFixed(1)} µA`;
+            dom.statIc.textContent = `${q.ic.toFixed(2)} mA`;
+            dom.statVce.textContent = `${q.vce.toFixed(2)} V`;
+            dom.qPointReadout.textContent = `Punto Q: (${q.vce.toFixed(1)} V, ${q.ic.toFixed(2)} mA)`;
+
+            // Actualizar etiquetas SVG del circuito
+            dom.svgIbLabel.textContent = `Ib = ${q.ib.toFixed(1)} µA`;
+            dom.svgIcLabel.textContent = `Ic = ${q.ic.toFixed(2)} mA`;
+            dom.svgVceLabel.textContent = `Uce = ${q.vce.toFixed(1)}V`;
+
+            // Brillo de la bombilla proporcional a Ic
+            dom.svgBulbHalo.setAttribute('opacity', q.ratioOpen.toFixed(2));
+            if (q.ratioOpen > 0.02) {
+                const lightness = 92 - q.ratioOpen * 40;
+                dom.svgBulbGlass.setAttribute('fill', `hsl(48, 96%, ${lightness}%)`);
+                dom.svgBulbGlass.setAttribute('stroke', '#d97706');
+                dom.svgBulbFilament.setAttribute('stroke', '#b45309');
+            } else {
+                dom.svgBulbGlass.setAttribute('fill', '#e2e8f0');
+                dom.svgBulbGlass.setAttribute('stroke', '#475569');
+                dom.svgBulbFilament.setAttribute('stroke', '#64748b');
+            }
+
+            // Interruptor mecánico equivalente (gira desde -38° abierto hasta 0° vertical cerrado)
+            const angleDeg = -38 * (1 - q.ratioOpen);
+            dom.svgSwitchBlade.setAttribute('transform', `rotate(${angleDeg.toFixed(1)}, 0, 32)`);
+
+            // Actualizar Analogía del Agua
+            const gateAngle = 82 * q.ratioOpen; // 0° cerrada -> 82° abierta contra el tope
+            dom.waterGatePaddle.setAttribute('transform', `rotate(${gateAngle.toFixed(1)})`);
+            dom.waterBaseStream.setAttribute('opacity', q.ib > 0 ? Math.min(1, 0.35 + q.ib / 80).toFixed(2) : '0');
+            if (q.ratioOpen > 0.01) {
+                const streamW = Math.max(8, 74 * q.ratioOpen);
+                dom.waterFlowBottom.setAttribute('x', (370 - streamW / 2).toFixed(1));
+                dom.waterFlowBottom.setAttribute('width', streamW.toFixed(1));
+                dom.waterFlowBottom.setAttribute('opacity', '0.85');
+            } else {
+                dom.waterFlowBottom.setAttribute('opacity', '0');
+            }
+
+            // Estados específicos de las 3 Zonas (Uniones BE/BC, Badges, Textos)
+            if (q.zone === 'cutoff') {
+                dom.headerZoneBadge.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-slate-200 text-slate-800 border border-slate-300";
+                dom.headerZoneBadge.textContent = "CORTE (0 Lógico • Interruptor Abierto)";
+
+                dom.badgeUbe.className = "px-2 py-0.5 rounded-md bg-rose-100 text-rose-700";
+                dom.badgeUbe.textContent = "BE: Inversa";
+                dom.badgeUbc.className = "px-2 py-0.5 rounded-md bg-rose-100 text-rose-700";
+                dom.badgeUbc.textContent = "BC: Inversa";
+
+                dom.svgSwitchBlade.setAttribute('stroke', '#dc2626');
+                dom.svgSwitchPill.setAttribute('fill', '#fee2e2');
+                dom.svgSwitchText.setAttribute('fill', '#b91c1c');
+                dom.svgSwitchText.textContent = "ABIERTO (0 Lógico)";
+
+                dom.waterExplain1.textContent = "Sin agua en Base (Ib = 0):";
+                dom.waterExplain2.textContent = "Compuerta CERRADA (Ic = 0)";
+                dom.waterExplain2.setAttribute('fill', '#dc2626');
+                dom.waterExplain3.textContent = "No pasa nada de caudal al desagüe.";
+
+                dom.summaryBanner.className = "bg-white rounded-2xl border-2 border-slate-300 p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center";
+                dom.summaryKicker.className = "text-xs font-extrabold uppercase tracking-wider text-slate-500";
+                dom.summaryKicker.textContent = "Zona de Corte (Debajo en la gráfica • Ib = 0)";
+                dom.summaryTitle.textContent = "Interruptor abierto: no pasa corriente y la bombilla está apagada.";
+                dom.summaryText.innerHTML = "Las dos uniones (<b>Base–Emisor</b> y <b>Base–Colector</b>) están en inversa. Como <b>I<sub>B</sub> = 0 µA</b>, el transistor bloquea el paso de corriente (<b>I<sub>C</sub> = 0 mA</b>) y toda la tensión queda entre sus patas (<b>U<sub>CE</sub> = 12 V</b>). En electrónica digital es el <b>0 lógico</b>.";
+            } else if (q.zone === 'active') {
+                dom.headerZoneBadge.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-blue-100 text-blue-800 border border-blue-300";
+                dom.headerZoneBadge.textContent = "ZONA ACTIVA (Amplificador de Señal)";
+
+                dom.badgeUbe.className = "px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800";
+                dom.badgeUbe.textContent = "BE: Directa";
+                dom.badgeUbc.className = "px-2 py-0.5 rounded-md bg-rose-100 text-rose-700";
+                dom.badgeUbc.textContent = "BC: Inversa";
+
+                dom.svgSwitchBlade.setAttribute('stroke', '#2563eb');
+                dom.svgSwitchPill.setAttribute('fill', '#dbeafe');
+                dom.svgSwitchText.setAttribute('fill', '#1d4ed8');
+                dom.svgSwitchText.textContent = "REGULANDO (Activa)";
+
+                dom.waterExplain1.textContent = `Hilito Ib = ${q.ib.toFixed(0)} µA empuja:`;
+                dom.waterExplain2.textContent = `Compuerta a medio abrir (${Math.round(q.ratioOpen * 100)}%)`;
+                dom.waterExplain2.setAttribute('fill', '#2563eb');
+                dom.waterExplain3.textContent = "El caudal Ic copia la forma de Ib x100.";
+
+                dom.summaryBanner.className = "bg-white rounded-2xl border-2 border-blue-400 p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center";
+                dom.summaryKicker.className = "text-xs font-extrabold uppercase tracking-wider text-blue-600";
+                dom.summaryKicker.textContent = "Zona Activa (Centro de la gráfica)";
+                dom.summaryTitle.textContent = "Modo Amplificador: una corriente pequeña en Base controla una grande en Colector.";
+                dom.summaryText.innerHTML = "La unión <b>Base–Emisor está en directa</b> y la <b>Base–Colector en inversa</b>. Aquí <b>I<sub>C</sub> = β · I<sub>B</sub></b>: cada microamperio que subes en la Base se multiplica por 100 en el Colector, haciendo que la bombilla brille más o menos según la señal de entrada.";
+            } else {
+                // SATURACIÓN
+                dom.headerZoneBadge.className = "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300";
+                dom.headerZoneBadge.textContent = "SATURACIÓN (1 Lógico • Interruptor Cerrado)";
+
+                dom.badgeUbe.className = "px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800";
+                dom.badgeUbe.textContent = "BE: Directa";
+                dom.badgeUbc.className = "px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800";
+                dom.badgeUbc.textContent = "BC: Directa";
+
+                dom.svgSwitchBlade.setAttribute('stroke', '#059669');
+                dom.svgSwitchPill.setAttribute('fill', '#dcfce7');
+                dom.svgSwitchText.setAttribute('fill', '#15803d');
+                dom.svgSwitchText.textContent = "CERRADO (1 Lógico)";
+
+                dom.waterExplain1.textContent = `Ib = ${q.ib.toFixed(0)} µA (¡A tope!):`;
+                dom.waterExplain2.textContent = "Compuerta TOCA EL TOPE (100%)";
+                dom.waterExplain2.setAttribute('fill', '#059669');
+                dom.waterExplain3.textContent = "Aunque subas más Ib, Ic ya no sube más.";
+
+                dom.summaryBanner.className = "bg-white rounded-2xl border-2 border-emerald-500 p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4 items-center";
+                dom.summaryKicker.className = "text-xs font-extrabold uppercase tracking-wider text-emerald-600";
+                dom.summaryKicker.textContent = "Zona de Saturación (Izquierda de la gráfica)";
+                dom.summaryTitle.textContent = "Interruptor cerrado: corriente máxima y tensión Uce casi cero (0.2 V).";
+                dom.summaryText.innerHTML = "<b>Las dos uniones (Base–Emisor y Base–Colector) están en directa.</b> La corriente de colector ha llegado a su tope máximo (<b>I<sub>C(max)</sub> = 5.9 mA</b>) y <b>ya no sube más aunque sigas subiendo I<sub>B</sub></b>. Entre Colector y Emisor es un <b>interruptor cerrado</b> (<b>1 lógico</b> en digital).";
+            }
+        }
+
+        // =========================================================================
+        // PARTÍCULAS ANIMADAS EN BASE Y COLECTOR
+        // =========================================================================
+        const paths = {
+            baseLoop: [
+                {x: 65, y: 266}, {x: 65, y: 290}, {x: 334, y: 290},
+                {x: 360, y: 322}, {x: 360, y: 425}, {x: 65, y: 425}, {x: 65, y: 314}
+            ],
+            collectorPath: [
+                {x: 360, y: 38}, {x: 360, y: 258}, {x: 334, y: 278},
+                {x: 334, y: 302}, {x: 360, y: 322}, {x: 360, y: 442}
+            ]
+        };
+
+        function getPointOnPolyline(pts, t) {
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            let d = t * total;
+            for (const s of segs) {
+                if (d <= s.len) {
+                    const r = s.len === 0 ? 0 : d / s.len;
+                    return { x: s.a.x + (s.b.x - s.a.x) * r, y: s.a.y + (s.b.y - s.a.y) * r };
+                }
+                d -= s.len;
+            }
+            return pts[pts.length - 1];
+        }
+
+        function renderParticles() {
+            const q = computeBJTState(state.ib);
+            let html = '';
+
+            // 1. Bolitas azules en Base (Ib)
+            if (q.ib > 0.5) {
+                const countB = Math.min(8, Math.max(3, Math.round(q.ib / 14)));
+                for (let i = 0; i < countB; i++) {
+                    const t = (state.particleOffset + i / countB) % 1;
+                    const p = getPointOnPolyline(paths.baseLoop, t);
+                    html += `<circle cx="${p.x}" cy="${p.y}" r="4.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>`;
+                }
+            }
+
+            // 2. Bolitas naranjas/amarillas en Colector (Ic)
+            if (q.ic > 0.05) {
+                const countC = Math.min(11, Math.max(3, Math.round(q.ic * 1.8)));
+                for (let i = 0; i < countC; i++) {
+                    const t = (state.particleOffset * 1.15 + i / countC) % 1;
+                    const p = getPointOnPolyline(paths.collectorPath, t);
+                    html += `<circle cx="${p.x}" cy="${p.y}" r="4.8" fill="#f59e0b" stroke="#ffffff" stroke-width="1.3"/>`;
+                }
+            }
+
+            dom.bjtParticles.innerHTML = html;
+        }
+
+        // =========================================================================
+        // GRÁFICA INTERACTIVA DE CURVAS CARACTERÍSTICAS Ic vs Uce (COMO LA IMAGEN)
+        // =========================================================================
+        function resizeCanvas() {
+            const rect = dom.canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            dom.canvas.width = rect.width * dpr;
+            dom.canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawCharacteristicCurves() {
+            const rect = dom.canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const padL = 48;
+            const padR = 34;
+            const padT = 26;
+            const padB = 34;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            const maxV = 13.5; // Eje horizontal Uce (0 a 13.5 V)
+            const maxI = 7.2;  // Eje vertical Ic (0 a 7.2 mA)
+
+            const toX = (v) => padL + (v / maxV) * plotW;
+            const toY = (i) => padT + plotH - (i / maxI) * plotH;
+
+            // 1. SOMBREADO DE LAS 3 REGIONES (Igual que en la imagen de tus apuntes)
+            // a) Zona de Saturación a la izquierda (Uce < 0.8V)
+            const satBoundaryX = toX(0.85);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
+            ctx.fillRect(padL, padT, satBoundaryX - padL, plotH);
+
+            // b) Zona de Corte abajo (Ic < 0.35 mA)
+            const cutBoundaryY = toY(0.35);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+            ctx.fillRect(satBoundaryX, cutBoundaryY, plotW - (satBoundaryX - padL), padT + plotH - cutBoundaryY);
+
+            // c) Zona Activa en el centro
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.06)';
+            ctx.fillRect(satBoundaryX, padT, plotW - (satBoundaryX - padL), cutBoundaryY - padT);
+
+            // Etiquetas grandes de las 3 regiones dentro del gráfico
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillStyle = '#2563eb';
+            ctx.fillText('ZONA ACTIVA', toX(4.8), toY(3.3));
+            ctx.font = '600 10.5px Inter, sans-serif';
+            ctx.fillText('(Amplificador)', toX(4.8), toY(2.85));
+
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillStyle = '#059669';
+            ctx.save();
+            ctx.translate(padL + 16, toY(2.2));
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('SATURACIÓN (1)', 0, 0);
+            ctx.restore();
+
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('CORTE (0 lógico • Ib = 0)', toX(4.2), toY(0.1));
+
+            // 2. Ejes principales Ic y Uce
+            ctx.beginPath();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.8;
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + plotH);
+            ctx.lineTo(padL + plotW, padT + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText('Ic (mA)', 8, padT + 6);
+            ctx.fillText('Uce (V)', padL + plotW - 18, padT + plotH + 22);
+
+            // 3. Familia de curvas Ib0, Ib1, Ib2, Ib3, Ib4 (como en la imagen)
+            const ibCurves = [
+                { ib: 0,  label: 'Ib0', color: '#ef4444', dashed: true },
+                { ib: 15, label: 'Ib1', color: '#64748b', dashed: false },
+                { ib: 30, label: 'Ib2', color: '#64748b', dashed: false },
+                { ib: 45, label: 'Ib3', color: '#64748b', dashed: false },
+                { ib: 60, label: 'Ib4', color: '#64748b', dashed: false }
+            ];
+
+            ibCurves.forEach(c => {
+                const icFlat = (c.ib / 1000) * BETA;
+                ctx.beginPath();
+                ctx.strokeStyle = c.color;
+                ctx.lineWidth = c.ib === 0 ? 1.5 : 1.4;
+                if (c.dashed) ctx.setLineDash([4, 3]);
+                else ctx.setLineDash([]);
+
+                for (let v = 0; v <= 12.6; v += 0.15) {
+                    // Codo exponencial en saturación: Ic = icFlat * (1 - exp(-v / 0.22))
+                    const knee = 1 - Math.exp(-v / 0.22);
+                    const iVal = c.ib === 0 ? 0.12 * knee : icFlat * knee;
+                    const x = toX(v);
+                    const y = toY(iVal);
+                    if (v === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Etiqueta Ib0..Ib4 a la derecha
+                ctx.fillStyle = c.ib === 0 ? '#dc2626' : '#334155';
+                ctx.font = 'bold 10.5px JetBrains Mono, monospace';
+                const endY = toY(c.ib === 0 ? 0.12 : icFlat);
+                ctx.fillText(c.label, toX(12.75), endY + 3);
+            });
+
+            // 4. Línea discontinua azul de frontera de Saturación (igual que en la imagen)
+            ctx.beginPath();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 1.6;
+            ctx.moveTo(toX(0.1), toY(0));
+            ctx.quadraticCurveTo(toX(0.65), toY(3.0), toX(0.95), toY(6.3));
+            ctx.stroke();
+
+            // 5. Hipérbola roja discontinua de Potencia Máxima Pmax (como en la imagen)
+            const P_MAX_MW = 26; // 26 mW hipérbola decorativa de referencia
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = '#991b1b';
+            ctx.lineWidth = 2.2;
+            let started = false;
+            for (let v = 3.8; v <= 12.6; v += 0.2) {
+                const iP = P_MAX_MW / v;
+                if (iP <= 6.2) {
+                    const x = toX(v);
+                    const y = toY(iP);
+                    if (!started) { ctx.moveTo(x, y); started = true; }
+                    else ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#991b1b';
+            ctx.font = 'italic bold 11px Inter, sans-serif';
+            ctx.fillText('Pmax', toX(6.6), toY(26 / 6.6) - 6);
+
+            // 6. Recta de Carga del Circuito (une (0, Ic_max) con (Vcc, 0))
+            ctx.beginPath();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.moveTo(toX(VCE_SAT), toY(IC_MAX));
+            ctx.lineTo(toX(VCC), toY(0));
+            ctx.stroke();
+
+            // Marca Ic(max) en eje vertical
+            ctx.fillStyle = '#059669';
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            ctx.fillText('Ic(max)', 4, toY(IC_MAX) + 3);
+            ctx.fillText('Vcc', toX(VCC) - 8, padT + plotH + 13);
+
+            // 7. PUNTO Q EN TIEMPO REAL SOBRE LA RECTA DE CARGA
+            const q = computeBJTState(state.ib);
+            const qx = toX(q.vce);
+            const qy = toY(q.ic);
+
+            // Líneas punteadas guía hacia los ejes
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 1.3;
+            ctx.moveTo(qx, padT + plotH);
+            ctx.lineTo(qx, qy);
+            ctx.lineTo(padL, qy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Halo del Punto Q
+            ctx.beginPath();
+            ctx.arc(qx, qy, 12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
+            ctx.fill();
+
+            // Punto Q rojo brillante
+            ctx.beginPath();
+            ctx.arc(qx, qy, 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Etiqueta flotante del Punto Q
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            const labelOffsetX = q.vce > 9 ? -58 : 10;
+            const labelOffsetY = q.ic > 4.5 ? 18 : -10;
+            ctx.fillText(`Q (${q.vce.toFixed(1)}V, ${q.ic.toFixed(1)}mA)`, qx + labelOffsetX, qy + labelOffsetY);
+        }
+
+        // =========================================================================
+        // BUCLE DE ANIMACIÓN (60 FPS)
+        // =========================================================================
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            state.phase += dt * 3.0;
+
+            // Modos automáticos: Audio (oscila suavemente en Zona Activa) o Digital (salta entre 0 y 1)
+            if (state.autoMode === 'audio') {
+                // Oscila entre 15 µA y 45 µA dentro de la zona activa lineal
+                state.ib = 30 + 16 * Math.sin(state.phase * 1.1);
+                dom.ibSlider.value = state.ib;
+                updateAll();
+            } else if (state.autoMode === 'digital') {
+                // Conmuta cada medio ciclo entre Corte (0 µA -> 0 lógico) y Saturación (85 µA -> 1 lógico)
+                const isOne = Math.sin(state.phase * 0.85) >= 0;
+                state.ib = isOne ? 85 : 0;
+                dom.ibSlider.value = state.ib;
+                updateAll();
+            }
+
+            const q = computeBJTState(state.ib);
+            const flowSpeed = Math.max(0.2, q.ratioOpen * 1.5);
+            state.particleOffset = (state.particleOffset + dt * 0.45 * flowSpeed) % 1;
+
+            renderParticles();
+            drawCharacteristicCurves();
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            updateAll();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>

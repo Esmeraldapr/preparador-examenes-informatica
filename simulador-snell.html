@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual: Refracción de la Luz y Ley de Snell</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- CABECERA SUPERIOR CON PESTAÑAS PRINCIPALES -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3.5 sm:px-6 sticky top-0 z-20 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-extrabold text-xl shadow-lg shadow-cyan-500/20">
+                    🔦
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+                        Refracción de la Luz y Ley de Snell
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        La luz cambia de velocidad al cambiar de material y por eso se tuerce: <span class="mono text-cyan-300 font-bold">n₁ · sen(θ₁) = n₂ · sen(θ₂)</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pestañas Principales -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+                <button id="tab-laser" onclick="switchMainTab('laser')"
+                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center">
+                    🔬 Laboratorio del Láser (Ley de Snell)
+                </button>
+                <button id="tab-spoon" onclick="switchMainTab('spoon')"
+                    class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    🥄 Ejemplo gráfico: La cuchara en el vaso
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 1: LABORATORIO INTERACTIVO DEL LÁSER Y LEY DE SNELL               -->
+    <!-- ========================================================================= -->
+    <main id="view-laser" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- BARRA SUPERIOR DE CASOS RÁPIDOS -->
+        <section class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1">🎯 Casos clave:</span>
+                <button onclick="applyScenario('air_to_water')"
+                    class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-950/90 hover:bg-sky-900 text-sky-300 border border-sky-700/70 transition-all cursor-pointer">
+                    1. De Aire a Agua (Se frena y se acerca a la normal)
+                </button>
+                <button onclick="applyScenario('water_to_air')"
+                    class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/70 transition-all cursor-pointer">
+                    2. De Agua a Aire (Acelera y se aleja de la normal)
+                </button>
+                <button onclick="applyScenario('tir')"
+                    class="px-3 py-2 rounded-xl text-xs font-extrabold bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-700/70 transition-all cursor-pointer">
+                    3. Reflexión Interna Total (Supera ángulo crítico)
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-wavefronts" onclick="toggleWavefronts()"
+                    class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer">
+                    🌊 Frentes de onda: ON
+                </button>
+            </div>
+        </section>
+
+        <!-- GRID CENTRAL: LIENZO DEL LÁSER (IZQUIERDA) + CONTROLES Y ECUACIÓN (DERECHA) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LIENZO INTERACTIVO DEL LÁSER (7 columnas) -->
+            <div class="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Arrastra el puntero láser o usa el control de ángulo
+                    </span>
+                    <span id="behavior-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                        n₂ &gt; n₁ : Se acerca a la normal
+                    </span>
+                </div>
+
+                <!-- Canvas Responsivo -->
+                <div class="w-full aspect-[16/11] min-h-[340px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="snell-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                </div>
+
+                <!-- Leyenda Visual de Colores -->
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400 pt-1">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-white inline-block border-t border-dashed border-slate-300"></span> Normal (90° a superficie)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Rayo Incidente (θ₁)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span> Rayo Refractado (θ₂)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400/70 inline-block"></span> Reflexión</span>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO: MATERIALES, SLIDERS Y FÓRMULA EN VIVO (5 columnas) -->
+            <aside class="lg:col-span-5 flex flex-col gap-4">
+
+                <!-- Control de Ángulo de Incidencia theta1 -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="theta1-slider" class="text-xs sm:text-sm font-extrabold text-rose-400">
+                            📐 Ángulo de incidencia (θ₁):
+                        </label>
+                        <span id="theta1-val" class="mono text-base font-extrabold text-rose-300 bg-rose-950/90 border border-rose-800 px-2.5 py-0.5 rounded-lg">
+                            45.0°
+                        </span>
+                    </div>
+                    <input id="theta1-slider" type="range" min="0" max="85" step="0.5" value="45" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 mono">
+                        <span>0° (Perpendicular)</span>
+                        <span>30°</span>
+                        <span>60°</span>
+                        <span>85° (Rasante)</span>
+                    </div>
+                </div>
+
+                <!-- Selectores de Medio 1 (Arriba) y Medio 2 (Abajo) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                    <!-- MEDIO 1 -->
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+                                ⬆️ Medio 1 (Superior)
+                            </span>
+                            <span id="n1-val" class="mono text-sm font-extrabold text-indigo-300 bg-indigo-950 px-2 py-0.5 rounded-md border border-indigo-800">
+                                n₁ = 1.00
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setMedium(1, 1.00)" id="m1-1.00" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-500 text-slate-950 cursor-pointer">Aire</button>
+                            <button onclick="setMedium(1, 1.33)" id="m1-1.33" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Agua</button>
+                            <button onclick="setMedium(1, 1.50)" id="m1-1.50" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Vidrio</button>
+                            <button onclick="setMedium(1, 2.42)" id="m1-2.42" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Diamante</button>
+                        </div>
+                        <input id="n1-slider" type="range" min="1.00" max="2.50" step="0.01" value="1.00" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>Velocidad luz v₁:</span>
+                            <span id="v1-speed" class="mono font-bold text-indigo-300">300,000 km/s (100% c)</span>
+                        </div>
+                    </div>
+
+                    <!-- MEDIO 2 -->
+                    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+                                ⬇️ Medio 2 (Inferior)
+                            </span>
+                            <span id="n2-val" class="mono text-sm font-extrabold text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded-md border border-cyan-800">
+                                n₂ = 1.33
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setMedium(2, 1.00)" id="m2-1.00" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Aire</button>
+                            <button onclick="setMedium(2, 1.33)" id="m2-1.33" class="py-1.5 rounded-lg text-[11px] font-extrabold bg-cyan-400 text-slate-950 cursor-pointer">Agua</button>
+                            <button onclick="setMedium(2, 1.50)" id="m2-1.50" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Vidrio</button>
+                            <button onclick="setMedium(2, 2.42)" id="m2-2.42" class="py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Diamante</button>
+                        </div>
+                        <input id="n2-slider" type="range" min="1.00" max="2.50" step="0.01" value="1.33" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400">
+                            <span>Velocidad luz v₂:</span>
+                            <span id="v2-speed" class="mono font-bold text-cyan-300">225,564 km/s (75% c)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TARJETA DE LA ECUACIÓN DE SNELL EN TIEMPO REAL -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl border-2 border-cyan-500/40 p-4 shadow-xl flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">
+                            🧮 Ley de Snell en Tiempo Real
+                        </span>
+                        <span id="theta2-badge" class="mono text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300">
+                            θ₂ = 32.1°
+                        </span>
+                    </div>
+
+                    <!-- Fórmula rellenada dinámicamente -->
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 text-center mono text-xs sm:text-sm">
+                        <div class="text-slate-400 mb-1">n₁ · sen(θ₁) = n₂ · sen(θ₂)</div>
+                        <div id="snell-live-eq" class="font-extrabold text-white">
+                            <span class="text-indigo-400">1.00</span> · sen(<span class="text-rose-400">45.0°</span>) = <span class="text-cyan-400">1.33</span> · sen(<span class="text-cyan-300">32.1°</span>)
+                        </div>
+                        <div id="snell-live-check" class="text-[11px] text-emerald-400 mt-1 font-bold">
+                            0.707 = 0.707 ✔
+                        </div>
+                    </div>
+
+                    <!-- Explicación breve y directa -->
+                    <p id="snell-live-explain" class="text-xs text-slate-300 leading-relaxed">
+                        Al pasar de un medio más rápido (<b>n₁ = 1.00</b>) a otro más denso (<b>n₂ = 1.33</b>), la luz <b>se frena</b> y el rayo se tuerce <b>acercándose a la normal</b> (θ₂ &lt; θ₁).
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 2: EJEMPLO GRÁFICO DE LA CUCHARA EN EL VASO DE AGUA               -->
+    <!-- ========================================================================= -->
+    <main id="view-spoon" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- Controles superiores de la escena de la cuchara -->
+        <section class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1">🥤 Relleno del vaso:</span>
+                <button onclick="setSpoonMedium(1.00, 'Vaso Vacío (Aire)')" id="sp-1.00"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                    💨 Vacío / Aire (n = 1.00)
+                </button>
+                <button onclick="setSpoonMedium(1.33, 'Agua')" id="sp-1.33"
+                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-md cursor-pointer">
+                    💧 Agua (n = 1.33)
+                </button>
+                <button onclick="setSpoonMedium(1.47, 'Aceite')" id="sp-1.47"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                    🫒 Aceite (n = 1.47)
+                </button>
+                <button onclick="setSpoonMedium(2.42, 'Diamante Líquido')" id="sp-2.42"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                    💎 Diamante (n = 2.42)
+                </button>
+            </div>
+
+            <button id="btn-spoon-rays" onclick="toggleSpoonRays()"
+                class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm cursor-pointer">
+                👁️ Rayos ópticos al ojo: VISIBLES
+            </button>
+        </section>
+
+        <!-- Escena ilustrada interactiva + Explicación paso a paso -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Canvas ilustrado del vaso con cuchara (8 columnas) -->
+            <div class="lg:col-span-8 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm sm:text-base font-extrabold text-white">
+                        ¿Por qué una cuchara metida en agua parece rota o doblada?
+                    </h2>
+                    <span id="spoon-n-badge" class="mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-cyan-950 text-cyan-300 border border-cyan-800">
+                        n_líquido = 1.33
+                    </span>
+                </div>
+
+                <div class="w-full aspect-[16/10] min-h-[340px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <canvas id="spoon-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Tarjetas explicativas laterales (4 columnas) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 justify-between">
+                <div class="bg-slate-900 rounded-2xl border-2 border-cyan-500/40 p-4 shadow-xl">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-400 block mb-1">
+                        1. El rayo real sale del agua al aire
+                    </span>
+                    <h3 class="text-sm font-extrabold text-white mb-1">
+                        Pasa de índice MAYOR (n = 1.33) a MENOR (n = 1.00)
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        La luz que rebota en la punta sumergida de la cuchara sale del agua hacia el aire. Como el aire tiene menor índice, la luz <b>acelera y se aleja de la normal</b> al cruzar la superficie.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-amber-500/40 p-4 shadow-xl">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400 block mb-1">
+                        2. El truco de nuestro cerebro
+                    </span>
+                    <h3 class="text-sm font-extrabold text-white mb-1">
+                        El ojo cree que la luz viaja siempre en línea recta
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Al recibir el rayo ya torcido, nuestro cerebro prolonga esa trayectoria en <b>línea recta hacia atrás</b> (línea punteada amarilla) y ve la parte sumergida desplazada y más arriba.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 block mb-1">
+                        3. Prueba a vaciar el vaso
+                    </span>
+                    <p id="spoon-dynamic-note" class="text-xs text-slate-300 leading-relaxed">
+                        Con <b>Agua (n = 1.33)</b> el salto de índice provoca un quiebre claro en la superficie. Pulsa <b>«Vacío / Aire (n = 1.00)»</b> arriba para comprobar que sin cambio de medio la cuchara se ve totalmente recta.
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        // =========================================================================
+        const SPEED_OF_LIGHT_KMS = 299792; // km/s exactos
+
+        const state = {
+            activeTab: 'laser',     // 'laser' | 'spoon'
+            n1: 1.00,               // Índice de refracción Medio 1 (superior)
+            n2: 1.33,               // Índice de refracción Medio 2 (inferior)
+            theta1Deg: 45.0,        // Ángulo de incidencia en grados (0° a 85°)
+            showWavefronts: true,   // Mostrar frentes de onda perpendiculares al rayo
+            isDraggingLaser: false,
+            pulsePhase: 0,
+            // Estado pestaña Cuchara
+            spoonN: 1.33,
+            spoonName: 'Agua',
+            showSpoonRays: true
+        };
+
+        const dom = {
+            tabLaser: document.getElementById('tab-laser'),
+            tabSpoon: document.getElementById('tab-spoon'),
+            viewLaser: document.getElementById('view-laser'),
+            viewSpoon: document.getElementById('view-spoon'),
+            // Controles láser
+            theta1Slider: document.getElementById('theta1-slider'),
+            theta1Val: document.getElementById('theta1-val'),
+            n1Slider: document.getElementById('n1-slider'),
+            n1Val: document.getElementById('n1-val'),
+            n2Slider: document.getElementById('n2-slider'),
+            n2Val: document.getElementById('n2-val'),
+            v1Speed: document.getElementById('v1-speed'),
+            v2Speed: document.getElementById('v2-speed'),
+            behaviorPill: document.getElementById('behavior-pill'),
+            theta2Badge: document.getElementById('theta2-badge'),
+            snellLiveEq: document.getElementById('snell-live-eq'),
+            snellLiveCheck: document.getElementById('snell-live-check'),
+            snellLiveExplain: document.getElementById('snell-live-explain'),
+            btnWavefronts: document.getElementById('btn-wavefronts'),
+            snellCanvas: document.getElementById('snell-canvas'),
+            // Controles cuchara
+            spoonCanvas: document.getElementById('spoon-canvas'),
+            spoonNBadge: document.getElementById('spoon-n-badge'),
+            spoonDynamicNote: document.getElementById('spoon-dynamic-note'),
+            btnSpoonRays: document.getElementById('btn-spoon-rays')
+        };
+
+        const snellCtx = dom.snellCanvas.getContext('2d');
+        const spoonCtx = dom.spoonCanvas.getContext('2d');
+
+        // =========================================================================
+        // FÍSICA DE LA LEY DE SNELL: n1 * sin(theta1) = n2 * sin(theta2)
+        // =========================================================================
+        function computeSnell() {
+            const rad1 = (state.theta1Deg * Math.PI) / 180;
+            const sinTheta2 = (state.n1 / state.n2) * Math.sin(rad1);
+
+            let isTIR = false;
+            let rad2 = 0;
+            let theta2Deg = 0;
+            let criticalDeg = null;
+
+            if (state.n1 > state.n2) {
+                criticalDeg = (Math.asin(state.n2 / state.n1) * 180) / Math.PI;
+            }
+
+            if (sinTheta2 > 1.0) {
+                // Reflexión Interna Total
+                isTIR = true;
+            } else {
+                rad2 = Math.asin(Math.max(-1, Math.min(1, sinTheta2)));
+                theta2Deg = (rad2 * 180) / Math.PI;
+            }
+
+            const v1 = SPEED_OF_LIGHT_KMS / state.n1;
+            const v2 = SPEED_OF_LIGHT_KMS / state.n2;
+
+            return { rad1, rad2, theta2Deg, isTIR, criticalDeg, v1, v2 };
+        }
+
+        // =========================================================================
+        // NAVEGACIÓN Y CONTROLES
+        // =========================================================================
+        function switchMainTab(tab) {
+            state.activeTab = tab;
+            if (tab === 'laser') {
+                dom.tabLaser.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center";
+                dom.tabSpoon.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                dom.viewLaser.classList.remove('hidden');
+                dom.viewSpoon.classList.add('hidden');
+                resizeCanvases();
+            } else {
+                dom.tabSpoon.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center";
+                dom.tabLaser.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                dom.viewSpoon.classList.remove('hidden');
+                dom.viewLaser.classList.add('hidden');
+                resizeCanvases();
+            }
+        }
+
+        function setMedium(which, nVal) {
+            if (which === 1) {
+                state.n1 = nVal;
+                dom.n1Slider.value = nVal;
+            } else {
+                state.n2 = nVal;
+                dom.n2Slider.value = nVal;
+            }
+            updateUI();
+        }
+
+        function applyScenario(code) {
+            if (code === 'air_to_water') {
+                state.n1 = 1.00;
+                state.n2 = 1.33;
+                state.theta1Deg = 50.0;
+            } else if (code === 'water_to_air') {
+                state.n1 = 1.33;
+                state.n2 = 1.00;
+                state.theta1Deg = 35.0;
+            } else if (code === 'tir') {
+                state.n1 = 1.50; // Vidrio
+                state.n2 = 1.00; // Aire (ángulo crítico = 41.8°)
+                state.theta1Deg = 55.0;
+            }
+            dom.n1Slider.value = state.n1;
+            dom.n2Slider.value = state.n2;
+            dom.theta1Slider.value = state.theta1Deg;
+            updateUI();
+        }
+
+        function toggleWavefronts() {
+            state.showWavefronts = !state.showWavefronts;
+            dom.btnWavefronts.textContent = state.showWavefronts ? "🌊 Frentes de onda: ON" : "🌊 Frentes de onda: OFF";
+        }
+
+        dom.theta1Slider.addEventListener('input', (e) => {
+            state.theta1Deg = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        dom.n1Slider.addEventListener('input', (e) => {
+            state.n1 = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        dom.n2Slider.addEventListener('input', (e) => {
+            state.n2 = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        // Arrastre directo con ratón o dedo sobre el canvas del láser
+        function handlePointerAngle(clientX, clientY) {
+            const rect = dom.snellCanvas.getBoundingClientRect();
+            const cx = rect.width * 0.5;
+            const cy = rect.height * 0.5;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            // Solo reaccionar si el usuario apunta en la mitad superior (Medio 1)
+            const dx = cx - x; // positivo si está a la izquierda de la normal
+            const dy = cy - y; // positivo si está arriba de la interfaz
+            if (dy > 10) {
+                let angleRad = Math.atan2(Math.abs(dx), dy);
+                let angleDeg = (angleRad * 180) / Math.PI;
+                angleDeg = Math.max(0, Math.min(85, Math.round(angleDeg * 2) / 2));
+                state.theta1Deg = angleDeg;
+                dom.theta1Slider.value = angleDeg;
+                updateUI();
+            }
+        }
+
+        dom.snellCanvas.addEventListener('pointerdown', (e) => {
+            state.isDraggingLaser = true;
+            dom.snellCanvas.setPointerCapture(e.pointerId);
+            handlePointerAngle(e.clientX, e.clientY);
+        });
+
+        dom.snellCanvas.addEventListener('pointermove', (e) => {
+            if (state.isDraggingLaser) {
+                handlePointerAngle(e.clientX, e.clientY);
+            }
+        });
+
+        dom.snellCanvas.addEventListener('pointerup', () => {
+            state.isDraggingLaser = false;
+        });
+
+        // Controles Pestaña 2 (Cuchara en el vaso)
+        function setSpoonMedium(nVal, label) {
+            state.spoonN = nVal;
+            state.spoonName = label;
+            dom.spoonNBadge.textContent = `n_líquido = ${nVal.toFixed(2)}`;
+
+            [1.00, 1.33, 1.47, 2.42].forEach(val => {
+                const btn = document.getElementById('sp-' + val.toFixed(2));
+                if (Math.abs(val - nVal) < 0.01) {
+                    btn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-md cursor-pointer";
+                } else {
+                    btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer";
+                }
+            });
+
+            if (nVal === 1.00) {
+                dom.spoonDynamicNote.innerHTML = "Con <b>Vaso Vacío / Aire (n = 1.00)</b>, dentro y fuera del vaso hay el mismo índice: la luz no cambia de velocidad y la cuchara se ve <b>completamente recta</b>.";
+            } else {
+                dom.spoonDynamicNote.innerHTML = `Con <b>${label} (n = ${nVal.toFixed(2)})</b>, la luz se acelera al salir al aire (n = 1.00) y se aleja de la normal, haciendo que la punta sumergida parezca <b>quebrada y más cerca de la superficie</b>.`;
+            }
+        }
+
+        function toggleSpoonRays() {
+            state.showSpoonRays = !state.showSpoonRays;
+            dom.btnSpoonRays.textContent = state.showSpoonRays ? "👁️ Rayos ópticos al ojo: VISIBLES" : "👁️ Rayos ópticos al ojo: OCULTOS";
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE TEXTOS Y ESTADOS UI
+        // =========================================================================
+        function updateUI() {
+            const res = computeSnell();
+
+            dom.theta1Val.textContent = `${state.theta1Deg.toFixed(1)}°`;
+            dom.n1Val.textContent = `n₁ = ${state.n1.toFixed(2)}`;
+            dom.n2Val.textContent = `n₂ = ${state.n2.toFixed(2)}`;
+
+            const pct1 = Math.round((1 / state.n1) * 100);
+            const pct2 = Math.round((1 / state.n2) * 100);
+            dom.v1Speed.textContent = `${Math.round(res.v1).toLocaleString('es-ES')} km/s (${pct1}% c)`;
+            dom.v2Speed.textContent = `${Math.round(res.v2).toLocaleString('es-ES')} km/s (${pct2}% c)`;
+
+            // Resaltar botones preset activos
+            [1.00, 1.33, 1.50, 2.42].forEach(val => {
+                const b1 = document.getElementById('m1-' + val.toFixed(2));
+                const b2 = document.getElementById('m2-' + val.toFixed(2));
+                b1.className = Math.abs(state.n1 - val) < 0.01
+                    ? "py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-500 text-slate-950 cursor-pointer"
+                    : "py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer";
+                b2.className = Math.abs(state.n2 - val) < 0.01
+                    ? "py-1.5 rounded-lg text-[11px] font-extrabold bg-cyan-400 text-slate-950 cursor-pointer"
+                    : "py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer";
+            });
+
+            const leftProduct = state.n1 * Math.sin(res.rad1);
+
+            if (res.isTIR) {
+                dom.behaviorPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                dom.behaviorPill.textContent = `⚠️ REFLEXIÓN INTERNA TOTAL (θ₁ > ${res.criticalDeg.toFixed(1)}°)`;
+                dom.theta2Badge.className = "mono text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300";
+                dom.theta2Badge.textContent = "Sin rayo refractado";
+
+                dom.snellLiveEq.innerHTML = `<span class="text-indigo-400">${state.n1.toFixed(2)}</span> · sen(<span class="text-rose-400">${state.theta1Deg.toFixed(1)}°</span>) = <span class="text-rose-300">${leftProduct.toFixed(3)} &gt; n₂ (${state.n2.toFixed(2)})</span>`;
+                dom.snellLiveCheck.textContent = `¡No existe θ₂! El 100% de la luz rebota hacia Medio 1.`;
+                dom.snellLiveCheck.className = "text-[11px] text-rose-400 mt-1 font-bold";
+
+                dom.snellLiveExplain.innerHTML = `Como <b>n₁ &gt; n₂</b> y superaste el ángulo crítico (<b>${res.criticalDeg.toFixed(1)}°</b>), la luz no puede escapar al Medio 2 y rebota entera hacia arriba (es el principio de la <b>fibra óptica</b>).`;
+            } else {
+                dom.theta2Badge.className = "mono text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300";
+                dom.theta2Badge.textContent = `θ₂ = ${res.theta2Deg.toFixed(1)}°`;
+
+                const rightProduct = state.n2 * Math.sin(res.rad2);
+                dom.snellLiveEq.innerHTML = `<span class="text-indigo-400">${state.n1.toFixed(2)}</span> · sen(<span class="text-rose-400">${state.theta1Deg.toFixed(1)}°</span>) = <span class="text-cyan-400">${state.n2.toFixed(2)}</span> · sen(<span class="text-cyan-300">${res.theta2Deg.toFixed(1)}°</span>)`;
+                dom.snellLiveCheck.textContent = `${leftProduct.toFixed(3)} = ${rightProduct.toFixed(3)} ✔`;
+                dom.snellLiveCheck.className = "text-[11px] text-emerald-400 mt-1 font-bold";
+
+                if (Math.abs(state.n1 - state.n2) < 0.01) {
+                    dom.behaviorPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700";
+                    dom.behaviorPill.textContent = "n₁ = n₂ : No se tuerce (línea recta)";
+                    dom.snellLiveExplain.innerHTML = "Ambos medios tienen el <b>mismo índice de refracción</b>: la luz mantiene exactamente la misma velocidad y sigue en línea recta sin desviarse.";
+                } else if (state.n2 > state.n1) {
+                    dom.behaviorPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40";
+                    dom.behaviorPill.textContent = "n₂ > n₁ : Se frena y se acerca a la normal";
+                    dom.snellLiveExplain.innerHTML = `Al pasar a un material con índice <b>MAYOR</b> (<b>${state.n2.toFixed(2)} &gt; ${state.n1.toFixed(2)}</b>), la luz va <b>más despacio</b> y se tuerce acercándose a la normal (<b>${res.theta2Deg.toFixed(1)}° &lt; ${state.theta1Deg.toFixed(1)}°</b>).`;
+                } else {
+                    dom.behaviorPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                    dom.behaviorPill.textContent = `n₂ < n₁ : Acelera y se aleja de la normal (Crítico: ${res.criticalDeg.toFixed(1)}°)`;
+                    dom.snellLiveExplain.innerHTML = `Al pasar a un material con índice <b>MENOR</b> (<b>${state.n2.toFixed(2)} &lt; ${state.n1.toFixed(2)}</b>), la luz va <b>más deprisa</b> y se aleja de la normal (<b>${res.theta2Deg.toFixed(1)}° &gt; ${state.theta1Deg.toFixed(1)}°</b>).`;
+                }
+            }
+        }
+
+        // =========================================================================
+        // DIBUJO EN CANVAS 1: LABORATORIO DEL LÁSER Y LEY DE SNELL
+        // =========================================================================
+        function getMaterialName(n) {
+            if (Math.abs(n - 1.00) < 0.02) return "Aire";
+            if (Math.abs(n - 1.33) < 0.02) return "Agua";
+            if (Math.abs(n - 1.50) < 0.02) return "Vidrio";
+            if (Math.abs(n - 2.42) < 0.02) return "Diamante";
+            return "Medio óptico";
+        }
+
+        function drawSnellScene() {
+            const rect = dom.snellCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            snellCtx.clearRect(0, 0, w, h);
+
+            const cx = w * 0.5;
+            const cy = h * 0.5;
+            const res = computeSnell();
+
+            // 1. Fondos diferenciados para Medio 1 (arriba) y Medio 2 (abajo) según su índice n
+            const alpha1 = Math.min(0.42, (state.n1 - 1.0) * 0.25);
+            const alpha2 = Math.min(0.48, (state.n2 - 1.0) * 0.28);
+
+            snellCtx.fillStyle = '#0f172a';
+            snellCtx.fillRect(0, 0, w, cy);
+            if (alpha1 > 0) {
+                snellCtx.fillStyle = `rgba(99, 102, 241, ${alpha1})`;
+                snellCtx.fillRect(0, 0, w, cy);
+            }
+
+            snellCtx.fillStyle = '#0b1326';
+            snellCtx.fillRect(0, cy, w, h - cy);
+            if (alpha2 > 0) {
+                snellCtx.fillStyle = `rgba(56, 189, 248, ${alpha2})`;
+                snellCtx.fillRect(0, cy, w, h - cy);
+            }
+
+            // Etiquetas de Medio 1 y Medio 2 (como en la imagen de tus apuntes)
+            snellCtx.font = 'bold 12px Inter, sans-serif';
+            snellCtx.fillStyle = '#a5b4fc';
+            snellCtx.fillText(`Medio 1: ${getMaterialName(state.n1)} (n₁ = ${state.n1.toFixed(2)})`, 16, 26);
+
+            snellCtx.fillStyle = '#67e8f9';
+            snellCtx.fillText(`Medio 2: ${getMaterialName(state.n2)} (n₂ = ${state.n2.toFixed(2)})`, 16, cy + 24);
+
+            // 2. Línea de Interfaz (superficie de separación horizontal)
+            snellCtx.beginPath();
+            snellCtx.strokeStyle = '#38bdf8';
+            snellCtx.lineWidth = 2;
+            snellCtx.moveTo(0, cy);
+            snellCtx.lineTo(w, cy);
+            snellCtx.stroke();
+
+            snellCtx.fillStyle = '#7dd3fc';
+            snellCtx.font = 'bold 11px Inter, sans-serif';
+            snellCtx.fillText('Superficie de separación (interfaz)', w - 195, cy - 8);
+
+            // 3. Línea de la NORMAL (vertical punteada en el punto de impacto)
+            snellCtx.beginPath();
+            snellCtx.setLineDash([6, 5]);
+            snellCtx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+            snellCtx.lineWidth = 1.8;
+            snellCtx.moveTo(cx, 18);
+            snellCtx.lineTo(cx, h - 18);
+            snellCtx.stroke();
+            snellCtx.setLineDash([]);
+
+            snellCtx.fillStyle = '#e2e8f0';
+            snellCtx.font = 'bold 11px Inter, sans-serif';
+            snellCtx.fillText('Normal (90°)', cx + 8, 30);
+
+            // 4. Coordenadas del Puntero Láser (arriba a la izquierda de la normal)
+            const rayLen = Math.min(w, h) * 0.44;
+            const laserX = cx - Math.sin(res.rad1) * rayLen;
+            const laserY = cy - Math.cos(res.rad1) * rayLen;
+
+            // Arco del ángulo de incidencia theta1
+            if (state.theta1Deg > 1) {
+                const arcR1 = 54;
+                snellCtx.beginPath();
+                snellCtx.strokeStyle = '#fb7185';
+                snellCtx.lineWidth = 2.5;
+                snellCtx.arc(cx, cy, arcR1, -Math.PI / 2 - res.rad1, -Math.PI / 2);
+                snellCtx.stroke();
+
+                const labelAngle1 = -Math.PI / 2 - res.rad1 * 0.5;
+                snellCtx.fillStyle = '#fda4af';
+                snellCtx.font = 'bold 12px JetBrains Mono, monospace';
+                snellCtx.fillText(`θ₁=${state.theta1Deg.toFixed(0)}°`, cx + Math.cos(labelAngle1) * (arcR1 + 26) - 22, cy + Math.sin(labelAngle1) * (arcR1 + 18));
+            }
+
+            // 5. Rayo Incidente (rojo brillante desde el láser hasta (cx, cy))
+            snellCtx.save();
+            snellCtx.shadowColor = '#f43f5e';
+            snellCtx.shadowBlur = 12;
+            snellCtx.beginPath();
+            snellCtx.strokeStyle = '#fb7185';
+            snellCtx.lineWidth = 4;
+            snellCtx.moveTo(laserX, laserY);
+            snellCtx.lineTo(cx, cy);
+            snellCtx.stroke();
+            snellCtx.restore();
+
+            // Frentes de onda en Medio 1 (separación proporcional a v1 = c / n1)
+            if (state.showWavefronts) {
+                drawWavefronts(snellCtx, laserX, laserY, cx, cy, res.rad1, state.n1, '#fda4af', true);
+            }
+
+            // Fotones animados en Medio 1 (velocidad proporcional a 1 / n1)
+            drawPhotons(snellCtx, laserX, laserY, cx, cy, 1 / state.n1, '#ffffff');
+
+            // 6. Rayo Reflejado (arriba a la derecha de la normal)
+            const reflX = cx + Math.sin(res.rad1) * rayLen;
+            const reflY = cy - Math.cos(res.rad1) * rayLen;
+            const reflOpacity = res.isTIR ? 1.0 : Math.min(0.65, 0.12 + (state.theta1Deg / 85) * 0.45);
+
+            snellCtx.save();
+            if (res.isTIR) {
+                snellCtx.shadowColor = '#fbbf24';
+                snellCtx.shadowBlur = 14;
+            }
+            snellCtx.beginPath();
+            snellCtx.strokeStyle = res.isTIR ? '#fbbf24' : `rgba(251, 191, 36, ${reflOpacity})`;
+            snellCtx.lineWidth = res.isTIR ? 4 : 2.2;
+            snellCtx.moveTo(cx, cy);
+            snellCtx.lineTo(reflX, reflY);
+            snellCtx.stroke();
+            snellCtx.restore();
+
+            if (res.isTIR) {
+                drawPhotons(snellCtx, cx, cy, reflX, reflY, 1 / state.n1, '#fde047');
+            }
+
+            // 7. Rayo Refractado en Medio 2 (si no hay Reflexión Interna Total)
+            if (!res.isTIR) {
+                const refrX = cx + Math.sin(res.rad2) * rayLen * 1.15;
+                const refrY = cy + Math.cos(res.rad2) * rayLen * 1.15;
+
+                // Prolongación tenue de la trayectoria recta original para ver cuánto se ha doblado
+                snellCtx.beginPath();
+                snellCtx.setLineDash([3, 4]);
+                snellCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                snellCtx.lineWidth = 1.5;
+                snellCtx.moveTo(cx, cy);
+                snellCtx.lineTo(cx + Math.sin(res.rad1) * rayLen * 1.1, cy + Math.cos(res.rad1) * rayLen * 1.1);
+                snellCtx.stroke();
+                snellCtx.setLineDash([]);
+
+                // Arco del ángulo refractado theta2
+                if (res.theta2Deg > 1) {
+                    const arcR2 = 54;
+                    snellCtx.beginPath();
+                    snellCtx.strokeStyle = '#22d3ee';
+                    snellCtx.lineWidth = 2.5;
+                    snellCtx.arc(cx, cy, arcR2, Math.PI / 2 - res.rad2, Math.PI / 2);
+                    snellCtx.stroke();
+
+                    const labelAngle2 = Math.PI / 2 - res.rad2 * 0.5;
+                    snellCtx.fillStyle = '#67e8f9';
+                    snellCtx.font = 'bold 12px JetBrains Mono, monospace';
+                    snellCtx.fillText(`θ₂=${res.theta2Deg.toFixed(1)}°`, cx + Math.cos(labelAngle2) * (arcR2 + 24) - 10, cy + Math.sin(labelAngle2) * (arcR2 + 22));
+                }
+
+                // Rayo refractado cian brillante
+                snellCtx.save();
+                snellCtx.shadowColor = '#22d3ee';
+                snellCtx.shadowBlur = 12;
+                snellCtx.beginPath();
+                snellCtx.strokeStyle = '#22d3ee';
+                snellCtx.lineWidth = 4;
+                snellCtx.moveTo(cx, cy);
+                snellCtx.lineTo(refrX, refrY);
+                snellCtx.stroke();
+                snellCtx.restore();
+
+                // Frentes de onda en Medio 2 (más juntos si n2 > n1 porque la luz va más lenta)
+                if (state.showWavefronts) {
+                    drawWavefronts(snellCtx, cx, cy, refrX, refrY, res.rad2, state.n2, '#67e8f9', false);
+                }
+
+                // Fotones animados en Medio 2 (velocidad proporcional a 1 / n2)
+                drawPhotons(snellCtx, cx, cy, refrX, refrY, 1 / state.n2, '#a5f3fc');
+            }
+
+            // 8. Cuerpo gráfico del Puntero Láser interactivo (arrastrable)
+            snellCtx.save();
+            snellCtx.translate(laserX, laserY);
+            snellCtx.rotate(Math.atan2(cy - laserY, cx - laserX));
+            // Carcasa metálica del láser
+            snellCtx.fillStyle = '#1e293b';
+            snellCtx.strokeStyle = '#94a3b8';
+            snellCtx.lineWidth = 2;
+            snellCtx.beginPath();
+            snellCtx.roundRect(-36, -11, 44, 22, 6);
+            snellCtx.fill();
+            snellCtx.stroke();
+            // Boquilla emisora roja
+            snellCtx.fillStyle = '#f43f5e';
+            snellCtx.fillRect(6, -6, 6, 12);
+            // Anillo de agarre
+            snellCtx.beginPath();
+            snellCtx.arc(-14, 0, 16, 0, Math.PI * 2);
+            snellCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            snellCtx.lineWidth = 1.5;
+            snellCtx.stroke();
+            snellCtx.restore();
+
+            // Punto de impacto brillante
+            snellCtx.beginPath();
+            snellCtx.arc(cx, cy, 5, 0, Math.PI * 2);
+            snellCtx.fillStyle = '#ffffff';
+            snellCtx.fill();
+        }
+
+        // Dibuja líneas perpendiculares al rayo (frentes de onda) cuya separación se encoge al frenar la luz
+        function drawWavefronts(ctx, x1, y1, x2, y2, angleFromNormal, nVal, color, isTop) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const totalLen = Math.hypot(dx, dy);
+            const ux = dx / totalLen;
+            const uy = dy / totalLen;
+            // Vector perpendicular al rayo
+            const px = -uy;
+            const py = ux;
+
+            // Longitud de onda visual lambda = lambda_0 / n
+            const wavelength = 34 / nVal;
+            const offset = (state.pulsePhase * (34 / nVal)) % wavelength;
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.4;
+            ctx.globalAlpha = 0.45;
+
+            for (let d = offset; d < totalLen; d += wavelength) {
+                const mx = x1 + ux * d;
+                const my = y1 + uy * d;
+                ctx.beginPath();
+                ctx.moveTo(mx - px * 16, my - py * 16);
+                ctx.lineTo(mx + px * 16, my + py * 16);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1.0;
+        }
+
+        // Dibuja pulsos de luz viajando a velocidad real v = c / n
+        function drawPhotons(ctx, x1, y1, x2, y2, speedRatio, color) {
+            const count = 4;
+            for (let i = 0; i < count; i++) {
+                const t = (state.pulsePhase * speedRatio + i / count) % 1;
+                const px = x1 + (x2 - x1) * t;
+                const py = y1 + (y2 - y1) * t;
+                ctx.beginPath();
+                ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // DIBUJO EN CANVAS 2: LA CUCHARA EN EL VASO DE AGUA
+        // =========================================================================
+        function drawSpoonScene() {
+            const rect = dom.spoonCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            spoonCtx.clearRect(0, 0, w, h);
+
+            // Fondo de escena limpio
+            spoonCtx.fillStyle = '#090f1e';
+            spoonCtx.fillRect(0, 0, w, h);
+
+            // Superficie de mesa abajo
+            const tableY = h * 0.86;
+            spoonCtx.fillStyle = '#1e293b';
+            spoonCtx.fillRect(0, tableY, w, h - tableY);
+
+            // Dimensiones del vaso centrado a la izquierda
+            const glassW = Math.min(210, w * 0.34);
+            const glassH = h * 0.56;
+            const glassX = w * 0.24;
+            const glassTopY = tableY - glassH;
+            const waterSurfaceY = glassTopY + glassH * 0.32;
+
+            // Desplazamiento aparente horizontal debido a la refracción (proporcional a n - 1)
+            const shiftX = (state.spoonN - 1.0) * 34;
+
+            // 1. Parte SUPERIOR de la cuchara (fuera del agua, posición real)
+            const topSpoonX = glassX + glassW * 0.72;
+            const topSpoonY = glassTopY - 48;
+            const entryX = glassX + glassW * 0.50;
+            const entryY = waterSurfaceY;
+
+            // Pendiente real de la cuchara recta
+            const slope = (entryY - topSpoonY) / (entryX - topSpoonX);
+            const tipRealY = tableY - 22;
+            const tipRealX = entryX + (tipRealY - entryY) / slope;
+
+            // 2. Dibujar el líquido dentro del vaso (si n > 1.00)
+            if (state.spoonN > 1.01) {
+                const grad = spoonCtx.createLinearGradient(0, waterSurfaceY, 0, tableY);
+                if (Math.abs(state.spoonN - 1.47) < 0.05) {
+                    // Aceite tono dorado suave
+                    grad.addColorStop(0, 'rgba(250, 204, 21, 0.25)');
+                    grad.addColorStop(1, 'rgba(234, 179, 8, 0.42)');
+                } else if (state.spoonN > 2.0) {
+                    // Diamante líquido tono violeta-cian
+                    grad.addColorStop(0, 'rgba(168, 85, 247, 0.28)');
+                    grad.addColorStop(1, 'rgba(56, 189, 248, 0.45)');
+                } else {
+                    // Agua tono cian cristalino
+                    grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+                    grad.addColorStop(1, 'rgba(2, 132, 199, 0.45)');
+                }
+                spoonCtx.fillStyle = grad;
+                spoonCtx.fillRect(glassX + 3, waterSurfaceY, glassW - 6, tableY - waterSurfaceY - 3);
+
+                // Línea de superficie del agua
+                spoonCtx.beginPath();
+                spoonCtx.strokeStyle = '#38bdf8';
+                spoonCtx.lineWidth = 2.2;
+                spoonCtx.moveTo(glassX + 3, waterSurfaceY);
+                spoonCtx.lineTo(glassX + glassW - 3, waterSurfaceY);
+                spoonCtx.stroke();
+            }
+
+            // 3. Dibujar la cuchara REAL sumergida (tenue si hay refracción para comparar)
+            spoonCtx.save();
+            spoonCtx.globalAlpha = state.spoonN > 1.01 ? 0.28 : 1.0;
+            drawSpoonSegment(spoonCtx, entryX, entryY, tipRealX, tipRealY, true);
+            spoonCtx.restore();
+
+            // 4. Dibujar la cuchara APARENTE sumergida (desplazada/partida por la refracción)
+            const tipApparentX = tipRealX - shiftX;
+            const tipApparentY = tipRealY - shiftX * 0.45;
+            if (state.spoonN > 1.01) {
+                drawSpoonSegment(spoonCtx, entryX - shiftX * 0.35, entryY, tipApparentX, tipApparentY, true);
+            }
+
+            // 5. Dibujar el mango superior de la cuchara (siempre nítido en el aire)
+            drawSpoonSegment(spoonCtx, topSpoonX, topSpoonY, entryX, entryY, false);
+
+            // 6. Contorno cristalino del vaso
+            spoonCtx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+            spoonCtx.lineWidth = 3.5;
+            spoonCtx.beginPath();
+            spoonCtx.moveTo(glassX, glassTopY);
+            spoonCtx.lineTo(glassX, tableY);
+            spoonCtx.lineTo(glassX + glassW, tableY);
+            spoonCtx.lineTo(glassX + glassW, glassTopY);
+            spoonCtx.stroke();
+
+            // 7. Rayos ópticos desde la punta real de la cuchara hacia el OJO del observador (derecha)
+            if (state.showSpoonRays) {
+                const eyeX = w * 0.84;
+                const eyeY = glassTopY - 12;
+
+                // Punto donde el rayo sale del líquido al aire
+                const exitX = glassX + glassW;
+                const exitY = tipRealY - (tipRealY - eyeY) * 0.48;
+
+                // Rayo real dentro del líquido (de punta real a pared del vaso)
+                spoonCtx.beginPath();
+                spoonCtx.strokeStyle = '#38bdf8';
+                spoonCtx.lineWidth = 2.5;
+                spoonCtx.moveTo(tipRealX, tipRealY);
+                spoonCtx.lineTo(exitX, exitY);
+                spoonCtx.stroke();
+
+                // Rayo refractado en el aire (se tuerce hacia arriba al entrar al ojo)
+                spoonCtx.beginPath();
+                spoonCtx.strokeStyle = '#fbbf24';
+                spoonCtx.lineWidth = 2.8;
+                spoonCtx.moveTo(exitX, exitY);
+                spoonCtx.lineTo(eyeX - 18, eyeY);
+                spoonCtx.stroke();
+
+                // Fotones animados viajando desde la cuchara al ojo
+                const t = (state.pulsePhase * 0.7) % 1;
+                if (t < 0.5) {
+                    const lt = t * 2;
+                    const px = tipRealX + (exitX - tipRealX) * lt;
+                    const py = tipRealY + (exitY - tipRealY) * lt;
+                    spoonCtx.beginPath();
+                    spoonCtx.arc(px, py, 4, 0, Math.PI * 2);
+                    spoonCtx.fillStyle = '#ffffff';
+                    spoonCtx.fill();
+                } else {
+                    const lt = (t - 0.5) * 2;
+                    const px = exitX + (eyeX - 18 - exitX) * lt;
+                    const py = exitY + (eyeY - exitY) * lt;
+                    spoonCtx.beginPath();
+                    spoonCtx.arc(px, py, 4, 0, Math.PI * 2);
+                    spoonCtx.fillStyle = '#fde047';
+                    spoonCtx.fill();
+                }
+
+                // Línea punteada aparente hacia atrás (lo que interpreta el cerebro)
+                if (state.spoonN > 1.01) {
+                    spoonCtx.beginPath();
+                    spoonCtx.setLineDash([5, 5]);
+                    spoonCtx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+                    spoonCtx.lineWidth = 2;
+                    spoonCtx.moveTo(exitX, exitY);
+                    spoonCtx.lineTo(tipApparentX, tipApparentY);
+                    spoonCtx.stroke();
+                    spoonCtx.setLineDash([]);
+
+                    // Etiquetas claras en escena
+                    spoonCtx.fillStyle = '#fde047';
+                    spoonCtx.font = 'bold 11px Inter, sans-serif';
+                    spoonCtx.fillText('Imagen aparente', tipApparentX - 88, tipApparentY - 8);
+
+                    spoonCtx.fillStyle = '#94a3b8';
+                    spoonCtx.font = 'bold 10.5px Inter, sans-serif';
+                    spoonCtx.fillText('Posición real', tipRealX + 8, tipRealY + 14);
+                }
+
+                // Dibujo del Ojo Observador a la derecha
+                drawObserverEye(spoonCtx, eyeX, eyeY);
+            }
+        }
+
+        function drawSpoonSegment(ctx, x1, y1, x2, y2, withBowl) {
+            ctx.save();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            if (withBowl) {
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                ctx.translate(x2, y2);
+                ctx.rotate(angle);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(10, 0, 18, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawObserverEye(ctx, x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+            // Párpados
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-22, 0);
+            ctx.quadraticCurveTo(0, -16, 22, 0);
+            ctx.quadraticCurveTo(0, 16, -22, 0);
+            ctx.fill();
+            ctx.stroke();
+            // Iris y pupila mirando hacia el vaso
+            ctx.beginPath();
+            ctx.arc(-5, 0, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(-6, 0, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText('Observador', -26, 28);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // GESTIÓN DE REDIMENSIONADO Y BUCLE DE ANIMACIÓN
+        // =========================================================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            if (!dom.viewLaser.classList.contains('hidden')) {
+                const r1 = dom.snellCanvas.parentElement.getBoundingClientRect();
+                dom.snellCanvas.width = r1.width * dpr;
+                dom.snellCanvas.height = r1.height * dpr;
+                snellCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            if (!dom.viewSpoon.classList.contains('hidden')) {
+                const r2 = dom.spoonCanvas.parentElement.getBoundingClientRect();
+                dom.spoonCanvas.width = r2.width * dpr;
+                dom.spoonCanvas.height = r2.height * dpr;
+                spoonCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        let lastTime = 0;
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            state.pulsePhase += dt * 0.9;
+
+            if (state.activeTab === 'laser') {
+                drawSnellScene();
+            } else {
+                drawSpoonScene();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            updateUI();
+            setSpoonMedium(1.33, 'Agua');
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

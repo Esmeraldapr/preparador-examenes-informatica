@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: El Transistor MOSFET por Dentro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sm:px-6 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-black text-sm shadow-lg shadow-cyan-500/20 shrink-0">
+                    MOS
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+                        El Transistor MOSFET por Dentro (Efecto de Campo)
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        Controlado por <b class="text-amber-300">tensión en Puerta (G)</b> sin entrada de corriente continua (<span class="mono text-emerald-300 font-bold">I<sub>G</sub> = 0 A</span>)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Navegación entre Vista Física y Analogía Gráfica -->
+            <nav class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+                <button id="tab-btn-interior" onclick="switchTab('interior')"
+                    class="px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center">
+                    1. Interior del MOSFET (S, G, D y B)
+                </button>
+                <button id="tab-btn-analogy" onclick="switchTab('analogy')"
+                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    2. Analogía Gráfica: Puente Levadizo Magnético
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BARRA DE CONTROLES COMPARTIDA (TIPO DE MOSFET, TENSIÓN VGS Y PASOS) -->
+    <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 sm:p-4 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
+
+            <!-- 1. Selector Canal N vs Canal P (4 columnas) -->
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    🔬 Tipo de MOSFET (Compara para entender CMOS):
+                </span>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button id="btn-type-nmos" onclick="setMosfetType('NMOS')"
+                        class="py-2 px-2.5 rounded-lg text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-sm transition-all cursor-pointer">
+                        Canal N (NMOS)
+                    </button>
+                    <button id="btn-type-pmos" onclick="setMosfetType('PMOS')"
+                        class="py-2 px-2.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer">
+                        Canal P (PMOS)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Deslizador de Tensión en Puerta |V_GS| (4 columnas) -->
+            <div class="lg:col-span-4 bg-slate-950 rounded-xl border border-slate-800 p-3 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                    <label for="vgs-slider" id="vgs-label" class="text-xs font-extrabold text-amber-300">
+                        ⚡ Tensión Puerta (V<sub>GS</sub>):
+                    </label>
+                    <span id="vgs-value-pill" class="mono text-xs font-extrabold px-2.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">
+                        0.0 V (Corte)
+                    </span>
+                </div>
+                <input id="vgs-slider" type="range" min="0" max="5.0" step="0.1" value="0.0" class="w-full">
+                <div class="flex justify-between text-[10px] text-slate-400 mono">
+                    <span>0.0 V (Reposo)</span>
+                    <span class="text-amber-300">Umbral V<sub>th</sub> = 2.0 V</span>
+                    <span>5.0 V (Máx)</span>
+                </div>
+            </div>
+
+            <!-- 3. Botones Paso a Paso (4 columnas) -->
+            <div class="lg:col-span-4 flex flex-col gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    🎬 Experimenta Paso a Paso:
+                </span>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="step-btn-1" onclick="applyStepPreset(1)"
+                        class="py-2 px-2 rounded-xl text-[11px] font-extrabold bg-rose-500 text-white shadow-sm cursor-pointer transition-all">
+                        1. Corte (0 V)
+                    </button>
+                    <button id="step-btn-2" onclick="applyStepPreset(2)"
+                        class="py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer transition-all">
+                        2. Condensador
+                    </button>
+                    <button id="step-btn-3" onclick="applyStepPreset(3)"
+                        class="py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition-all">
+                        3. Canal ON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 1: CORTE TRANSVERSAL INTERACTIVO DEL MOSFET (S, G, D, B)          -->
+    <!-- ========================================================================= -->
+    <main id="view-interior" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LIENZO DEL CORTE TRANSVERSAL DEL MOSFET (8 columnas) -->
+            <div class="lg:col-span-8 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="mosfet-diagram-title" class="text-xs sm:text-sm font-extrabold text-white">
+                        MOSFET de Canal N: Pozos tipo N (S y D) sobre Sustrato tipo P (B)
+                    </span>
+                    <span id="mosfet-state-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50">
+                        ✖ CORTE: Sin canal entre S y D
+                    </span>
+                </div>
+
+                <!-- Canvas principal del corte físico -->
+                <div class="w-full aspect-[16/11] min-h-[390px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <canvas id="mosfet-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Leyenda Visual -->
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-white border border-slate-400 inline-block"></span> Capa aislante de Óxido (bloquea corriente en G)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span> Electrones (–)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-400 inline-block"></span> Cargas positivas / Huecos (+)</span>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO: MEDIDORES EN VIVO, TERMINAL B Y EXPLICACIÓN (4 columnas) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 justify-between">
+
+                <!-- Medidores eléctricos en tiempo real -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-400">
+                        📊 Medidores Eléctricos en Vivo
+                    </span>
+
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-slate-950 rounded-xl border border-slate-800 p-2.5">
+                            <div class="text-[10.5px] text-slate-400">Corriente en Puerta (I<sub>G</sub>)</div>
+                            <div id="meter-ig" class="mono text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">
+                                0.00 A
+                            </div>
+                            <div class="text-[10px] text-slate-500">Aislante bloquea CC</div>
+                        </div>
+
+                        <div class="bg-slate-950 rounded-xl border border-slate-800 p-2.5">
+                            <div class="text-[10.5px] text-slate-400">Corriente Drenador (I<sub>D</sub>)</div>
+                            <div id="meter-id" class="mono text-base sm:text-lg font-extrabold text-slate-400 mt-0.5">
+                                0.0 mA
+                            </div>
+                            <div id="meter-id-sub" class="text-[10px] text-slate-500">Interruptor abierto</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Control del 4º Terminal: Sustrato / Cuerpo (B) -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-amber-300">
+                            🔌 ¿Por qué solo se ven 3 patas?
+                        </span>
+                        <button id="btn-body-tie" onclick="toggleBodyTie()"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 cursor-pointer transition-all">
+                            B unido a S (3 patas)
+                        </button>
+                    </div>
+                    <p id="body-tie-text" class="text-xs text-slate-300 leading-relaxed">
+                        El MOSFET tiene <b>4 terminales</b> (<b>G, D, S</b> y el sustrato <b>B</b>), pero en los transistores comerciales <b>B va unido por dentro a la Fuente (S)</b>; por eso fuera solo ves 3 patas.
+                    </p>
+                </div>
+
+                <!-- Explicación Dinámica de lo que ocurre ahora mismo -->
+                <div id="mosfet-live-explanation" class="bg-slate-900 rounded-2xl border-2 border-rose-500/40 p-4 shadow-xl flex-1 flex flex-col justify-center gap-1.5">
+                    <span id="exp-kicker" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-400">
+                        Paso 1 • Estado de Corte (V_GS = 0 V)
+                    </span>
+                    <p id="exp-body" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        No hay tensión en la Puerta (<b>G</b>). Los pozos <b>n</b> de Fuente (<b>S</b>) y Drenador (<b>D</b>) están separados por el sustrato tipo <b>p</b>. No existe camino conductor y la bombilla permanece apagada.
+                    </p>
+                </div>
+            </aside>
+        </section>
+
+        <!-- TARJETAS INFERIORES DE LOS 4 TERMINALES DEL TEMARIO -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg">
+                <div class="text-xs font-extrabold text-amber-300 mb-1">1. Puerta (G — Gate)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Placa metálica separada por una <b>capa aislante</b>. No entra corriente continua, pero actúa como un <b>pequeño condensador</b> que atrae cargas por campo eléctrico.
+                </p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg">
+                <div class="text-xs font-extrabold text-cyan-300 mb-1">2. Fuente (S — Source)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Terminal por donde <b>entran los portadores</b> (electrones en el Canal N, huecos en el Canal P) hacia el interior del transistor.
+                </p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg">
+                <div class="text-xs font-extrabold text-emerald-300 mb-1">3. Drenador (D — Drain)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Terminal por donde <b>salen los portadores</b> hacia el circuito exterior cuando la tensión de Puerta abre el canal conductor.
+                </p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 shadow-lg">
+                <div class="text-xs font-extrabold text-purple-300 mb-1">4. Sustrato o Cuerpo (B — Body)</div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Base semiconductora (tipo <b>p</b> en NMOS, tipo <b>n</b> en PMOS). Casi siempre se une internamente a la Fuente (<b>S</b>) dejando 3 patillas externas.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 2: ANALOGÍA GRÁFICA DEL PUENTE LEVADIZO MAGNÉTICO SIN CONTACTO    -->
+    <!-- ========================================================================= -->
+    <main id="view-analogy" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- LIENZO DE LA ANALOGÍA GRÁFICA (8 columnas) -->
+            <div class="lg:col-span-8 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Analogía Gráfica: ¿Cómo controla G el paso entre S y D sin tocarse?
+                    </span>
+                    <span id="analogy-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50">
+                        Puente Bajado (Cerrado al paso) • Ningún electrón cruza el cristal
+                    </span>
+                </div>
+
+                <div class="w-full aspect-[16/10] min-h-[380px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <canvas id="analogy-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- TARJETAS EXPLICATIVAS DE LA ANALOGÍA (4 columnas) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 justify-between">
+                <div class="bg-slate-900 rounded-2xl border-2 border-amber-500/40 p-4 shadow-xl">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-amber-300 mb-1.5">
+                        🧲 1. El Imán Eléctrico (Puerta G) y el Cristal Aislante
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Imagina que la Puerta (<b>G</b>) es un electroimán situado encima de un <b>cristal transparente aislante</b>. Cuando aplicas tensión (<span class="mono text-amber-300">V<sub>GS</sub></span>), el electroimán se carga y ejerce fuerza a través del cristal, <b>sin que pase ni una sola gota de corriente</b> a través de él (<span class="mono text-emerald-300">I<sub>G</sub> = 0 A</span>).
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-cyan-500/40 p-4 shadow-xl">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-cyan-300 mb-1.5">
+                        🌉 2. El Puente Levadizo (El Canal Conductor)
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Abajo, el río de electrones quiere ir desde el muelle <b>Fuente (S)</b> hasta el muelle <b>Drenador (D)</b>, pero hay un foso (el sustrato). Al aumentar la fuerza del imán por encima del umbral (<b>2.0 V</b>), atrae cargas hacia la superficie y <b>levanta el puente</b>, permitiendo que circule toda la corriente entre <b>S</b> y <b>D</b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border-2 border-purple-500/40 p-4 shadow-xl flex-1 flex flex-col justify-center">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-purple-300 mb-1.5">
+                        🔋 3. ¿Por qué se comporta como un Condensador?
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Dos placas conductoras (la Puerta metálica arriba y el semiconductor abajo) separadas por un aislante (el óxido) forman exactamente un <b>condensador</b>. Solo consume un breve pulso cuando cambias de <b>0 V a 5 V</b> (cargarlo) o de <b>5 V a 0 V</b> (descargarlo).
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DEL SIMULADOR MOSFET
+        // =========================================================================
+        const state = {
+            activeTab: 'interior',   // 'interior' | 'analogy'
+            mosfetType: 'NMOS',      // 'NMOS' | 'PMOS'
+            vgsMagnitude: 0.0,       // 0.0 V a 5.0 V (magnitud |V_GS|)
+            vThreshold: 2.0,         // Tensión umbral V_th = 2.0 V
+            bodyTiedToSource: true,  // B unido internamente a S (3 patas visibles)
+
+            // Animación de cargas y partículas
+            time: 0,
+            capChargeVisual: 0.0,    // Carga acumulada suave en el condensador de puerta (0 a 1)
+            gatePulseGlow: 0.0,      // Destello transitorio al cambiar V_GS (carga/descarga condensador)
+            carriers: [],            // Electrones (NMOS) o Huecos (PMOS) cruzando el canal S <-> D
+            bridgeLift: 0.0          // Elevación del puente levadizo (0 a 1) en analogía
+        };
+
+        const dom = {
+            btnTypeNmos: document.getElementById('btn-type-nmos'),
+            btnTypePmos: document.getElementById('btn-type-pmos'),
+            vgsSlider: document.getElementById('vgs-slider'),
+            vgsLabel: document.getElementById('vgs-label'),
+            vgsValuePill: document.getElementById('vgs-value-pill'),
+            stepBtn1: document.getElementById('step-btn-1'),
+            stepBtn2: document.getElementById('step-btn-2'),
+            stepBtn3: document.getElementById('step-btn-3'),
+
+            mosfetDiagramTitle: document.getElementById('mosfet-diagram-title'),
+            mosfetStateBadge: document.getElementById('mosfet-state-badge'),
+            meterIg: document.getElementById('meter-ig'),
+            meterId: document.getElementById('meter-id'),
+            meterIdSub: document.getElementById('meter-id-sub'),
+            btnBodyTie: document.getElementById('btn-body-tie'),
+            bodyTieText: document.getElementById('body-tie-text'),
+            mosfetLiveExplanation: document.getElementById('mosfet-live-explanation'),
+            expKicker: document.getElementById('exp-kicker'),
+            expBody: document.getElementById('exp-body'),
+
+            analogyPill: document.getElementById('analogy-pill'),
+
+            viewInterior: document.getElementById('view-interior'),
+            viewAnalogy: document.getElementById('view-analogy'),
+            mosfetCanvas: document.getElementById('mosfet-canvas'),
+            analogyCanvas: document.getElementById('analogy-canvas')
+        };
+
+        const mosCtx = dom.mosfetCanvas.getContext('2d');
+        const anaCtx = dom.analogyCanvas.getContext('2d');
+
+        // =========================================================================
+        // CAMBIO DE PESTAÑAS Y CONFIGURACIÓN
+        // =========================================================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['interior', 'analogy'].forEach(t => {
+                const btn = document.getElementById('tab-btn-' + t);
+                const view = document.getElementById('view-' + t);
+                if (t === tab) {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center";
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = "px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                    view.classList.add('hidden');
+                }
+            });
+            resizeCanvases();
+        }
+
+        function setMosfetType(type) {
+            state.mosfetType = type;
+            state.gatePulseGlow = 1.0;
+
+            if (type === 'NMOS') {
+                dom.btnTypeNmos.className = "py-2 px-2.5 rounded-lg text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-sm transition-all cursor-pointer";
+                dom.btnTypePmos.className = "py-2 px-2.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer";
+                dom.mosfetDiagramTitle.textContent = "MOSFET de Canal N: Pozos tipo N (S y D) sobre Sustrato tipo P (B)";
+            } else {
+                dom.btnTypePmos.className = "py-2 px-2.5 rounded-lg text-xs font-extrabold bg-rose-500 text-white shadow-sm transition-all cursor-pointer";
+                dom.btnTypeNmos.className = "py-2 px-2.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all cursor-pointer";
+                dom.mosfetDiagramTitle.textContent = "MOSFET de Canal P: Pozos tipo P (S y D) sobre Sustrato tipo N (B)";
+            }
+            updateUIState();
+        }
+
+        dom.vgsSlider.addEventListener('input', (e) => {
+            state.vgsMagnitude = parseFloat(e.target.value);
+            state.gatePulseGlow = 1.0; // Pulso transitorio de carga/descarga del condensador
+            updateUIState();
+        });
+
+        function applyStepPreset(step) {
+            if (step === 1) state.vgsMagnitude = 0.0;
+            else if (step === 2) state.vgsMagnitude = 1.4; // Debajo del umbral: carga el condensador pero aún no abre canal
+            else if (step === 3) state.vgsMagnitude = 4.5; // Encima del umbral: canal abierto conduciendo a plena potencia
+
+            dom.vgsSlider.value = state.vgsMagnitude;
+            state.gatePulseGlow = 1.0;
+            updateUIState();
+        }
+
+        function toggleBodyTie() {
+            state.bodyTiedToSource = !state.bodyTiedToSource;
+            if (state.bodyTiedToSource) {
+                dom.btnBodyTie.textContent = "B unido a S (3 patas)";
+                dom.btnBodyTie.className = "px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 cursor-pointer transition-all";
+                dom.bodyTieText.innerHTML = "El MOSFET tiene <b>4 terminales</b> (<b>G, D, S</b> y el sustrato <b>B</b>), pero en los transistores comerciales <b>B va unido por dentro a la Fuente (S)</b>; por eso fuera solo ves 3 patas.";
+            } else {
+                dom.btnBodyTie.textContent = "4 patas separadas (G,D,S,B)";
+                dom.btnBodyTie.className = "px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-purple-500 text-white cursor-pointer transition-all";
+                dom.bodyTieText.innerHTML = "Ahora ves los <b>4 terminales separados</b>: Puerta (<b>G</b>), Drenador (<b>D</b>), Fuente (<b>S</b>) y Sustrato/Cuerpo (<b>B</b>) abajo.";
+            }
+        }
+
+        function getChannelMetrics() {
+            const v = state.vgsMagnitude;
+            const vth = state.vThreshold;
+            const isNmos = state.mosfetType === 'NMOS';
+            const signedVgs = isNmos ? v : -v;
+
+            // Intensidad de carga acumulada en el condensador de puerta (0 a 1)
+            const capRatio = Math.min(1.0, v / 5.0);
+
+            // Apertura del canal conductor (0 si v < vth; de 0 a 1 si v >= vth)
+            const channelStrength = v >= vth ? Math.min(1.0, (v - vth) / (5.0 - vth)) : 0.0;
+
+            // Corriente de Drenador I_D (en mA)
+            const id_mA = channelStrength * 48.0;
+
+            return { v, vth, isNmos, signedVgs, capRatio, channelStrength, id_mA };
+        }
+
+        function updateUIState() {
+            const m = getChannelMetrics();
+
+            // Etiqueta de tensión V_GS (positiva para NMOS, negativa para PMOS)
+            dom.vgsLabel.innerHTML = m.isNmos
+                ? `⚡ Tensión Puerta (V<sub>GS</sub>):`
+                : `⚡ Tensión Puerta (V<sub>GS</sub> negativa):`;
+
+            const vText = m.v === 0 ? "0.0 V" : `${m.signedVgs > 0 ? '+' : ''}${m.signedVgs.toFixed(1)} V`;
+
+            // Resaltar botón de paso activo
+            dom.stepBtn1.className = "py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 cursor-pointer transition-all";
+            dom.stepBtn2.className = "py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer transition-all";
+            dom.stepBtn3.className = "py-2 px-2 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition-all";
+
+            if (m.v < 0.2) {
+                dom.stepBtn1.className = "py-2 px-2 rounded-xl text-[11px] font-extrabold bg-rose-500 text-white shadow-sm cursor-pointer transition-all";
+                dom.vgsValuePill.textContent = `${vText} (Corte)`;
+                dom.vgsValuePill.className = "mono text-xs font-extrabold px-2.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700";
+
+                dom.mosfetStateBadge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                dom.mosfetStateBadge.textContent = "✖ CORTE: Sin canal entre S y D";
+
+                dom.analogyPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                dom.analogyPill.textContent = "Puente Bajado (Cerrado al paso) • Ningún electrón cruza el cristal";
+
+                dom.mosfetLiveExplanation.className = "bg-slate-900 rounded-2xl border-2 border-rose-500/40 p-4 shadow-xl flex-1 flex flex-col justify-center gap-1.5";
+                dom.expKicker.className = "text-[11px] font-extrabold uppercase tracking-wider text-rose-400";
+                dom.expKicker.textContent = "Paso 1 • Estado de Corte (V_GS = 0 V)";
+                dom.expBody.innerHTML = m.isNmos
+                    ? "Con <b>0 V en Puerta (G)</b>, los pozos <b>n</b> de Fuente (<b>S</b>) y Drenador (<b>D</b>) están aislados por el sustrato tipo <b>p</b>. El transistor está apagado (interruptor abierto)."
+                    : "Con <b>0 V en Puerta (G)</b>, los pozos <b>p</b> de Fuente (<b>S</b>) y Drenador (<b>D</b>) están aislados por el sustrato tipo <b>n</b>. El transistor está apagado (interruptor abierto).";
+            } else if (m.v < m.vth) {
+                dom.stepBtn2.className = "py-2 px-2 rounded-xl text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow-sm cursor-pointer transition-all";
+                dom.vgsValuePill.textContent = `${vText} (Cargando G)`;
+                dom.vgsValuePill.className = "mono text-xs font-extrabold px-2.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700";
+
+                dom.mosfetStateBadge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/50";
+                dom.mosfetStateBadge.textContent = "⚡ CONDENSADOR CARGÁNDOSE (Falta superar 2.0 V)";
+
+                dom.analogyPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/50";
+                dom.analogyPill.textContent = "Imán cargándose • Fuerza insuficiente para levantar el puente";
+
+                dom.mosfetLiveExplanation.className = "bg-slate-900 rounded-2xl border-2 border-amber-500/40 p-4 shadow-xl flex-1 flex flex-col justify-center gap-1.5";
+                dom.expKicker.className = "text-[11px] font-extrabold uppercase tracking-wider text-amber-400";
+                dom.expKicker.textContent = "Paso 2 • Efecto Condensador en Puerta";
+                dom.expBody.innerHTML = `La puerta <b>G</b> y el sustrato forman un <b>condensador</b> separado por la capa aislante. Se acumulan cargas opuestas a ambos lados sin que pase corriente por el aislante (<b>I<sub>G</sub> = 0 A</b>), pero aún no alcanza el umbral de <b>2.0 V</b>.`;
+            } else {
+                dom.stepBtn3.className = "py-2 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-400 text-slate-950 shadow-sm cursor-pointer transition-all";
+                dom.vgsValuePill.textContent = `${vText} (Conduciendo)`;
+                dom.vgsValuePill.className = "mono text-xs font-extrabold px-2.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700";
+
+                dom.mosfetStateBadge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+                dom.mosfetStateBadge.textContent = "✔ CANAL ABIERTO: Conducción entre S y D";
+
+                dom.analogyPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+                dom.analogyPill.textContent = "✔ Puente Levantado • Paso libre entre S y D sin tocar G";
+
+                dom.mosfetLiveExplanation.className = "bg-slate-900 rounded-2xl border-2 border-emerald-500/40 p-4 shadow-xl flex-1 flex flex-col justify-center gap-1.5";
+                dom.expKicker.className = "text-[11px] font-extrabold uppercase tracking-wider text-emerald-400";
+                dom.expKicker.textContent = "Paso 3 • Canal Formado (Conducción)";
+                dom.expBody.innerHTML = m.isNmos
+                    ? `Al superar <b>+2.0 V</b>, la carga positiva en <b>G</b> atrae electrones bajo el óxido formando un <b>canal puente tipo N</b> entre <b>S</b> y <b>D</b>. Ahora circula corriente <b>I<sub>D</sub> = ${m.id_mA.toFixed(1)} mA</b> mientras <b>I<sub>G</sub> sigue siendo 0 A</b>.`
+                    : `Al aplicar tensión negativa (<b>${vText}</b>), la puerta <b>G</b> atrae huecos (+) bajo el óxido formando un <b>canal puente tipo P</b> entre <b>S</b> y <b>D</b>. Circula corriente <b>I<sub>D</sub> = ${m.id_mA.toFixed(1)} mA</b> con <b>I<sub>G</sub> = 0 A</b>.`;
+            }
+
+            // Medidores numéricos
+            dom.meterIg.textContent = "0.00 A";
+            dom.meterId.textContent = `${m.id_mA.toFixed(1)} mA`;
+            if (m.id_mA > 0.1) {
+                dom.meterId.className = "mono text-base sm:text-lg font-extrabold text-cyan-300 mt-0.5";
+                dom.meterIdSub.textContent = "Interruptor cerrado (ON)";
+                dom.meterIdSub.className = "text-[10px] text-emerald-400 font-bold";
+            } else {
+                dom.meterId.className = "mono text-base sm:text-lg font-extrabold text-slate-400 mt-0.5";
+                dom.meterIdSub.textContent = "Interruptor abierto (OFF)";
+                dom.meterIdSub.className = "text-[10px] text-slate-500";
+            }
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE LA ANIMACIÓN DE PARTÍCULAS Y CONDENSADOR
+        // =========================================================================
+        function updateSimulation(dt) {
+            state.time += dt;
+            const m = getChannelMetrics();
+
+            // Suavizar carga del condensador y elevación del puente levadizo
+            state.capChargeVisual += (m.capRatio - state.capChargeVisual) * Math.min(1, dt * 8);
+            state.bridgeLift += (m.channelStrength - state.bridgeLift) * Math.min(1, dt * 7);
+            state.gatePulseGlow *= Math.pow(0.05, dt);
+
+            // Gestionar partículas portadoras cruzando el canal S <-> D cuando está abierto
+            if (m.channelStrength > 0.02) {
+                const desiredCount = Math.max(4, Math.round(m.channelStrength * 16));
+                while (state.carriers.length < desiredCount) {
+                    state.carriers.push({
+                        progress: Math.random(),
+                        laneOffset: (Math.random() - 0.5) * 10
+                    });
+                }
+                while (state.carriers.length > desiredCount) {
+                    state.carriers.pop();
+                }
+
+                const speed = 0.35 + m.channelStrength * 0.75;
+                state.carriers.forEach(c => {
+                    c.progress = (c.progress + dt * speed) % 1.0;
+                });
+            } else {
+                state.carriers = [];
+            }
+        }
+
+        // =========================================================================
+        // DIBUJO 1: CORTE TRANSVERSAL DEL MOSFET (FIEL A LA IMAGEN DEL TEMARIO)
+        // =========================================================================
+        function drawMosfetCrossSection() {
+            const rect = dom.mosfetCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            mosCtx.clearRect(0, 0, w, h);
+
+            mosCtx.fillStyle = '#070d1a';
+            mosCtx.fillRect(0, 0, w, h);
+
+            const m = getChannelMetrics();
+
+            // Geometría del bloque semiconductor (como en la imagen de estudio)
+            const bodyX = w * 0.16;
+            const bodyY = h * 0.44;
+            const bodyW = w * 0.68;
+            const bodyH = h * 0.40;
+
+            const wellW = bodyW * 0.25;
+            const wellH = bodyH * 0.46;
+
+            const srcWellX = bodyX;
+            const drnWellX = bodyX + bodyW - wellW;
+
+            // Puerta G y capa aislante en el centro entre S y D
+            const gateW = bodyW * 0.46;
+            const gateX = bodyX + (bodyW - gateW) * 0.5;
+            const oxideH = 14;
+            const gateMetalH = 26;
+            const oxideY = bodyY - oxideH;
+            const gateMetalY = oxideY - gateMetalH;
+
+            // Colores según Canal N (sustrato P ámbar, pozos N turquesa) o Canal P (invertido)
+            const substrateFill = m.isNmos ? '#f59e0b' : '#22d3ee';
+            const substrateText = m.isNmos ? 'p' : 'n';
+            const wellFill = m.isNmos ? '#67e8f9' : '#fda4af';
+            const wellText = m.isNmos ? 'n' : 'p';
+
+            // 1. SUSTRATO / CUERPO PRINCIPAL (BLOQUE GRANDE INFERIOR)
+            mosCtx.save();
+            mosCtx.fillStyle = substrateFill;
+            mosCtx.strokeStyle = '#0f172a';
+            mosCtx.lineWidth = 2.5;
+            mosCtx.beginPath();
+            mosCtx.roundRect(bodyX, bodyY, bodyW, bodyH, [0, 0, 12, 12]);
+            mosCtx.fill();
+            mosCtx.stroke();
+
+            // Letra grande 'p' o 'n' en el centro del sustrato
+            mosCtx.fillStyle = '#0f172a';
+            mosCtx.font = '800 32px Inter, sans-serif';
+            mosCtx.textAlign = 'center';
+            mosCtx.textBaseline = 'middle';
+            mosCtx.fillText(substrateText, bodyX + bodyW * 0.5, bodyY + bodyH * 0.66);
+            mosCtx.font = 'bold 11px Inter, sans-serif';
+            mosCtx.fillText(m.isNmos ? 'Sustrato tipo P (Cuerpo B)' : 'Sustrato tipo N (Cuerpo B)', bodyX + bodyW * 0.5, bodyY + bodyH * 0.87);
+            mosCtx.restore();
+
+            // 2. POZO IZQUIERDO: FUENTE (S)
+            mosCtx.save();
+            mosCtx.fillStyle = wellFill;
+            mosCtx.strokeStyle = '#0f172a';
+            mosCtx.lineWidth = 2.5;
+            mosCtx.beginPath();
+            mosCtx.roundRect(srcWellX, bodyY, wellW, wellH, [0, 0, 18, 18]);
+            mosCtx.fill();
+            mosCtx.stroke();
+
+            mosCtx.fillStyle = '#0f172a';
+            mosCtx.font = '800 24px Inter, sans-serif';
+            mosCtx.textAlign = 'center';
+            mosCtx.textBaseline = 'middle';
+            mosCtx.fillText(wellText, srcWellX + wellW * 0.5, bodyY + wellH * 0.52);
+            mosCtx.restore();
+
+            // 3. POZO DERECHO: DRENADOR (D)
+            mosCtx.save();
+            mosCtx.fillStyle = wellFill;
+            mosCtx.strokeStyle = '#0f172a';
+            mosCtx.lineWidth = 2.5;
+            mosCtx.beginPath();
+            mosCtx.roundRect(drnWellX, bodyY, wellW, wellH, [0, 0, 18, 18]);
+            mosCtx.fill();
+            mosCtx.stroke();
+
+            mosCtx.fillStyle = '#0f172a';
+            mosCtx.font = '800 24px Inter, sans-serif';
+            mosCtx.textAlign = 'center';
+            mosCtx.textBaseline = 'middle';
+            mosCtx.fillText(wellText, drnWellX + wellW * 0.5, bodyY + wellH * 0.52);
+            mosCtx.restore();
+
+            // 4. CANAL INDUCIDO ENTRE S Y D (APARECE AL SUPERAR EL UMBRAL V_th = 2.0 V)
+            if (m.channelStrength > 0.01) {
+                const chStartX = srcWellX + wellW - 4;
+                const chEndX = drnWellX + 4;
+                const chH = 10 + m.channelStrength * 18;
+
+                mosCtx.save();
+                mosCtx.fillStyle = wellFill;
+                mosCtx.globalAlpha = 0.55 + m.channelStrength * 0.45;
+                mosCtx.fillRect(chStartX, bodyY + 1, chEndX - chStartX, chH);
+
+                // Borde inferior punteado del canal formado
+                mosCtx.strokeStyle = '#0f172a';
+                mosCtx.setLineDash([4, 3]);
+                mosCtx.lineWidth = 1.6;
+                mosCtx.beginPath();
+                mosCtx.moveTo(chStartX, bodyY + chH);
+                mosCtx.lineTo(chEndX, bodyY + chH);
+                mosCtx.stroke();
+                mosCtx.restore();
+            }
+
+            // 5. CAPA AISLANTE DE ÓXIDO (BLANCA/CELESTE ENTRE PUERTA G Y SEMICONDUCTOR)
+            mosCtx.save();
+            mosCtx.fillStyle = '#e2e8f0';
+            mosCtx.strokeStyle = '#64748b';
+            mosCtx.lineWidth = 1.8;
+            mosCtx.fillRect(gateX, oxideY, gateW, oxideH);
+            mosCtx.strokeRect(gateX, oxideY, gateW, oxideH);
+
+            mosCtx.fillStyle = '#0f172a';
+            mosCtx.font = '800 9.5px Inter, sans-serif';
+            mosCtx.textAlign = 'center';
+            mosCtx.textBaseline = 'middle';
+            mosCtx.fillText('CAPA AISLANTE (ÓXIDO — NO PASA CORRIENTE)', gateX + gateW * 0.5, oxideY + oxideH * 0.5);
+            mosCtx.restore();
+
+            // 6. ELECTRODO METÁLICO DE PUERTA (G) ENCIMA DEL AISLANTE
+            mosCtx.save();
+            mosCtx.fillStyle = '#334155';
+            mosCtx.strokeStyle = state.capChargeVisual > 0.05 ? '#fbbf24' : '#94a3b8';
+            mosCtx.lineWidth = 2.5;
+            mosCtx.fillRect(gateX, gateMetalY, gateW, gateMetalH);
+            mosCtx.strokeRect(gateX, gateMetalY, gateW, gateMetalH);
+
+            // EFECTO CONDENSADOR: Cargas acumuladas arriba (en G) y abajo (bajo el óxido)
+            if (state.capChargeVisual > 0.05) {
+                const numCharges = Math.max(2, Math.round(state.capChargeVisual * 8));
+                const topSign = m.isNmos ? '+' : '–';
+                const botSign = m.isNmos ? '–' : '+';
+                const topColor = m.isNmos ? '#fb7185' : '#38bdf8';
+                const botColor = m.isNmos ? '#38bdf8' : '#fb7185';
+
+                for (let i = 0; i < numCharges; i++) {
+                    const cx = gateX + (gateW / (numCharges + 1)) * (i + 1);
+
+                    // Carga en la placa superior (Puerta G)
+                    drawChargeBadge(mosCtx, cx, gateMetalY + gateMetalH * 0.5, topSign, topColor);
+
+                    // Carga opuesta atraída debajo de la capa aislante
+                    drawChargeBadge(mosCtx, cx, bodyY + 12, botSign, botColor);
+                }
+            }
+            mosCtx.restore();
+
+            // 7. TERMINALES Y PATILLAS EXTERNAS: S, G, D (Y B OPCIONAL)
+            const sPinX = srcWellX + wellW * 0.45;
+            const gPinX = gateX + gateW * 0.5;
+            const dPinX = drnWellX + wellW * 0.55;
+            const pinTopY = bodyY - 82;
+
+            // Patilla Fuente (S)
+            drawPinPost(mosCtx, sPinX, bodyY, pinTopY - 6, 'S', 'Fuente');
+
+            // Patilla Puerta (G)
+            drawPinPost(mosCtx, gPinX, gateMetalY, pinTopY - 22, 'G', 'Puerta');
+
+            // Patilla Drenador (D)
+            drawPinPost(mosCtx, dPinX, bodyY, pinTopY - 6, 'D', 'Drenador');
+
+            // 4º Terminal Sustrato (B): unido internamente a S o separado abajo
+            const bodyBotY = bodyY + bodyH;
+            if (state.bodyTiedToSource) {
+                // Cable interno punteado uniendo B con S (por eso fuera solo se ven 3 patas)
+                mosCtx.save();
+                mosCtx.strokeStyle = '#a855f7';
+                mosCtx.setLineDash([4, 3]);
+                mosCtx.lineWidth = 2.2;
+                mosCtx.beginPath();
+                mosCtx.moveTo(bodyX + bodyW * 0.5, bodyBotY);
+                mosCtx.lineTo(bodyX + bodyW * 0.5, bodyBotY + 18);
+                mosCtx.lineTo(bodyX - 24, bodyBotY + 18);
+                mosCtx.lineTo(bodyX - 24, pinTopY + 18);
+                mosCtx.lineTo(sPinX, pinTopY + 18);
+                mosCtx.stroke();
+
+                mosCtx.fillStyle = '#c084fc';
+                mosCtx.font = 'bold 10.5px Inter, sans-serif';
+                mosCtx.textAlign = 'center';
+                mosCtx.fillText('B unido a S por dentro (3 patas visibles)', bodyX + bodyW * 0.35, bodyBotY + 32);
+                mosCtx.restore();
+            } else {
+                // 4ª pata B independiente abajo
+                mosCtx.save();
+                mosCtx.strokeStyle = '#c084fc';
+                mosCtx.lineWidth = 2.8;
+                mosCtx.beginPath();
+                mosCtx.moveTo(bodyX + bodyW * 0.5, bodyBotY);
+                mosCtx.lineTo(bodyX + bodyW * 0.5, bodyBotY + 26);
+                mosCtx.stroke();
+
+                mosCtx.beginPath();
+                mosCtx.arc(bodyX + bodyW * 0.5, bodyBotY + 26, 5, 0, Math.PI * 2);
+                mosCtx.fillStyle = '#c084fc';
+                mosCtx.fill();
+
+                mosCtx.fillStyle = '#e9d5ff';
+                mosCtx.font = '800 14px Inter, sans-serif';
+                mosCtx.textAlign = 'left';
+                mosCtx.fillText('B (Sustrato / 4ª pata)', bodyX + bodyW * 0.5 + 12, bodyBotY + 30);
+                mosCtx.restore();
+            }
+
+            // 8. BOMBILLA INDICADORA CONECTADA AL DRENADOR (D) PARA VER LA CONDUCCIÓN
+            drawDrainLamp(mosCtx, dPinX + 68, pinTopY + 16, m.channelStrength);
+
+            // 9. ANIMACIÓN DE PORTADORES CRUZANDO DE FUENTE (S) A DRENADOR (D)
+            if (m.channelStrength > 0.02) {
+                const startX = sPinX;
+                const endX = dPinX;
+                const chY = bodyY + 14;
+                const particleColor = m.isNmos ? '#22d3ee' : '#fb7185';
+                const symbol = m.isNmos ? '–' : '+';
+
+                state.carriers.forEach(c => {
+                    const px = startX + (endX - startX) * c.progress;
+                    const py = chY + c.laneOffset * m.channelStrength;
+
+                    mosCtx.save();
+                    mosCtx.beginPath();
+                    mosCtx.arc(px, py, 5.2, 0, Math.PI * 2);
+                    mosCtx.fillStyle = particleColor;
+                    mosCtx.fill();
+                    mosCtx.fillStyle = '#0f172a';
+                    mosCtx.font = '900 9px Inter, sans-serif';
+                    mosCtx.textAlign = 'center';
+                    mosCtx.textBaseline = 'middle';
+                    mosCtx.fillText(symbol, px, py);
+                    mosCtx.restore();
+                });
+            }
+        }
+
+        function drawPinPost(ctx, x, botY, topY, letter, subLabel) {
+            ctx.save();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(x, botY);
+            ctx.lineTo(x, topY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x, topY, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fb7185';
+            ctx.font = '900 20px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(letter, x, topY - 14);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.fillText(subLabel, x, topY - 32);
+            ctx.restore();
+        }
+
+        function drawChargeBadge(ctx, x, y, sign, color) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(sign, x, y + 0.5);
+            ctx.restore();
+        }
+
+        function drawDrainLamp(ctx, x, y, brightness) {
+            ctx.save();
+            // Cable desde D hasta la bombilla
+            ctx.strokeStyle = brightness > 0.05 ? '#fde047' : '#475569';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(x - 68, y - 22);
+            ctx.lineTo(x, y - 22);
+            ctx.lineTo(x, y - 12);
+            ctx.stroke();
+
+            if (brightness > 0.05) {
+                ctx.shadowColor = '#fde047';
+                ctx.shadowBlur = 22 * brightness;
+            }
+            ctx.beginPath();
+            ctx.arc(x, y, 13, 0, Math.PI * 2);
+            ctx.fillStyle = brightness > 0.05 ? `rgba(253, 224, 71, ${0.25 + brightness * 0.75})` : '#1e293b';
+            ctx.fill();
+            ctx.strokeStyle = brightness > 0.05 ? '#fef08a' : '#64748b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = brightness > 0.05 ? '#fde047' : '#94a3b8';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(brightness > 0.05 ? 'Carga ON' : 'Carga OFF', x, y + 24);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // DIBUJO 2: ANALOGÍA GRÁFICA DEL PUENTE LEVADIZO MAGNÉTICO SIN CONTACTO
+        // =========================================================================
+        function drawMagneticBridgeAnalogy() {
+            const rect = dom.analogyCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            anaCtx.clearRect(0, 0, w, h);
+
+            anaCtx.fillStyle = '#070d1a';
+            anaCtx.fillRect(0, 0, w, h);
+
+            const m = getChannelMetrics();
+            const cx = w * 0.50;
+
+            // 1. ELECTROIMÁN SUPERIOR (PUERTA G)
+            const magW = 200;
+            const magH = 54;
+            const magX = cx - magW / 2;
+            const magY = 32;
+
+            anaCtx.save();
+            if (state.capChargeVisual > 0.1) {
+                anaCtx.shadowColor = '#fbbf24';
+                anaCtx.shadowBlur = 20 * state.capChargeVisual;
+            }
+            anaCtx.fillStyle = '#1e293b';
+            anaCtx.strokeStyle = state.capChargeVisual > 0.1 ? '#fbbf24' : '#64748b';
+            anaCtx.lineWidth = 2.8;
+            anaCtx.beginPath();
+            anaCtx.roundRect(magX, magY, magW, magH, 12);
+            anaCtx.fill();
+            anaCtx.stroke();
+
+            anaCtx.shadowBlur = 0;
+            anaCtx.fillStyle = '#fbbf24';
+            anaCtx.font = '800 13px Inter, sans-serif';
+            anaCtx.textAlign = 'center';
+            anaCtx.fillText(`IMÁN DE PUERTA (G): ${m.signedVgs.toFixed(1)} V`, cx, magY + 24);
+            anaCtx.fillStyle = '#cbd5e1';
+            anaCtx.font = 'bold 11px Inter, sans-serif';
+            anaCtx.fillText(`Fuerza magnética: ${Math.round(state.capChargeVisual * 100)}%`, cx, magY + 42);
+            anaCtx.restore();
+
+            // 2. MURO DE CRISTAL AISLANTE HORIZONTAL (SEPARA G DEL CANAL)
+            const glassY = magY + magH + 26;
+            anaCtx.save();
+            anaCtx.fillStyle = 'rgba(226, 232, 240, 0.18)';
+            anaCtx.strokeStyle = '#94a3b8';
+            anaCtx.lineWidth = 2;
+            anaCtx.fillRect(36, glassY, w - 72, 16);
+            anaCtx.strokeRect(36, glassY, w - 72, 16);
+
+            anaCtx.fillStyle = '#e2e8f0';
+            anaCtx.font = '800 10.5px Inter, sans-serif';
+            anaCtx.textAlign = 'center';
+            anaCtx.fillText('CRISTAL AISLANTE PERFECTO — Ningún electrón atraviesa este muro (I_G = 0 A)', cx, glassY + 11.5);
+            anaCtx.restore();
+
+            // 3. LÍNEAS DE CAMPO ELÉCTRICO ATRAVESANDO EL CRISTAL SIN CONTACTO
+            if (state.capChargeVisual > 0.05) {
+                anaCtx.save();
+                anaCtx.strokeStyle = `rgba(251, 191, 36, ${0.2 + state.capChargeVisual * 0.65})`;
+                anaCtx.setLineDash([5, 5]);
+                anaCtx.lineWidth = 2;
+                for (let k = -2; k <= 2; k++) {
+                    const lx = cx + k * 34;
+                    anaCtx.beginPath();
+                    anaCtx.moveTo(lx, magY + magH);
+                    anaCtx.lineTo(lx, glassY + 95);
+                    anaCtx.stroke();
+                }
+                anaCtx.restore();
+            }
+
+            // 4. MUELLES IZQUIERDO (FUENTE S) Y DERECHO (DRENADOR D) + FOSO CENTRAL
+            const deckY = h * 0.68;
+            const leftDockW = w * 0.30;
+            const rightDockX = w * 0.70;
+            const gapW = rightDockX - leftDockW;
+
+            // Muelle Fuente (S)
+            anaCtx.fillStyle = '#0e7490';
+            anaCtx.strokeStyle = '#22d3ee';
+            anaCtx.lineWidth = 2;
+            anaCtx.fillRect(24, deckY, leftDockW - 24, h - deckY - 24);
+            anaCtx.strokeRect(24, deckY, leftDockW - 24, h - deckY - 24);
+
+            anaCtx.fillStyle = '#ecfeff';
+            anaCtx.font = '800 14px Inter, sans-serif';
+            anaCtx.textAlign = 'center';
+            anaCtx.fillText('FUENTE (S)', (24 + leftDockW) * 0.5, deckY + 28);
+            anaCtx.font = 'bold 11px Inter, sans-serif';
+            anaCtx.fillStyle = '#a5f3fc';
+            anaCtx.fillText('Origen de cargas', (24 + leftDockW) * 0.5, deckY + 46);
+
+            // Muelle Drenador (D)
+            anaCtx.fillStyle = '#0e7490';
+            anaCtx.strokeStyle = '#22d3ee';
+            anaCtx.fillRect(rightDockX, deckY, w - 24 - rightDockX, h - deckY - 24);
+            anaCtx.strokeRect(rightDockX, deckY, w - 24 - rightDockX, h - deckY - 24);
+
+            anaCtx.fillStyle = '#ecfeff';
+            anaCtx.font = '800 14px Inter, sans-serif';
+            anaCtx.fillText('DRENADOR (D)', (rightDockX + w - 24) * 0.5, deckY + 28);
+            anaCtx.font = 'bold 11px Inter, sans-serif';
+            anaCtx.fillStyle = '#a5f3fc';
+            anaCtx.fillText('Salida hacia carga', (rightDockX + w - 24) * 0.5, deckY + 46);
+
+            // Foso central (Sustrato bloqueante)
+            anaCtx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            anaCtx.fillRect(leftDockW, deckY + 22, gapW, h - deckY - 46);
+            anaCtx.fillStyle = '#fbbf24';
+            anaCtx.font = 'bold 11px Inter, sans-serif';
+            anaCtx.fillText('Foso (Sustrato aislante entre S y D)', cx, h - 34);
+
+            // 5. PUENTE LEVADIZO QUE SUBE HASTA NIVELARSE CON S Y D CUANDO V_GS >= 2.0 V
+            const bridgeDrop = (1.0 - state.bridgeLift) * 58; // 0 = nivelado arriba, 58 = hundido en el foso
+            const bridgeY = deckY + bridgeDrop;
+
+            anaCtx.save();
+            anaCtx.fillStyle = state.bridgeLift > 0.1 ? '#34d399' : '#64748b';
+            anaCtx.strokeStyle = '#f8fafc';
+            anaCtx.lineWidth = 2;
+            anaCtx.beginPath();
+            anaCtx.roundRect(leftDockW + 4, bridgeY, gapW - 8, 16, 6);
+            anaCtx.fill();
+            anaCtx.stroke();
+
+            anaCtx.fillStyle = '#0f172a';
+            anaCtx.font = '900 10px Inter, sans-serif';
+            anaCtx.textAlign = 'center';
+            anaCtx.fillText(state.bridgeLift > 0.1 ? 'PUENTE CONECTADO (CANAL)' : 'PUENTE CAÍDO (CORTE)', cx, bridgeY + 11.5);
+            anaCtx.restore();
+
+            // 6. PARTÍCULAS CRUZANDO EL PUENTE DE S A D
+            if (state.bridgeLift > 0.05) {
+                state.carriers.forEach(c => {
+                    const px = 40 + (w - 80) * c.progress;
+                    const py = deckY - 10;
+                    anaCtx.beginPath();
+                    anaCtx.arc(px, py, 6, 0, Math.PI * 2);
+                    anaCtx.fillStyle = '#22d3ee';
+                    anaCtx.fill();
+                    anaCtx.strokeStyle = '#ffffff';
+                    anaCtx.lineWidth = 1.3;
+                    anaCtx.stroke();
+                });
+            }
+        }
+
+        // =========================================================================
+        // REDIMENSIONADO Y BUCLE PRINCIPAL
+        // =========================================================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            if (!dom.viewInterior.classList.contains('hidden')) {
+                const r1 = dom.mosfetCanvas.parentElement.getBoundingClientRect();
+                dom.mosfetCanvas.width = r1.width * dpr;
+                dom.mosfetCanvas.height = r1.height * dpr;
+                mosCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            if (!dom.viewAnalogy.classList.contains('hidden')) {
+                const r2 = dom.analogyCanvas.parentElement.getBoundingClientRect();
+                dom.analogyCanvas.width = r2.width * dpr;
+                dom.analogyCanvas.height = r2.height * dpr;
+                anaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            updateSimulation(dt);
+
+            if (state.activeTab === 'interior') {
+                drawMosfetCrossSection();
+            } else {
+                drawMagneticBridgeAnalogy();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            updateUIState();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>

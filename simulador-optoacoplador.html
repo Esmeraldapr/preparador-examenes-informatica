@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación Dinámica: Circuito con Optoacoplador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Animaciones suaves para estados del circuito */
+        .glow-blue {
+            filter: drop-shadow(0 0 10px rgba(37, 99, 235, 0.85));
+        }
+        .glow-red {
+            filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.95));
+        }
+        .pulse-light {
+            animation: photonPulse 1.2s infinite ease-in-out;
+        }
+        @keyframes photonPulse {
+            0%, 100% { opacity: 0.35; transform: translateX(0px); }
+            50% { opacity: 1; transform: translateX(4px); }
+        }
+        /* Estilo personalizado del slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabecera compacta -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                        Circuito Típico con Optoacoplador
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Aislamiento galvánico por luz: LED de entrada + Fototransistor NPN de salida
+                    </p>
+                </div>
+            </div>
+            <!-- Indicador de estado global rápido -->
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+                <span id="badge-input" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700 transition-colors">
+                    ENTRADA: 0V (APAGADA)
+                </span>
+                <span id="badge-output" class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200 transition-colors">
+                    LED ROJO: ENCENDIDO
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Columna Izquierda: Esquema Animado + Controles (7 columnas en desktop) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Panel de Controles Principales -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <!-- Interruptor gigante de Entrada -->
+                    <button id="btn-toggle-input" onclick="toggleInput()"
+                        class="flex-1 min-w-[210px] py-3 px-5 rounded-xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-3 shadow-sm cursor-pointer bg-slate-800 hover:bg-slate-700 text-white active:scale-[0.99]">
+                        <span id="switch-dot" class="w-4 h-4 rounded-full bg-slate-400 transition-colors"></span>
+                        <span id="btn-input-text">ACTIVAR ENTRADA (5V)</span>
+                    </button>
+
+                    <!-- Botón Paso a Paso -->
+                    <button id="btn-step" onclick="nextStep()"
+                        class="py-3 px-4 rounded-xl font-semibold text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-all cursor-pointer flex items-center gap-2">
+                        <span>⏭️ Paso a paso</span>
+                        <span id="step-counter" class="mono text-xs bg-blue-600 text-white px-2 py-0.5 rounded-md">Listo</span>
+                    </button>
+                </div>
+
+                <!-- Segunda fila de controles: Modo de conexión del LED rojo y Velocidad -->
+                <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <!-- Selector de conexión del LED Rojo (para explicar el esquema de la imagen) -->
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Conexión del LED Rojo Externo:</span>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button id="mode-node" onclick="setLedMode('node')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-blue-700 shadow-sm cursor-pointer">
+                                Al Nodo de Salida (Controlado)
+                            </button>
+                            <button id="mode-direct" onclick="setLedMode('direct')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                                Directo a Vcc-GND (Dibujo literal)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Control de velocidad -->
+                    <div class="flex items-center gap-3 min-w-[170px]">
+                        <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">Velocidad:</span>
+                        <input id="speed-slider" type="range" min="0.2" max="2.5" step="0.1" value="1" class="w-full">
+                        <span id="speed-label" class="mono text-xs font-bold text-slate-700 w-9">1.0x</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lienzo SVG Interactivo de Alta Nitidez -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 shadow-sm relative overflow-hidden flex-1 flex flex-col justify-center">
+                <div class="w-full aspect-[16/10] min-h-[320px]">
+                    <svg id="circuit-svg" viewBox="0 0 820 500" class="w-full h-full select-none">
+                        <defs>
+                            <!-- Cuadrícula suave de fondo técnico -->
+                            <pattern id="tech-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+                                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+                            </pattern>
+                            <!-- Gradiente brillo LED azul -->
+                            <radialGradient id="blue-led-glow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.9"/>
+                                <stop offset="60%" stop-color="#2563eb" stop-opacity="0.35"/>
+                                <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+                            </radialGradient>
+                            <!-- Gradiente brillo LED rojo -->
+                            <radialGradient id="red-led-glow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#f87171" stop-opacity="0.95"/>
+                                <stop offset="55%" stop-color="#ef4444" stop-opacity="0.4"/>
+                                <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+                            </radialGradient>
+                            <!-- Marcador de flecha para luz -->
+                            <marker id="arrow-yellow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                                <path d="M0,1 L7,4 L0,7 Z" fill="#f59e0b"/>
+                            </marker>
+                        </defs>
+
+                        <!-- Fondo cuadriculado -->
+                        <rect width="820" height="500" fill="url(#tech-grid)" rx="12"/>
+
+                        <!-- ========================================================= -->
+                        <!-- ZONA 1: CIRCUITO DE ENTRADA (IZQUIERDA)                   -->
+                        <!-- ========================================================= -->
+                        <g id="zone-input">
+                            <rect x="20" y="135" width="205" height="230" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="5 4"/>
+                            <text x="122" y="160" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">1. CIRCUITO ENTRADA</text>
+
+                            <!-- Fuente de Entrada 0V / 5V -->
+                            <g transform="translate(55, 250)">
+                                <circle cx="0" cy="0" r="24" fill="#ffffff" stroke="#334155" stroke-width="2.5"/>
+                                <text id="svg-vin-text" x="0" y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#64748b" class="mono">0V</text>
+                                <text x="0" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">Señal Control</text>
+                            </g>
+
+                            <!-- Resistencia limitadora de entrada (R_in) -->
+                            <g transform="translate(112, 195)">
+                                <rect x="0" y="-10" width="44" height="20" rx="4" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+                                <text x="22" y="-16" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">R_in</text>
+                            </g>
+
+                            <!-- Cables de Entrada -->
+                            <polyline points="55,226 55,195 112,195" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <line x1="156" y1="195" x2="255" y2="195" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                            <polyline points="255,305 55,305 55,274" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+                            <!-- Bornes rojos de entrada (como en la imagen) -->
+                            <circle cx="195" cy="195" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+                            <circle cx="195" cy="305" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+                        </g>
+
+                        <!-- ========================================================= -->
+                        <!-- ZONA 2: CÁPSULA DEL OPTOACOPLADOR (CENTRO)                -->
+                        <!-- ========================================================= -->
+                        <g id="zone-optocoupler">
+                            <!-- Caja principal del integrado -->
+                            <rect x="225" y="130" width="230" height="240" rx="16" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                            <text x="340" y="116" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">OPTOACOPLADOR</text>
+
+                            <!-- Barrera central de aislamiento galvánico -->
+                            <rect x="331" y="142" width="18" height="216" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+                            <text x="340" y="388" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">AISLAMIENTO GALVÁNICO</text>
+                            <text x="340" y="403" text-anchor="middle" font-size="10" font-weight="600" fill="#78350f">(Sin cable eléctrico • Solo luz)</text>
+
+                            <!-- LED INTERNO AZUL (Emisor óptico) -->
+                            <g transform="translate(275, 250)">
+                                <!-- Halo de brillo azul -->
+                                <circle id="blue-halo" cx="0" cy="0" r="46" fill="url(#blue-led-glow)" opacity="0"/>
+                                <!-- Cables internos hacia el diodo -->
+                                <line x1="-20" y1="-55" x2="0" y2="-55" stroke="#334155" stroke-width="3"/>
+                                <line x1="0" y1="-55" x2="0" y2="-18" stroke="#334155" stroke-width="3"/>
+                                <line x1="0" y1="18" x2="0" y2="55" stroke="#334155" stroke-width="3"/>
+                                <line x1="-20" y1="55" x2="0" y2="55" stroke="#334155" stroke-width="3"/>
+
+                                <!-- Símbolo del diodo LED azul -->
+                                <polygon id="blue-diode-body" points="-18,-18 18,-18 0,16" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>
+                                <line x1="-18" y1="16" x2="18" y2="16" stroke="#1d4ed8" stroke-width="3.5" stroke-linecap="round"/>
+                                <text x="-24" y="4" text-anchor="end" font-size="11" font-weight="700" fill="#1d4ed8">LED</text>
+                            </g>
+
+                            <!-- FOTONES / RAYOS DE LUZ (De izquierda a derecha) -->
+                            <g id="light-beams" opacity="0">
+                                <line x1="302" y1="232" x2="365" y2="242" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-yellow)" class="pulse-light"/>
+                                <line x1="302" y1="252" x2="365" y2="262" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-yellow)" class="pulse-light"/>
+                                <line x1="302" y1="272" x2="365" y2="282" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-yellow)" class="pulse-light"/>
+                            </g>
+
+                            <!-- FOTOTRANSISTOR NPN INTERNO (Receptor óptico) -->
+                            <g transform="translate(395, 250)">
+                                <!-- Base vertical del transistor -->
+                                <line x1="-12" y1="-24" x2="-12" y2="24" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                                <!-- Colector (arriba) -->
+                                <polyline points="-12,-10 15,-30 15,-55 60,-55" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Emisor (abajo con flecha NPN) -->
+                                <polyline points="-12,10 15,30 15,55 60,55" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Flecha del emisor NPN -->
+                                <polygon points="13,28 2,25 8,17" fill="#1e293b"/>
+
+                                <!-- Indicador visual de interruptor interno (Abierto / Cerrado) -->
+                                <rect id="transistor-badge" x="-22" y="34" width="66" height="20" rx="5" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+                                <text id="transistor-state-text" x="11" y="47" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b91c1c">ABIERTO</text>
+                            </g>
+                        </g>
+
+                        <!-- ========================================================= -->
+                        <!-- ZONA 3: CIRCUITO DE SALIDA (DERECHA: Vcc, R, GND, LED)    -->
+                        <!-- ========================================================= -->
+                        <g id="zone-output">
+                            <!-- Borne superior Vcc -->
+                            <circle cx="515" cy="45" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+                            <text x="515" y="28" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Vcc (+5V)</text>
+
+                            <!-- Cable de Vcc a Resistencia R -->
+                            <line x1="515" y1="52" x2="515" y2="85" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Resistencia Pull-Up R -->
+                            <rect x="503" y="85" width="24" height="58" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <text x="538" y="119" font-size="15" font-weight="800" fill="#0f172a">R</text>
+                            <text x="538" y="134" font-size="10" font-weight="600" fill="#64748b">(Pull-up)</text>
+
+                            <!-- Cable de Resistencia R al Nodo de Salida -->
+                            <line x1="515" y1="143" x2="515" y2="195" stroke="#1e293b" stroke-width="3"/>
+                            <line x1="455" y1="195" x2="565" y2="195" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- NODO DE SALIDA (Punto clave) -->
+                            <circle cx="515" cy="195" r="6.5" fill="#0f172a"/>
+                            <circle cx="565" cy="195" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+                            <rect x="577" y="177" width="102" height="34" rx="7" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+                            <text x="628" y="192" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e40af">NODO SALIDA</text>
+                            <text id="node-voltage-text" x="628" y="205" text-anchor="middle" font-size="11" font-weight="800" fill="#dc2626" class="mono">V_out = 5.0V</text>
+
+                            <!-- Cable de Emisor a Tierra (GND) -->
+                            <polyline points="455,305 515,305 515,365" fill="none" stroke="#1e293b" stroke-width="3"/>
+                            <!-- Símbolo de Tierra (GND) -->
+                            <g transform="translate(515, 365)">
+                                <line x1="-18" y1="0" x2="18" y2="0" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="-12" y1="7" x2="12" y2="7" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="-6" y1="14" x2="6" y2="14" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+                                <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#dc2626">GND (0V)</text>
+                            </g>
+
+                            <!-- ===================================================== -->
+                            <!-- CABLES HACIA EL LED ROJO EXTERNO (2 MODOS POSIBLES)   -->
+                            <!-- ===================================================== -->
+                            <!-- Modo 1: Conectado al Nodo de Salida (Controlado) -->
+                            <g id="wires-mode-node">
+                                <polyline points="571,195 735,195 735,245" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="735,315 735,345 515,345" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+
+                            <!-- Modo 2: Conectado directo a Vcc y GND (como las líneas negras del dibujo) -->
+                            <g id="wires-mode-direct" opacity="0">
+                                <polyline points="522,45 735,45 735,245" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="6 3"/>
+                                <polyline points="735,315 735,345 515,345" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="6 3"/>
+                                <rect x="595" y="24" width="135" height="22" rx="5" fill="#fef2f2" stroke="#fecaca"/>
+                                <text x="662" y="39" text-anchor="middle" font-size="10" font-weight="700" fill="#b91c1c">Puenteado directo a Vcc</text>
+                            </g>
+
+                            <!-- LED ROJO EXTERNO (Derecha) -->
+                            <g transform="translate(735, 280)">
+                                <!-- Halo de luz roja -->
+                                <circle id="red-halo" cx="0" cy="-6" r="52" fill="url(#red-led-glow)" opacity="0.95"/>
+                                <!-- Cápsula del LED rojo -->
+                                <path id="red-led-bulb" d="M -16,10 L -16,-12 A 16,16 0 0,1 16,-12 L 16,10 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                                <rect x="-19" y="10" width="38" height="6" rx="2" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+                                <!-- Patillas -->
+                                <line x1="-7" y1="16" x2="-7" y2="35" stroke="#64748b" stroke-width="2.5"/>
+                                <line x1="7" y1="16" x2="7" y2="35" stroke="#64748b" stroke-width="2.5"/>
+                                <text x="0" y="53" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">LED ROJO</text>
+                                <text id="red-led-status-svg" x="0" y="68" text-anchor="middle" font-size="10.5" font-weight="800" fill="#dc2626">ENCENDIDO</text>
+                            </g>
+                        </g>
+
+                        <!-- ========================================================= -->
+                        <!-- CAPA DE ELECTRONES / CORRIENTE ANIMADA (BOLITAS)          -->
+                        <!-- ========================================================= -->
+                        <g id="particles-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- Leyenda visual rápida debajo del SVG -->
+                <div class="mt-2 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-600">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+                        <span>Corriente de Entrada</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                        <span>Luz infrarroja (Aislada)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>Corriente por Fototransistor</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+                        <span>Corriente hacia LED Rojo</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Columna Derecha: Explicación Paso a Paso en 4 Bloques Claros (5 columnas en desktop) -->
+        <aside class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Tarjeta Resumen del Estado Actual -->
+            <div id="summary-card" class="bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">¿Qué está pasando ahora?</span>
+                    <span id="logic-tag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">Reposo (Entrada 0V)</span>
+                </div>
+                <h2 id="summary-title" class="text-lg font-extrabold text-slate-900 mb-1.5">
+                    Sin señal en la entrada: el fototransistor está abierto y la corriente va al LED rojo.
+                </h2>
+                <p id="summary-desc" class="text-sm text-slate-600 leading-relaxed">
+                    Al no haber luz dentro del optoacoplador, el fototransistor no deja pasar corriente hacia tierra. Toda la corriente que baja desde <b>Vcc</b> por la resistencia <b>R</b> se desvía hacia el <b>LED rojo</b> y lo enciende.
+                </p>
+            </div>
+
+            <!-- Los 4 Pasos Secuenciales (Iluminables con el botón Paso a Paso) -->
+            <div class="flex flex-col gap-2.5">
+                <!-- Fase 1 -->
+                <div id="card-step-1" class="bg-white rounded-xl border border-slate-200 p-3.5 transition-all">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 font-extrabold text-xs flex items-center justify-center">1</span>
+                        <h3 class="font-bold text-sm text-slate-900">Entrada (LED interno azul)</h3>
+                    </div>
+                    <p id="text-step-1" class="text-xs sm:text-sm text-slate-600 pl-8">
+                        Entrada a <b>0V</b>. No circula corriente por los bornes de la izquierda y el LED interno azul está apagado.
+                    </p>
+                </div>
+
+                <!-- Fase 2 -->
+                <div id="card-step-2" class="bg-white rounded-xl border border-slate-200 p-3.5 transition-all">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 font-extrabold text-xs flex items-center justify-center">2</span>
+                        <h3 class="font-bold text-sm text-slate-900">Barrera de Aislamiento Óptico</h3>
+                    </div>
+                    <p id="text-step-2" class="text-xs sm:text-sm text-slate-600 pl-8">
+                        <b>Oscuridad total</b> en el interior. Los dos lados están aislados físicamente: cero contacto eléctrico entre entrada y salida.
+                    </p>
+                </div>
+
+                <!-- Fase 3 -->
+                <div id="card-step-3" class="bg-white rounded-xl border border-slate-200 p-3.5 transition-all">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 font-extrabold text-xs flex items-center justify-center">3</span>
+                        <h3 class="font-bold text-sm text-slate-900">Fototransistor NPN (Interruptor)</h3>
+                    </div>
+                    <p id="text-step-3" class="text-xs sm:text-sm text-slate-600 pl-8">
+                        Al no recibir luz, actúa como un <b>interruptor ABIERTO</b> (en corte). Bloquea el camino directo hacia tierra (GND).
+                    </p>
+                </div>
+
+                <!-- Fase 4 -->
+                <div id="card-step-4" class="bg-white rounded-xl border border-slate-200 p-3.5 transition-all">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <span class="w-6 h-6 rounded-lg bg-red-100 text-red-700 font-extrabold text-xs flex items-center justify-center">4</span>
+                        <h3 class="font-bold text-sm text-slate-900">Salida y LED Rojo Externo</h3>
+                    </div>
+                    <p id="text-step-4" class="text-xs sm:text-sm text-slate-600 pl-8">
+                        El nodo de salida tiene tensión alta (<b>~5V</b>). La corriente baja desde Vcc, pasa por R y alimenta al <b>LED rojo (ENCENDIDO)</b>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Nota aclaratoria sobre el dibujo original -->
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 leading-relaxed">
+                <strong class="font-extrabold block mb-1">💡 Clave para entender el dibujo de tus apuntes:</strong>
+                Si conectas el LED rojo <b>después de la resistencia R</b> (en el nodo de salida), el optoacoplador lo controla (se apaga al activar la entrada porque el transistor deriva la corriente a tierra). Si lo conectas <b>arriba directo a Vcc</b> (como las líneas negras dibujadas a mano), quedaría siempre encendido sin importar la entrada.
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO DE LA SIMULACIÓN
+        // =========================================================================
+        const state = {
+            inputActive: false,     // false = 0V (apagado), true = 5V (encendido)
+            ledMode: 'node',        // 'node' = conectado tras R, 'direct' = directo a Vcc-GND
+            speed: 1.0,             // multiplicador de velocidad de partículas
+            currentStep: 0,         // 0 = modo libre/continuo, 1..4 = paso resaltado
+            animPhase: 0            // progreso continuo de las bolitas de corriente
+        };
+
+        // Referencias a elementos DOM
+        const el = {
+            btnToggle: document.getElementById('btn-toggle-input'),
+            btnInputText: document.getElementById('btn-input-text'),
+            switchDot: document.getElementById('switch-dot'),
+            stepCounter: document.getElementById('step-counter'),
+            badgeInput: document.getElementById('badge-input'),
+            badgeOutput: document.getElementById('badge-output'),
+            svgVinText: document.getElementById('svg-vin-text'),
+            blueHalo: document.getElementById('blue-halo'),
+            blueDiode: document.getElementById('blue-diode-body'),
+            lightBeams: document.getElementById('light-beams'),
+            transistorBadge: document.getElementById('transistor-badge'),
+            transistorText: document.getElementById('transistor-state-text'),
+            nodeVoltageText: document.getElementById('node-voltage-text'),
+            redHalo: document.getElementById('red-halo'),
+            redBulb: document.getElementById('red-led-bulb'),
+            redStatusSvg: document.getElementById('red-led-status-svg'),
+            wiresNode: document.getElementById('wires-mode-node'),
+            wiresDirect: document.getElementById('wires-mode-direct'),
+            particlesLayer: document.getElementById('particles-layer'),
+            summaryCard: document.getElementById('summary-card'),
+            logicTag: document.getElementById('logic-tag'),
+            summaryTitle: document.getElementById('summary-title'),
+            summaryDesc: document.getElementById('summary-desc'),
+            tStep1: document.getElementById('text-step-1'),
+            tStep2: document.getElementById('text-step-2'),
+            tStep3: document.getElementById('text-step-3'),
+            tStep4: document.getElementById('text-step-4'),
+            modeNodeBtn: document.getElementById('mode-node'),
+            modeDirectBtn: document.getElementById('mode-direct'),
+            speedSlider: document.getElementById('speed-slider'),
+            speedLabel: document.getElementById('speed-label')
+        };
+
+        // =========================================================================
+        // DEFINICIÓN DE RUTAS DE CORRIENTE PARA LAS BOLITAS ANIMADAS
+        // =========================================================================
+        const paths = {
+            // Lazo izquierdo: Entrada -> R_in -> LED azul -> retorno
+            inputLoop: [
+                {x: 55, y: 226}, {x: 55, y: 195}, {x: 275, y: 195},
+                {x: 275, y: 305}, {x: 55, y: 305}, {x: 55, y: 274}
+            ],
+            // Camino cuando el fototransistor conduce: Vcc -> R -> Colector -> Emisor -> GND
+            transistorPath: [
+                {x: 515, y: 45}, {x: 515, y: 195}, {x: 410, y: 195},
+                {x: 410, y: 220}, {x: 383, y: 240}, {x: 383, y: 260},
+                {x: 410, y: 280}, {x: 410, y: 305}, {x: 515, y: 305}, {x: 515, y: 365}
+            ],
+            // Camino hacia LED rojo desde el Nodo de Salida: Vcc -> R -> Nodo -> LED rojo -> GND
+            ledFromNodePath: [
+                {x: 515, y: 45}, {x: 515, y: 195}, {x: 735, y: 195},
+                {x: 735, y: 345}, {x: 515, y: 345}, {x: 515, y: 365}
+            ],
+            // Camino directo desde Vcc (dibujo literal): Vcc -> LED rojo -> GND
+            ledDirectPath: [
+                {x: 515, y: 45}, {x: 735, y: 45}, {x: 735, y: 345},
+                {x: 515, y: 345}, {x: 515, y: 365}
+            ]
+        };
+
+        // Función auxiliar para interpolar un punto a lo largo de una polilínea (t en 0..1)
+        function getPointOnPolyline(pts, t) {
+            let totalLen = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const dx = pts[i+1].x - pts[i].x;
+                const dy = pts[i+1].y - pts[i].y;
+                const len = Math.hypot(dx, dy);
+                segs.push({ p1: pts[i], p2: pts[i+1], len });
+                totalLen += len;
+            }
+            let target = t * totalLen;
+            for (const s of segs) {
+                if (target <= s.len) {
+                    const ratio = s.len === 0 ? 0 : target / s.len;
+                    return {
+                        x: s.p1.x + (s.p2.x - s.p1.x) * ratio,
+                        y: s.p1.y + (s.p2.y - s.p1.y) * ratio
+                    };
+                }
+                target -= s.len;
+            }
+            return pts[pts.length - 1];
+        }
+
+        // =========================================================================
+        // ACCIONES DE USUARIO
+        // =========================================================================
+        function toggleInput() {
+            state.inputActive = !state.inputActive;
+            state.currentStep = 0;
+            updateUI();
+        }
+
+        function nextStep() {
+            if (state.currentStep === 0 || state.currentStep === 4) {
+                // Cambiamos de estado la entrada y empezamos en el Paso 1
+                state.inputActive = !state.inputActive;
+                state.currentStep = 1;
+            } else {
+                state.currentStep++;
+            }
+            updateUI();
+        }
+
+        function setLedMode(mode) {
+            state.ledMode = mode;
+            if (mode === 'node') {
+                el.modeNodeBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-blue-700 shadow-sm cursor-pointer";
+                el.modeDirectBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                el.wiresNode.setAttribute('opacity', '1');
+                el.wiresDirect.setAttribute('opacity', '0');
+            } else {
+                el.modeDirectBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-red-700 shadow-sm cursor-pointer";
+                el.modeNodeBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                el.wiresNode.setAttribute('opacity', '0.15');
+                el.wiresDirect.setAttribute('opacity', '1');
+            }
+            updateUI();
+        }
+
+        el.speedSlider.addEventListener('input', (e) => {
+            state.speed = parseFloat(e.target.value);
+            el.speedLabel.textContent = state.speed.toFixed(1) + 'x';
+        });
+
+        // =========================================================================
+        // ACTUALIZACIÓN VISUAL DE ESTADOS Y TEXTOS
+        // =========================================================================
+        function updateUI() {
+            const on = state.inputActive;
+            const step = state.currentStep;
+
+            // Determinar qué fases ya se han cumplido si estamos en modo Paso a Paso
+            const showInput = on && (step === 0 || step >= 1);
+            const showLight = on && (step === 0 || step >= 2);
+            const transistorClosed = on && (step === 0 || step >= 3);
+            const outputUpdated = (step === 0 || step >= 4);
+
+            // Estado real del LED rojo externo
+            let redLedOn = false;
+            if (state.ledMode === 'direct') {
+                redLedOn = true; // Siempre conectado entre Vcc y GND
+            } else {
+                // En modo nodo: si el transistor está cerrado, cortocircuita a GND y apaga el LED rojo
+                const effectiveClosed = outputUpdated ? transistorClosed : !on;
+                redLedOn = !effectiveClosed;
+            }
+
+            // 1. Botón e indicadores superiores
+            if (on) {
+                el.btnToggle.className = "flex-1 min-w-[210px] py-3 px-5 rounded-xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-3 shadow-md cursor-pointer bg-blue-600 hover:bg-blue-700 text-white active:scale-[0.99]";
+                el.switchDot.className = "w-4 h-4 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7]";
+                el.btnInputText.textContent = "APAGAR ENTRADA (0V)";
+                el.badgeInput.className = "px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200";
+                el.badgeInput.textContent = "ENTRADA: 5V (ACTIVA)";
+                el.svgVinText.textContent = "5V";
+                el.svgVinText.setAttribute('fill', '#2563eb');
+            } else {
+                el.btnToggle.className = "flex-1 min-w-[210px] py-3 px-5 rounded-xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-3 shadow-sm cursor-pointer bg-slate-800 hover:bg-slate-700 text-white active:scale-[0.99]";
+                el.switchDot.className = "w-4 h-4 rounded-full bg-slate-400";
+                el.btnInputText.textContent = "ACTIVAR ENTRADA (5V)";
+                el.badgeInput.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700";
+                el.badgeInput.textContent = "ENTRADA: 0V (APAGADA)";
+                el.svgVinText.textContent = "0V";
+                el.svgVinText.setAttribute('fill', '#64748b');
+            }
+
+            el.stepCounter.textContent = step === 0 ? "Auto" : `Paso ${step}/4`;
+
+            // 2. LED Azul interno y Rayos de luz
+            el.blueHalo.setAttribute('opacity', showInput ? '1' : '0');
+            el.blueDiode.setAttribute('fill', showInput ? '#2563eb' : '#bfdbfe');
+            if (showInput) el.blueDiode.classList.add('glow-blue');
+            else el.blueDiode.classList.remove('glow-blue');
+
+            el.lightBeams.setAttribute('opacity', showLight ? '1' : '0');
+
+            // 3. Fototransistor NPN interno
+            if (transistorClosed) {
+                el.transistorBadge.setAttribute('fill', '#dcfce7');
+                el.transistorBadge.setAttribute('stroke', '#16a34a');
+                el.transistorText.setAttribute('fill', '#15803d');
+                el.transistorText.textContent = "CERRADO";
+                el.nodeVoltageText.textContent = "V_out ≈ 0.2V";
+                el.nodeVoltageText.setAttribute('fill', '#16a34a');
+            } else {
+                el.transistorBadge.setAttribute('fill', '#fee2e2');
+                el.transistorBadge.setAttribute('stroke', '#ef4444');
+                el.transistorText.setAttribute('fill', '#b91c1c');
+                el.transistorText.textContent = "ABIERTO";
+                el.nodeVoltageText.textContent = "V_out = 5.0V";
+                el.nodeVoltageText.setAttribute('fill', '#dc2626');
+            }
+
+            // 4. LED Rojo externo
+            if (redLedOn) {
+                el.redHalo.setAttribute('opacity', '1');
+                el.redBulb.setAttribute('fill', '#ef4444');
+                el.redBulb.classList.add('glow-red');
+                el.redStatusSvg.textContent = "ENCENDIDO";
+                el.redStatusSvg.setAttribute('fill', '#dc2626');
+                el.badgeOutput.className = "px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 border border-red-200";
+                el.badgeOutput.textContent = "LED ROJO: ENCENDIDO";
+            } else {
+                el.redHalo.setAttribute('opacity', '0');
+                el.redBulb.setAttribute('fill', '#fca5a5');
+                el.redBulb.classList.remove('glow-red');
+                el.redStatusSvg.textContent = "APAGADO";
+                el.redStatusSvg.setAttribute('fill', '#64748b');
+                el.badgeOutput.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200";
+                el.badgeOutput.textContent = "LED ROJO: APAGADO";
+            }
+
+            // 5. Textos explicativos dinámicos
+            if (on) {
+                el.logicTag.textContent = "Activado (Entrada 5V)";
+                el.logicTag.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700";
+                if (state.ledMode === 'node') {
+                    el.summaryCard.className = "bg-white rounded-2xl border-2 border-blue-400 p-4 sm:p-5 shadow-sm transition-colors";
+                    el.summaryTitle.textContent = "Entrada activa: la luz cierra el fototransistor y apaga el LED rojo.";
+                    el.summaryDesc.innerHTML = "El LED azul ilumina al fototransistor, que se comporta como un <b>cable cerrado hacia tierra (GND)</b>. Toda la corriente de <b>Vcc</b> pasa por <b>R</b> y se va directa a tierra sin voltaje suficiente para encender el LED rojo.";
+                } else {
+                    el.summaryCard.className = "bg-white rounded-2xl border-2 border-amber-400 p-4 sm:p-5 shadow-sm transition-colors";
+                    el.summaryTitle.textContent = "Modo dibujo literal: el LED rojo sigue encendido aunque el transistor conduzca.";
+                    el.summaryDesc.innerHTML = "Aunque el fototransistor se cierra y conduce corriente de <b>R</b> hacia tierra, como el LED rojo está conectado arriba directo a <b>Vcc</b>, recibe 5V constantemente y nunca se apaga.";
+                }
+
+                el.tStep1.innerHTML = "Entrada a <b>5V</b>. Circula corriente por la resistencia de entrada y se enciende el <b>LED interno azul</b>.";
+                el.tStep2.innerHTML = "El LED azul emite <b>rayos de luz</b> que cruzan la barrera aislante sin ningún contacto eléctrico.";
+                el.tStep3.innerHTML = "Al recibir luz, el fototransistor NPN se satura y actúa como un <b>interruptor CERRADO</b> hacia tierra (GND).";
+                el.tStep4.innerHTML = state.ledMode === 'node'
+                    ? "El nodo baja a <b>~0.2V</b> (casi tierra). La corriente se va por el transistor y el <b>LED rojo se APAGA</b>."
+                    : "En conexión directa a Vcc, el LED rojo sigue recibiendo 5V por su propia rama y permanece <b>ENCENDIDO</b>.";
+            } else {
+                el.logicTag.textContent = "Reposo (Entrada 0V)";
+                el.logicTag.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700";
+                el.summaryCard.className = "bg-white rounded-2xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm transition-colors";
+                el.summaryTitle.textContent = "Sin señal en la entrada: el fototransistor está abierto y la corriente va al LED rojo.";
+                el.summaryDesc.innerHTML = "Al no haber luz dentro del optoacoplador, el fototransistor no deja pasar corriente hacia tierra. Toda la corriente que baja desde <b>Vcc</b> por la resistencia <b>R</b> se desvía hacia el <b>LED rojo</b> y lo enciende.";
+
+                el.tStep1.innerHTML = "Entrada a <b>0V</b>. No circula corriente por los bornes de la izquierda y el LED interno azul está apagado.";
+                el.tStep2.innerHTML = "<b>Oscuridad total</b> en el interior. Los dos lados están aislados físicamente: cero contacto eléctrico entre entrada y salida.";
+                el.tStep3.innerHTML = "Al no recibir luz, actúa como un <b>interruptor ABIERTO</b> (en corte). Bloquea el camino directo hacia tierra (GND).";
+                el.tStep4.innerHTML = "El nodo de salida tiene tensión alta (<b>~5V</b>). La corriente baja desde Vcc, pasa por R y alimenta al <b>LED rojo (ENCENDIDO)</b>.";
+            }
+
+            // Resaltar tarjeta del paso activo en modo Paso a Paso
+            for (let i = 1; i <= 4; i++) {
+                const card = document.getElementById(`card-step-${i}`);
+                if (step === i) {
+                    card.className = "bg-blue-50/70 rounded-xl border-2 border-blue-500 p-3.5 shadow-sm transition-all scale-[1.01]";
+                } else {
+                    card.className = "bg-white rounded-xl border border-slate-200 p-3.5 transition-all opacity-95";
+                }
+            }
+        }
+
+        // =========================================================================
+        // BUCLE DE ANIMACIÓN DE PARTÍCULAS DE CORRIENTE (60 FPS)
+        // =========================================================================
+        let lastTime = 0;
+        function animateParticles(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            state.animPhase = (state.animPhase + dt * 0.35 * state.speed) % 1;
+
+            const on = state.inputActive;
+            const step = state.currentStep;
+            const showInput = on && (step === 0 || step >= 1);
+            const transistorClosed = on && (step === 0 || step >= 3);
+            const outputUpdated = (step === 0 || step >= 4);
+            const effectiveClosed = outputUpdated ? transistorClosed : !on;
+
+            let svgCircles = '';
+
+            // 1. Bolitas azules en el circuito de entrada (si entrada activa)
+            if (showInput) {
+                const count = 6;
+                for (let i = 0; i < count; i++) {
+                    const t = (state.animPhase + i / count) % 1;
+                    const pos = getPointOnPolyline(paths.inputLoop, t);
+                    svgCircles += `<circle cx="${pos.x}" cy="${pos.y}" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>`;
+                }
+            }
+
+            // 2. Bolitas verdes por el fototransistor hacia tierra (si conduce)
+            if (effectiveClosed) {
+                const count = 7;
+                for (let i = 0; i < count; i++) {
+                    const t = (state.animPhase + i / count) % 1;
+                    const pos = getPointOnPolyline(paths.transistorPath, t);
+                    svgCircles += `<circle cx="${pos.x}" cy="${pos.y}" r="4.5" fill="#10b981" stroke="#ffffff" stroke-width="1.2"/>`;
+                }
+            }
+
+            // 3. Bolitas rojas hacia el LED rojo externo
+            if (state.ledMode === 'direct') {
+                const count = 7;
+                for (let i = 0; i < count; i++) {
+                    const t = (state.animPhase + i / count) % 1;
+                    const pos = getPointOnPolyline(paths.ledDirectPath, t);
+                    svgCircles += `<circle cx="${pos.x}" cy="${pos.y}" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1.2"/>`;
+                }
+            } else if (!effectiveClosed) {
+                const count = 7;
+                for (let i = 0; i < count; i++) {
+                    const t = (state.animPhase + i / count) % 1;
+                    const pos = getPointOnPolyline(paths.ledFromNodePath, t);
+                    svgCircles += `<circle cx="${pos.x}" cy="${pos.y}" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1.2"/>`;
+                }
+            }
+
+            el.particlesLayer.innerHTML = svgCircles;
+            requestAnimationFrame(animateParticles);
+        }
+
+        // Inicializar al cargar la ventana
+        window.onload = function() {
+            updateUI();
+            requestAnimationFrame(animateParticles);
+        };
+    </script>
+</body>
+</html>

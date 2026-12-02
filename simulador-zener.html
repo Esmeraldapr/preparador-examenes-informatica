@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación Dinámica: El Diodo Zener y Regulación de Tensión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -8px;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 7px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .zener-glow {
+            filter: drop-shadow(0 0 10px rgba(234, 88, 12, 0.75));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabecera superior con símbolo del Diodo Zener -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-orange-600 text-white flex items-center justify-center font-extrabold text-xl shadow-sm">
+                    Z
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                        El Diodo Zener: Regulador y Estabilizador de Tensión
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Trabaja a propósito en <b>polarización inversa (zona de ruptura)</b> para clavar la salida en <b>V<sub>Z</sub></b>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Mini tarjeta con el símbolo oficial de la imagen -->
+            <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 self-start md:self-auto">
+                <svg width="110" height="44" viewBox="0 0 130 52" class="shrink-0">
+                    <!-- Cable Ánodo -->
+                    <line x1="8" y1="26" x2="45" y2="26" stroke="#0f172a" stroke-width="2.6"/>
+                    <!-- Triángulo Ánodo (A) -->
+                    <polygon points="45,10 45,42 75,26" fill="#0f172a"/>
+                    <!-- Barra del Cátodo (K) con puntas dobladas en Z -->
+                    <polyline points="86,7 75,13 75,39 64,45" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Cable Cátodo -->
+                    <line x1="75" y1="26" x2="122" y2="26" stroke="#0f172a" stroke-width="2.6"/>
+                    <!-- Letras A y K -->
+                    <text x="24" y="18" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">A (+)</text>
+                    <text x="104" y="18" text-anchor="middle" font-size="11" font-weight="800" fill="#ea580c">K (–)</text>
+                </svg>
+                <div class="text-[11px] leading-tight text-slate-600">
+                    <span class="font-extrabold text-slate-800 block">Símbolo Zener</span>
+                    Cátodo (<b>K</b>) con puntas dobladas; en regulador se conecta <b>al revés</b> (K arriba).
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- BARRA DE CONTROLES INTERACTIVOS Y BOTONES PASO A PASO -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+                <!-- Deslizador de la pila V_in (6 columnas) -->
+                <div class="lg:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-3.5 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label for="vin-slider" class="text-xs sm:text-sm font-extrabold text-slate-800">
+                            🔋 Tensión de la Pila (V<sub>in</sub>):
+                        </label>
+                        <span id="vin-display" class="mono text-base sm:text-lg font-extrabold text-blue-700 bg-blue-100 px-3 py-0.5 rounded-lg">
+                            3.0 V
+                        </span>
+                    </div>
+                    <input id="vin-slider" type="range" min="0" max="15" step="0.1" value="3.0" class="w-full">
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-400 mono">
+                        <span>0 V</span>
+                        <span>3.3 V</span>
+                        <span>5.1 V</span>
+                        <span>9.1 V</span>
+                        <span>12 V</span>
+                        <span>15 V</span>
+                    </div>
+                </div>
+
+                <!-- Selector de V_Z y Carga R_L (6 columnas) -->
+                <div class="lg:col-span-6 flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-xl border border-slate-200 p-3.5">
+                    <!-- Selector V_Z -->
+                    <div class="flex flex-col gap-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                            Tensión Zener fija (V<sub>Z</sub>):
+                        </span>
+                        <div class="inline-flex rounded-xl bg-slate-200/80 p-1">
+                            <button id="vz-33" onclick="setVz(3.3)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">3.3 V</button>
+                            <button id="vz-51" onclick="setVz(5.1)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-orange-700 shadow-sm transition-all cursor-pointer">5.1 V</button>
+                            <button id="vz-91" onclick="setVz(9.1)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">9.1 V</button>
+                        </div>
+                    </div>
+
+                    <!-- Interruptor de Carga R_L -->
+                    <div class="flex flex-col gap-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                            Carga conectada (R<sub>L</sub>):
+                        </span>
+                        <button id="btn-load" onclick="toggleLoad()"
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 transition-all cursor-pointer flex items-center gap-2">
+                            <span id="load-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-200"></span>
+                            <span id="load-text">R_L Conectada (1 kΩ)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones Rápidos de Modo Paso a Paso -->
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
+                <span class="text-xs font-extrabold text-slate-500 mr-1">🎯 Pruebas guiadas paso a paso:</span>
+
+                <button id="preset-1" onclick="applyPreset(1)"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition-all cursor-pointer">
+                    1️⃣ Subir pila por debajo de V<sub>Z</sub> (3.0V)
+                </button>
+
+                <button id="preset-2" onclick="applyPreset(2)"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all cursor-pointer">
+                    2️⃣ Alcanzar V<sub>Z</sub> (ruptura en 5.2V)
+                </button>
+
+                <button id="preset-3" onclick="applyPreset(3)"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition-all cursor-pointer">
+                    3️⃣ Subir pila al máximo (14.0V) y ver regulación
+                </button>
+            </div>
+        </section>
+
+        <!-- GRID PRINCIPAL: CIRCUITO REGULADOR (IZQUIERDA) + CURVA I-V (DERECHA) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- PANEL IZQUIERDO: CIRCUITO REGULADOR ANIMADO (7 columnas) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                        Circuito Regulador con Diodo Zener
+                    </h2>
+                    <span id="state-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700">
+                        ZENER EN CORTE (BLOQUEADO)
+                    </span>
+                </div>
+
+                <!-- Lienzo SVG del Circuito -->
+                <div class="w-full aspect-[16/10] min-h-[310px] flex items-center justify-center">
+                    <svg id="circuit-svg" viewBox="0 0 780 470" class="w-full h-full select-none">
+                        <defs>
+                            <pattern id="bg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+                            </pattern>
+                            <radialGradient id="zener-aura" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fb923c" stop-opacity="0.85"/>
+                                <stop offset="65%" stop-color="#ea580c" stop-opacity="0.25"/>
+                                <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+
+                        <rect width="780" height="470" fill="url(#bg-grid)" rx="12"/>
+
+                        <!-- ===================================================== -->
+                        <!-- 1. PILA VARIABLE V_in (IZQUIERDA)                     -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(85, 235)">
+                            <!-- Cables arriba y abajo de la pila -->
+                            <polyline points="0,-38 0,-135 125,-135" fill="none" stroke="#1e293b" stroke-width="3"/>
+                            <polyline points="0,38 0,135 555,135" fill="none" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Símbolo de pila variable -->
+                            <line x1="-24" y1="-16" x2="24" y2="-16" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="-13" y1="-4" x2="13" y2="-4" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="-24" y1="8" x2="24" y2="8" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="-13" y1="20" x2="13" y2="20" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+
+                            <!-- Flecha diagonal de fuente variable -->
+                            <line x1="-30" y1="28" x2="30" y2="-28" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+                            <polygon points="32,-30 21,-27 28,-20" fill="#2563eb"/>
+
+                            <!-- Signos + y - -->
+                            <text x="-34" y="-22" font-size="16" font-weight="800" fill="#2563eb">+</text>
+                            <text x="-34" y="34" font-size="18" font-weight="800" fill="#64748b">–</text>
+
+                            <!-- Etiqueta dinámica V_in -->
+                            <rect x="-44" y="46" width="88" height="40" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+                            <text x="0" y="62" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">Pila V<tspan dy="2" font-size="8">in</tspan></text>
+                            <text id="svg-vin-val" x="0" y="79" text-anchor="middle" font-size="13" font-weight="800" fill="#2563eb" class="mono">3.0 V</text>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- 2. RESISTENCIA LIMITADORA R_s (ARRIBA)                -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(260, 100)">
+                            <rect x="-50" y="-15" width="100" height="30" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                            <text x="0" y="-23" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">R<tspan dy="3" font-size="10">s</tspan> (220 Ω)</text>
+                            <text id="svg-vrs-val" x="0" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" class="mono">Caída: 0.0 V</text>
+                        </g>
+
+                        <!-- Cable de R_s al Nodo de Salida y Carga -->
+                        <line x1="310" y1="100" x2="640" y2="100" stroke="#1e293b" stroke-width="3"/>
+
+                        <!-- ===================================================== -->
+                        <!-- 3. DIODO ZENER EN POLARIZACIÓN INVERSA (CENTRO)       -->
+                        <!-- ===================================================== -->
+                        <g transform="translate(435, 235)">
+                            <!-- Cables vertical superior e inferior hacia el Zener -->
+                            <line x1="0" y1="-135" x2="0" y2="-32" stroke="#1e293b" stroke-width="3"/>
+                            <line x1="0" y1="32" x2="0" y2="135" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Halo de brillo cuando conduce en zona de ruptura -->
+                            <circle id="svg-zener-halo" cx="0" cy="0" r="56" fill="url(#zener-aura)" opacity="0"/>
+
+                            <!-- Caja suave de estado -->
+                            <rect id="svg-zener-box" x="-36" y="-36" width="72" height="72" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+
+                            <!-- CÁTODO (K) ARRIBA CON PUNTAS DOBLADAS (Polarización Inversa!) -->
+                            <polyline id="svg-zener-bar" points="-24,-24 -16,-14 16,-14 24,-4" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- TRIÁNGULO ÁNODO (A) ABAJO APUNTANDO HACIA ARRIBA -->
+                            <polygon id="svg-zener-tri" points="-18,18 18,18 0,-14" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+
+                            <!-- Etiquetas K (Cátodo) y A (Ánodo) -->
+                            <text x="-44" y="-14" text-anchor="end" font-size="12" font-weight="800" fill="#ea580c">K (–)</text>
+                            <text x="-44" y="20" text-anchor="end" font-size="12" font-weight="800" fill="#475569">A (+)</text>
+
+                            <!-- Cartel informativo junto al Zener -->
+                            <g transform="translate(46, -24)">
+                                <text x="0" y="0" font-size="13" font-weight="800" fill="#0f172a">Diodo Zener</text>
+                                <text id="svg-vz-label" x="0" y="17" font-size="12" font-weight="800" fill="#ea580c" class="mono">V_Z = 5.1 V</text>
+                                <text id="svg-zener-status" x="0" y="34" font-size="11" font-weight="700" fill="#64748b">En corte (I_Z = 0 mA)</text>
+                                <text id="svg-iz-val" x="0" y="50" font-size="11" font-weight="800" fill="#ea580c" class="mono">I_Z = 0.0 mA</text>
+                            </g>
+                        </g>
+
+                        <!-- ===================================================== -->
+                        <!-- 4. RESISTENCIA DE CARGA R_L Y VOLTÍMETRO V_out (DER.) -->
+                        <!-- ===================================================== -->
+                        <g id="svg-load-branch" transform="translate(640, 235)">
+                            <!-- Cables superior e inferior de la rama de carga -->
+                            <line x1="0" y1="-135" x2="0" y2="-42" stroke="#1e293b" stroke-width="3"/>
+                            <line x1="0" y1="42" x2="0" y2="135" stroke="#1e293b" stroke-width="3"/>
+
+                            <!-- Interruptor visual de carga R_L -->
+                            <circle cx="0" cy="-85" r="4.5" fill="#1e293b"/>
+                            <line id="svg-load-switch" x1="0" y1="-85" x2="0" y2="-55" stroke="#059669" stroke-width="3.5" stroke-linecap="round"/>
+
+                            <!-- Cuerpo de R_L -->
+                            <rect id="svg-rl-rect" x="-16" y="-42" width="32" height="84" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                            <text x="24" y="-6" font-size="14" font-weight="800" fill="#0f172a">R<tspan dy="3" font-size="10">L</tspan></text>
+                            <text id="svg-il-val" x="24" y="14" font-size="11" font-weight="700" fill="#059669" class="mono">3.0 mA</text>
+                        </g>
+
+                        <!-- Display Grande de Tensión de Salida Regulada V_out -->
+                        <g transform="translate(640, 48)">
+                            <rect id="svg-vout-box" x="-78" y="-26" width="156" height="44" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="2"/>
+                            <text x="0" y="-8" text-anchor="middle" font-size="10.5" font-weight="800" fill="#166534">SALIDA ESTABILIZADA (V<tspan dy="2" font-size="8">out</tspan>)</text>
+                            <text id="svg-vout-val" x="0" y="11" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d" class="mono">V_out = 3.00 V</text>
+                        </g>
+
+                        <!-- Toma de Tierra común abajo -->
+                        <g transform="translate(435, 370)">
+                            <circle cx="0" cy="0" r="5" fill="#0f172a"/>
+                            <line x1="0" y1="0" x2="0" y2="20" stroke="#0f172a" stroke-width="3"/>
+                            <line x1="-20" y1="20" x2="20" y2="20" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="-13" y1="27" x2="13" y2="27" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="-6" y1="34" x2="6" y2="34" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                            <text x="0" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">GND (0 V)</text>
+                        </g>
+
+                        <!-- Nodos de conexión -->
+                        <circle cx="435" cy="100" r="5.5" fill="#0f172a"/>
+
+                        <!-- Capa de partículas de corriente animadas -->
+                        <g id="particles-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- Leyenda de flujos de corriente -->
+                <div class="mt-2 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-600">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span>
+                        <span>Corriente total (I<sub>T</sub>)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>
+                        <span>Corriente sobrante por Zener (I<sub>Z</sub>)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>Corriente estable a la carga (I<sub>L</sub>)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO: CURVA CARACTERÍSTICA I-V DEL DIODO ZENER (5 columnas) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                        Curva Característica I–V del Zener
+                    </h2>
+                    <span id="curve-zone-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                        Zona Inversa (Corte)
+                    </span>
+                </div>
+
+                <!-- Canvas interactivo de la Curva I-V -->
+                <div class="flex-1 bg-slate-50 rounded-xl border border-slate-200 p-2 min-h-[290px] relative">
+                    <canvas id="iv-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Explicación rápida de la curva -->
+                <div class="bg-orange-50/80 border border-orange-200 rounded-xl p-3 text-xs text-orange-950 leading-relaxed">
+                    <strong class="font-extrabold">Fíjate en la pared vertical izquierda (–V<sub>Z</sub>):</strong>
+                    Un diodo normal se rompería ahí, pero el Zener está <b>muy dopado</b> para trabajar justo en ese codo: la corriente inversa <b>I<sub>Z</sub></b> puede subir muchísimo mientras la tensión se queda <b>clavada en –V<sub>Z</sub></b>.
+                </div>
+            </div>
+        </section>
+
+        <!-- TARJETAS INFERIORES CON CÓDIGO DE COLORES -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Tarjeta 1: Comparación V_in vs V_Z -->
+            <div id="card-1" class="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-sm transition-colors">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 block mb-1">1. Tensión de Entrada vs. V<sub>Z</sub></span>
+                <h3 id="card-1-title" class="text-sm font-extrabold text-slate-900 mb-1">V<sub>in</sub> (3.0 V) &lt; V<sub>Z</sub> (5.1 V)</h3>
+                <p id="card-1-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    La pila todavía no tiene fuerza suficiente para alcanzar la tensión de ruptura Zener (5.1 V).
+                </p>
+            </div>
+
+            <!-- Tarjeta 2: Estado interno del Zener -->
+            <div id="card-2" class="bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm transition-colors">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600 block mb-1">2. Comportamiento del Zener</span>
+                <h3 id="card-2-title" class="text-sm font-extrabold text-slate-900 mb-1">En Corte (Interruptor Abierto)</h3>
+                <p id="card-2-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Al estar en polarización inversa por debajo de V<sub>Z</sub>, bloquea el paso de corriente (<b>I<sub>Z</sub> = 0 mA</b>).
+                </p>
+            </div>
+
+            <!-- Tarjeta 3: Tensión en la salida V_out -->
+            <div id="card-3" class="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-sm transition-colors">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 block mb-1">3. Tensión Regulada en Salida (V<sub>out</sub>)</span>
+                <h3 id="card-3-title" class="text-sm font-extrabold text-slate-900 mb-1">Sin regulación aún (V<sub>out</sub> sigue a V<sub>in</sub>)</h3>
+                <p id="card-3-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Como el Zener no actúa, toda la tensión disponible pasa a la carga. Sube la pila por encima de <b>5.1 V</b> para ver cómo se clava.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO DE LA SIMULACIÓN DEL DIODO ZENER
+        // =========================================================================
+        const state = {
+            vin: 3.0,          // Tensión de la pila (0 a 15 V)
+            vz: 5.1,           // Tensión nominal Zener (3.3, 5.1, 9.1 V)
+            rs: 220,           // Resistencia limitadora serie (Ohmios)
+            rl: 1000,          // Resistencia de carga (Ohmios)
+            loadConnected: true,
+            animOffset: 0
+        };
+
+        // Referencias DOM
+        const el = {
+            vinSlider: document.getElementById('vin-slider'),
+            vinDisplay: document.getElementById('vin-display'),
+            vz33: document.getElementById('vz-33'),
+            vz51: document.getElementById('vz-51'),
+            vz91: document.getElementById('vz-91'),
+            btnLoad: document.getElementById('btn-load'),
+            loadDot: document.getElementById('load-dot'),
+            loadText: document.getElementById('load-text'),
+            stateBadge: document.getElementById('state-badge'),
+            // Elementos SVG
+            svgVinVal: document.getElementById('svg-vin-val'),
+            svgVrsVal: document.getElementById('svg-vrs-val'),
+            svgZenerHalo: document.getElementById('svg-zener-halo'),
+            svgZenerBox: document.getElementById('svg-zener-box'),
+            svgZenerBar: document.getElementById('svg-zener-bar'),
+            svgZenerTri: document.getElementById('svg-zener-tri'),
+            svgVzLabel: document.getElementById('svg-vz-label'),
+            svgZenerStatus: document.getElementById('svg-zener-status'),
+            svgIzVal: document.getElementById('svg-iz-val'),
+            svgLoadSwitch: document.getElementById('svg-load-switch'),
+            svgRlRect: document.getElementById('svg-rl-rect'),
+            svgIlVal: document.getElementById('svg-il-val'),
+            svgVoutBox: document.getElementById('svg-vout-box'),
+            svgVoutVal: document.getElementById('svg-vout-val'),
+            particlesLayer: document.getElementById('particles-layer'),
+            // Curva I-V y tarjetas
+            curveZoneBadge: document.getElementById('curve-zone-badge'),
+            canvas: document.getElementById('iv-canvas'),
+            card1: document.getElementById('card-1'),
+            card1Title: document.getElementById('card-1-title'),
+            card1Desc: document.getElementById('card-1-desc'),
+            card2: document.getElementById('card-2'),
+            card2Title: document.getElementById('card-2-title'),
+            card2Desc: document.getElementById('card-2-desc'),
+            card3: document.getElementById('card-3'),
+            card3Title: document.getElementById('card-3-title'),
+            card3Desc: document.getElementById('card-3-desc')
+        };
+
+        const ctx = el.canvas.getContext('2d');
+
+        // =========================================================================
+        // CÁLCULO ELÉCTRICO REALISTA DEL REGULADOR ZENER
+        // =========================================================================
+        function calculateCircuit() {
+            // Tensión en vacío (Thevenin vista por el Zener si no condujera)
+            const vOpen = state.loadConnected
+                ? state.vin * (state.rl / (state.rs + state.rl))
+                : state.vin;
+
+            let vout = 0;
+            let iz_mA = 0;
+            let il_mA = 0;
+            let it_mA = 0;
+            let isRegulating = false;
+
+            if (vOpen >= state.vz) {
+                // El Zener entra en zona de ruptura inversa y clava V_out en V_Z
+                isRegulating = true;
+                vout = state.vz;
+                it_mA = ((state.vin - vout) / state.rs) * 1000;
+                il_mA = state.loadConnected ? (vout / state.rl) * 1000 : 0;
+                iz_mA = Math.max(0, it_mA - il_mA);
+            } else {
+                // El Zener está en corte (no conduce en inversa)
+                isRegulating = false;
+                vout = vOpen;
+                iz_mA = 0;
+                il_mA = state.loadConnected ? (vout / state.rl) * 1000 : 0;
+                it_mA = il_mA;
+            }
+
+            const vrs = Math.max(0, state.vin - vout);
+
+            return { vout, iz_mA, il_mA, it_mA, vrs, isRegulating };
+        }
+
+        // =========================================================================
+        // ACCIONES DE USUARIO
+        // =========================================================================
+        el.vinSlider.addEventListener('input', (e) => {
+            state.vin = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        function setVz(val) {
+            state.vz = val;
+            [3.3, 5.1, 9.1].forEach(v => {
+                const btn = document.getElementById('vz-' + String(v).replace('.', ''));
+                if (v === val) {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-orange-700 shadow-sm transition-all cursor-pointer";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all cursor-pointer";
+                }
+            });
+            updateUI();
+        }
+
+        function toggleLoad() {
+            state.loadConnected = !state.loadConnected;
+            if (state.loadConnected) {
+                el.btnLoad.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 transition-all cursor-pointer flex items-center gap-2";
+                el.loadDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-200";
+                el.loadText.textContent = "R_L Conectada (1 kΩ)";
+                el.svgLoadSwitch.setAttribute('x2', '0');
+                el.svgLoadSwitch.setAttribute('y2', '-55');
+                el.svgLoadSwitch.setAttribute('stroke', '#059669');
+                el.svgRlRect.setAttribute('opacity', '1');
+            } else {
+                el.btnLoad.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-700 hover:bg-slate-300 transition-all cursor-pointer flex items-center gap-2";
+                el.loadDot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+                el.loadText.textContent = "R_L Desconectada (Sin carga)";
+                el.svgLoadSwitch.setAttribute('x2', '18');
+                el.svgLoadSwitch.setAttribute('y2', '-62');
+                el.svgLoadSwitch.setAttribute('stroke', '#dc2626');
+                el.svgRlRect.setAttribute('opacity', '0.35');
+            }
+            updateUI();
+        }
+
+        function applyPreset(step) {
+            if (step === 1) {
+                // Por debajo de V_Z
+                state.vin = Math.max(0.5, +(state.vz * 0.6).toFixed(1));
+            } else if (step === 2) {
+                // Justo alcanzando el codo Zener (teniendo en cuenta divisor si hay carga)
+                const factor = state.loadConnected ? (state.rs + state.rl) / state.rl : 1;
+                state.vin = Math.min(15, +(state.vz * factor + 0.3).toFixed(1));
+            } else if (step === 3) {
+                // Pila muy alta para comprobar que V_out no se mueve de V_Z
+                state.vin = 14.5;
+            }
+            el.vinSlider.value = state.vin;
+            updateUI();
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE TEXTOS Y ELEMENTOS SVG
+        // =========================================================================
+        function updateUI() {
+            const c = calculateCircuit();
+
+            el.vinDisplay.textContent = state.vin.toFixed(1) + ' V';
+            el.svgVinVal.textContent = state.vin.toFixed(1) + ' V';
+            el.svgVrsVal.textContent = `Caída: ${c.vrs.toFixed(2)} V`;
+            el.svgVzLabel.textContent = `V_Z = ${state.vz.toFixed(1)} V`;
+            el.svgIzVal.textContent = `I_Z = ${c.iz_mA.toFixed(1)} mA`;
+            el.svgIlVal.textContent = state.loadConnected ? `${c.il_mA.toFixed(1)} mA` : '0.0 mA';
+            el.svgVoutVal.textContent = `V_out = ${c.vout.toFixed(2)} V`;
+
+            if (c.isRegulating) {
+                // Estado ACTIVO: Zona de ruptura Zener (Regulando)
+                el.stateBadge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-800 border border-orange-300";
+                el.stateBadge.textContent = `⚡ REGULANDO EN ZONA ZENER (${state.vz.toFixed(1)} V FIJOS)`;
+
+                el.svgZenerHalo.setAttribute('opacity', Math.min(1, 0.35 + c.iz_mA / 35).toFixed(2));
+                el.svgZenerBox.setAttribute('fill', '#fff7ed');
+                el.svgZenerBox.setAttribute('stroke', '#ea580c');
+                el.svgZenerBar.setAttribute('stroke', '#ea580c');
+                el.svgZenerTri.setAttribute('fill', '#fb923c');
+                el.svgZenerTri.setAttribute('stroke', '#c2410c');
+                el.svgZenerStatus.textContent = "Conduce en inversa (Ruptura)";
+                el.svgZenerStatus.setAttribute('fill', '#c2410c');
+
+                el.svgVoutBox.setAttribute('fill', '#fff7ed');
+                el.svgVoutBox.setAttribute('stroke', '#fb923c');
+                el.svgVoutVal.setAttribute('fill', '#c2410c');
+
+                el.curveZoneBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800";
+                el.curveZoneBadge.textContent = `Ruptura Zener (–${state.vz.toFixed(1)} V)`;
+
+                // Tarjetas inferiores
+                el.card1.className = "bg-white rounded-2xl border-2 border-blue-300 p-4 shadow-sm";
+                el.card1Title.textContent = `Pila (V_in = ${state.vin.toFixed(1)} V) supera el umbral`;
+                el.card1Desc.innerHTML = `La fuente aporta tensión suficiente para alcanzar <b>V<sub>Z</sub> = ${state.vz.toFixed(1)} V</b>. La tensión sobrante (<b>${c.vrs.toFixed(2)} V</b>) se absorbe en la resistencia <b>R<sub>s</sub></b>.`;
+
+                el.card2.className = "bg-orange-50/60 rounded-2xl border-2 border-orange-400 p-4 shadow-sm";
+                el.card2Title.textContent = `Zener Conduciendo en Inversa (I_Z = ${c.iz_mA.toFixed(1)} mA)`;
+                el.card2Desc.innerHTML = `Entra a propósito en <b>zona de ruptura</b>: deja pasar la corriente sobrante hacia tierra (GND) sin destruirse.`;
+
+                el.card3.className = "bg-emerald-50/60 rounded-2xl border-2 border-emerald-400 p-4 shadow-sm";
+                el.card3Title.textContent = `¡Salida Clavada en V_out = ${c.vout.toFixed(2)} V!`;
+                el.card3Desc.innerHTML = `Aunque sigas subiendo la pila hasta 15 V, la tensión entre sus patas queda <b>estabilizada en ${state.vz.toFixed(1)} V</b> protegiendo la carga.`;
+            } else {
+                // Estado CORTE: Por debajo de V_Z
+                el.stateBadge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700";
+                el.stateBadge.textContent = "ZENER EN CORTE (NO REGULA AÚN)";
+
+                el.svgZenerHalo.setAttribute('opacity', '0');
+                el.svgZenerBox.setAttribute('fill', '#f8fafc');
+                el.svgZenerBox.setAttribute('stroke', '#cbd5e1');
+                el.svgZenerBar.setAttribute('stroke', '#64748b');
+                el.svgZenerTri.setAttribute('fill', '#94a3b8');
+                el.svgZenerTri.setAttribute('stroke', '#475569');
+                el.svgZenerStatus.textContent = "En corte (Bloqueado)";
+                el.svgZenerStatus.setAttribute('fill', '#64748b');
+
+                el.svgVoutBox.setAttribute('fill', '#f0fdf4');
+                el.svgVoutBox.setAttribute('stroke', '#86efac');
+                el.svgVoutVal.setAttribute('fill', '#15803d');
+
+                el.curveZoneBadge.className = "text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700";
+                el.curveZoneBadge.textContent = "Zona Inversa (Bloqueo)";
+
+                // Tarjetas inferiores
+                el.card1.className = "bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-sm";
+                el.card1Title.textContent = `Tensión en el nodo (${c.vout.toFixed(2)} V) < V_Z (${state.vz.toFixed(1)} V)`;
+                el.card1Desc.innerHTML = `Todavía no se alcanza la tensión de ruptura Zener de <b>${state.vz.toFixed(1)} V</b>.`;
+
+                el.card2.className = "bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm";
+                el.card2Title.textContent = "Zener en Corte (I_Z = 0.0 mA)";
+                el.card2Desc.innerHTML = `Al estar conectado en inversa y no llegar a <b>V<sub>Z</sub></b>, se comporta como un <b>interruptor abierto</b>: no pasa corriente por él.`;
+
+                el.card3.className = "bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-sm";
+                el.card3Title.textContent = `V_out = ${c.vout.toFixed(2)} V (Sube al subir la pila)`;
+                el.card3Desc.innerHTML = `Sin regulación Zener, la salida varía libremente según lo que marque la pila. Sube <b>V<sub>in</sub></b> para ver el efecto Zener.`;
+            }
+        }
+
+        // =========================================================================
+        // ANIMACIÓN DE PARTÍCULAS DE CORRIENTE EN EL CIRCUITO
+        // =========================================================================
+        const paths = {
+            // Tramo común desde pila -> R_s -> Nodo central (435, 100)
+            mainTop: [{x: 85, y: 197}, {x: 85, y: 100}, {x: 435, y: 100}],
+            // Retorno común por abajo: Nodo tierra (435, 370) -> pila
+            mainBottom: [{x: 435, y: 370}, {x: 85, y: 370}, {x: 85, y: 273}],
+            // Rama del Zener (de arriba a abajo en inversa)
+            zenerBranch: [{x: 435, y: 100}, {x: 435, y: 370}],
+            // Rama de carga R_L (de nodo central -> derecha -> baja por R_L -> vuelve a tierra)
+            loadBranch: [{x: 435, y: 100}, {x: 640, y: 100}, {x: 640, y: 370}, {x: 435, y: 370}]
+        };
+
+        function getPointOnPolyline(pts, t) {
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            let d = t * total;
+            for (const s of segs) {
+                if (d <= s.len) {
+                    const r = s.len === 0 ? 0 : d / s.len;
+                    return { x: s.a.x + (s.b.x - s.a.x) * r, y: s.a.y + (s.b.y - s.a.y) * r };
+                }
+                d -= s.len;
+            }
+            return pts[pts.length - 1];
+        }
+
+        function renderParticles() {
+            const c = calculateCircuit();
+            if (c.it_mA < 0.2) {
+                el.particlesLayer.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // 1. Corriente total I_T (azul) en tramo superior e inferior
+            const countMain = 6;
+            for (let i = 0; i < countMain; i++) {
+                const t = (state.animOffset + i / countMain) % 1;
+                const pTop = getPointOnPolyline(paths.mainTop, t);
+                const pBot = getPointOnPolyline(paths.mainBottom, t);
+                html += `<circle cx="${pTop.x}" cy="${pTop.y}" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.3"/>`;
+                html += `<circle cx="${pBot.x}" cy="${pBot.y}" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.3"/>`;
+            }
+
+            // 2. Corriente por el Zener I_Z (naranja) cuando está en zona de ruptura
+            if (c.iz_mA > 0.2) {
+                const countZ = Math.min(8, Math.max(3, Math.round(c.iz_mA / 5)));
+                for (let i = 0; i < countZ; i++) {
+                    const t = (state.animOffset * 1.2 + i / countZ) % 1;
+                    const pZ = getPointOnPolyline(paths.zenerBranch, t);
+                    html += `<circle cx="${pZ.x}" cy="${pZ.y}" r="4.8" fill="#ea580c" stroke="#ffffff" stroke-width="1.4"/>`;
+                }
+            }
+
+            // 3. Corriente por la carga R_L (verde) si está conectada
+            if (state.loadConnected && c.il_mA > 0.2) {
+                const countL = 7;
+                for (let i = 0; i < countL; i++) {
+                    const t = (state.animOffset * 0.8 + i / countL) % 1;
+                    const pL = getPointOnPolyline(paths.loadBranch, t);
+                    html += `<circle cx="${pL.x}" cy="${pL.y}" r="4.3" fill="#10b981" stroke="#ffffff" stroke-width="1.3"/>`;
+                }
+            }
+
+            el.particlesLayer.innerHTML = html;
+        }
+
+        // =========================================================================
+        // CURVA CARACTERÍSTICA I-V DEL DIODO ZENER EN CANVAS
+        // =========================================================================
+        function resizeCanvas() {
+            const rect = el.canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            el.canvas.width = rect.width * dpr;
+            el.canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawIVCurve() {
+            const rect = el.canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Origen desplazado a la derecha (72% ancho, 36% alto) para dar protagonismo al cuadrante inverso (izquierda-abajo)
+            const ox = w * 0.72;
+            const oy = h * 0.36;
+
+            // Escalas: eje X en Voltios (-12V a +3V), eje Y en mA (-45mA a +25mA)
+            const scaleX = (ox - 24) / 11.5; // px por Voltio
+            const scaleY = (h - oy - 22) / 45; // px por mA
+
+            // Fondo sombreado de la zona de trabajo Zener (alrededor de -V_Z)
+            const vzX = ox - state.vz * scaleX;
+            ctx.fillStyle = 'rgba(251, 146, 60, 0.13)';
+            ctx.fillRect(vzX - 16, oy, 32, h - oy - 16);
+
+            // Ejes principales
+            ctx.beginPath();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            // Eje V (horizontal)
+            ctx.moveTo(16, oy);
+            ctx.lineTo(w - 14, oy);
+            // Eje I (vertical)
+            ctx.moveTo(ox, 16);
+            ctx.lineTo(ox, h - 16);
+            ctx.stroke();
+
+            // Etiquetas de ejes
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText('+V (Directa)', w - 68, oy - 7);
+            ctx.fillText('–V (Inversa)', 18, oy - 7);
+            ctx.fillText('+I', ox + 6, 24);
+            ctx.fillText('–I (Corriente Zener)', ox + 6, h - 18);
+
+            // Marca de -V_Z en el eje horizontal
+            ctx.beginPath();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 1.4;
+            ctx.moveTo(vzX, 24);
+            ctx.lineTo(vzX, h - 18);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#c2410c';
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            ctx.fillText(`–V_Z (-${state.vz.toFixed(1)}V)`, vzX - 38, oy - 10);
+
+            // Dibujo de la Curva Característica Completa I-V
+            ctx.beginPath();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.8;
+            ctx.lineJoin = 'round';
+
+            // 1. Tramo vertical de ruptura Zener (en x = -V_Z, baja casi vertical hacia -I)
+            ctx.moveTo(vzX - 2.5, h - 22);
+            ctx.lineTo(vzX - 0.5, oy + 5);
+            // 2. Codo suave en -V_Z
+            ctx.quadraticCurveTo(vzX, oy + 1, vzX + 8, oy + 1);
+            // 3. Zona inversa bloqueada (I ≈ 0 desde -V_Z hasta 0V)
+            ctx.lineTo(ox, oy);
+            // 4. Zona directa normal (hasta 0.7V y sube vertical)
+            const vFwdX = ox + 0.7 * scaleX;
+            ctx.lineTo(vFwdX - 3, oy);
+            ctx.quadraticCurveTo(vFwdX, oy - 1, vFwdX + 2, 22);
+            ctx.stroke();
+
+            // Punto de operación actual sobre la curva
+            const c = calculateCircuit();
+            const opX = ox - c.vout * scaleX;
+            const opY = oy + c.iz_mA * scaleY;
+
+            // Líneas guía del punto actual hacia los ejes
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = c.isRegulating ? '#ea580c' : '#2563eb';
+            ctx.lineWidth = 1.3;
+            ctx.moveTo(opX, oy);
+            ctx.lineTo(opX, opY);
+            ctx.lineTo(ox, opY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Halo del punto luminoso
+            ctx.beginPath();
+            ctx.arc(opX, opY, 11, 0, Math.PI * 2);
+            ctx.fillStyle = c.isRegulating ? 'rgba(234, 88, 12, 0.28)' : 'rgba(37, 99, 235, 0.25)';
+            ctx.fill();
+
+            // Punto central
+            ctx.beginPath();
+            ctx.arc(opX, opY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = c.isRegulating ? '#ea580c' : '#2563eb';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Etiqueta flotante del punto
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            const labelText = `(-${c.vout.toFixed(1)}V, -${c.iz_mA.toFixed(1)}mA)`;
+            const textX = Math.max(18, opX - 55);
+            const textY = Math.min(h - 24, opY + 18);
+            ctx.fillText(labelText, textX, textY);
+        }
+
+        // =========================================================================
+        // BUCLE DE ANIMACIÓN (60 FPS)
+        // =========================================================================
+        let lastTime = 0;
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            const c = calculateCircuit();
+            const speedFactor = Math.min(2.2, 0.25 + c.it_mA / 25);
+            state.animOffset = (state.animOffset + dt * 0.45 * speedFactor) % 1;
+
+            renderParticles();
+            drawIVCurve();
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            updateUI();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

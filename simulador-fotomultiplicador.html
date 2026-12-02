@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Tubo Fotomultiplicador (PMT)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-400 selection:text-slate-950">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3.5 sm:px-6 sticky top-0 z-20 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-indigo-500 to-sky-400 text-white flex items-center justify-center font-extrabold text-lg shadow-lg shadow-sky-500/20">
+                    PMT
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+                        Los Fotomultiplicadores (Tubo Fotomultiplicador)
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        Detectan luz extremadamente débil convirtiendo <b class="text-rose-400">1 fotón</b> en una avalancha de miles de electrones
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indicador de Ganancia Total en Vivo -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="header-gain-pill" class="mono px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-950/90 text-sky-300 border border-sky-700/70">
+                    1 Fotón → 729 e⁻ (Ganancia: 729×)
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- BARRA SUPERIOR DE CONTROLES INTERACTIVOS -->
+        <section class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 1. Disparo de Fotones y Modo (4 columnas) -->
+            <div class="lg:col-span-4 bg-slate-950/75 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between gap-2.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-400">
+                    🔴 Emisión de Luz (Fotones)
+                </span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="fireSinglePhoton()"
+                        class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white shadow-lg shadow-rose-500/25 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95">
+                        <span>〰️</span>
+                        <span>Lanzar 1 Fotón</span>
+                    </button>
+
+                    <button id="btn-continuous" onclick="toggleContinuousMode()"
+                        class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                        <span id="cont-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        <span id="cont-text">Luz continua: OFF</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400">
+                    Pulsa <b class="text-rose-300">«Lanzar 1 Fotón»</b> para seguir paso a paso cómo se multiplica un único fotón.
+                </p>
+            </div>
+
+            <!-- 2. Potencial Acelerador 1.0 kV a 2.0 kV (5 columnas) -->
+            <div class="lg:col-span-5 bg-slate-950/75 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <label for="hv-slider" class="text-xs font-extrabold text-sky-300">
+                        ⚡ Potencial Acelerador (Alto Voltaje):
+                    </label>
+                    <span id="hv-val" class="mono text-sm font-extrabold text-sky-300 bg-sky-950/90 border border-sky-700/60 px-2.5 py-0.5 rounded-md">
+                        1.40 kV (1400 V)
+                    </span>
+                </div>
+                <input id="hv-slider" type="range" min="1.0" max="2.0" step="0.05" value="1.4" class="w-full">
+                <div class="flex justify-between text-[11px] text-slate-400">
+                    <span>Salto por dinodo: <b id="step-volt-label" class="mono text-amber-300">+200 V</b></span>
+                    <span>Factor multiplicación: <b id="delta-label" class="mono text-emerald-300">δ = 3.0 e⁻ / choque</b></span>
+                </div>
+            </div>
+
+            <!-- 3. Velocidad y Control Paso a Paso (3 columnas) -->
+            <div class="lg:col-span-3 bg-slate-950/75 rounded-xl border border-slate-800 p-3.5 flex flex-col justify-between gap-2.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                    ⏱️ Velocidad y Fases
+                </span>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-speed-slow" onclick="setSpeedMode('slow')"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow-sm cursor-pointer">
+                        🐢 Lenta (Detalle)
+                    </button>
+                    <button id="btn-speed-normal" onclick="setSpeedMode('normal')"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+                        ⚡ Normal
+                    </button>
+                </div>
+                <button id="btn-step-mode" onclick="toggleStepByStepMode()"
+                    class="w-full py-1.5 px-3 rounded-lg text-xs font-extrabold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/60 transition-all cursor-pointer">
+                    ⏸️ Paso a paso (Fases 1→4): OFF
+                </button>
+            </div>
+        </section>
+
+        <!-- ZONA GRÁFICA PRINCIPAL: ESQUEMA DEL TUBO PMT + OSCILOSCOPIO DE SALIDA -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- LIENZO DEL TUBO FOTOMULTIPLICADOR Y CADENA DIVISORA (9 columnas) -->
+            <div class="lg:col-span-9 bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Esquema Interno del Tubo Fotomultiplicador y Cadena de Resistencias R
+                    </span>
+                    <span id="live-stage-banner" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700">
+                        Listo para detectar fotones
+                    </span>
+                </div>
+
+                <!-- Canvas principal del PMT -->
+                <div class="w-full aspect-[16/9] min-h-[360px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="pmt-canvas" class="w-full h-full block"></canvas>
+
+                    <!-- Botón flotante para continuar cuando está pausado en modo Paso a Paso -->
+                    <button id="btn-next-phase" onclick="resumeNextPhase()"
+                        class="hidden absolute bottom-4 right-4 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xl shadow-amber-500/30 border-2 border-slate-950 cursor-pointer animate-bounce">
+                        Siguiente Fase ➡️
+                    </button>
+                </div>
+
+                <!-- Leyenda Visual -->
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300">
+                    <span class="flex items-center gap-1.5"><span class="text-rose-400 font-extrabold">〰️</span> Fotón incidente</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] inline-block"></span> Fotoelectrón / Electrones secundarios</span>
+                    <span class="flex items-center gap-1.5"><span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 mono text-[10px] font-bold">+200V → +1400V</span> Voltaje creciente en cada dinodo</span>
+                </div>
+            </div>
+
+            <!-- MINI OSCILOSCOPIO DE SALIDA EN Rs + CONTADOR EN VIVO (3 columnas) -->
+            <aside class="lg:col-span-3 flex flex-col gap-4 justify-between">
+
+                <!-- Contador Numérico en Vivo -->
+                <div class="bg-slate-900 rounded-2xl border-2 border-sky-500/40 p-4 shadow-xl flex flex-col gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400">
+                        📊 Multiplicación en Vivo
+                    </span>
+                    <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 flex flex-col gap-1.5 text-center">
+                        <div class="text-xs text-slate-400">1 Fotón inicial en Fotocátodo</div>
+                        <div class="text-lg font-extrabold text-amber-300">⬇️</div>
+                        <div id="anode-electron-count" class="mono text-2xl font-extrabold text-sky-300">
+                            0 e⁻
+                        </div>
+                        <div class="text-[11px] text-slate-400">Electrones recogidos en el Ánodo</div>
+                    </div>
+                    <div class="flex justify-between text-xs pt-1 border-t border-slate-800">
+                        <span class="text-slate-400">Ganancia del tubo:</span>
+                        <span id="gain-multiplier-text" class="mono font-extrabold text-emerald-400">729 ×</span>
+                    </div>
+                </div>
+
+                <!-- Osciloscopio de Señal de Salida en Rs -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-xl flex-1 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-emerald-400">
+                            📈 Señal de Salida (R<sub>s</sub>)
+                        </span>
+                        <span id="peak-mv-label" class="mono text-[11px] font-bold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded">
+                            0.0 mV
+                        </span>
+                    </div>
+
+                    <div class="flex-1 min-h-[160px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                        <canvas id="scope-canvas" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <p class="text-[11px] text-slate-400 leading-snug">
+                        Cuando la cascada choca contra el <b>Ánodo</b>, circula corriente por <b>R<sub>s</sub></b> generando un pulso eléctrico medible.
+                    </p>
+                </div>
+            </aside>
+        </section>
+
+        <!-- TARJETAS INFERIORES: LAS 4 FASES DEL FUNCIONAMIENTO (COMO EN LOS APUNTES) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div id="card-phase-1" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg transition-all">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-full bg-rose-500 text-white font-extrabold text-xs flex items-center justify-center">1</span>
+                    <h3 class="text-xs font-extrabold text-rose-300 uppercase">Efecto Fotoeléctrico</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    La luz entra por la ventana y da en el <b>Fotocátodo (0 V)</b>, que arranca y suelta <b>1 fotoelectrón</b>.
+                </p>
+            </div>
+
+            <div id="card-phase-2" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg transition-all">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">2</span>
+                    <h3 class="text-xs font-extrabold text-amber-300 uppercase">Aceleración por Voltaje</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Las resistencias <b>R</b> reparten la tensión: cada <b>dinodo</b> tiene más voltaje positivo que el anterior y atrae con fuerza a los electrones.
+                </p>
+            </div>
+
+            <div id="card-phase-3" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg transition-all">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-full bg-sky-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">3</span>
+                    <h3 class="text-xs font-extrabold text-sky-300 uppercase">Cascada Secundaria</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Cada electrón que choca con un dinodo arranca <b>varios electrones secundarios más</b> (1 → 3 → 9 → 27 → 81 → 243...). Es una avalancha en zig-zag.
+                </p>
+            </div>
+
+            <div id="card-phase-4" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg transition-all">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">4</span>
+                    <h3 class="text-xs font-extrabold text-emerald-300 uppercase">Señal de Salida en Ánodo</h3>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Al final, el <b>Ánodo</b> recoge todos los electrones de la cascada y los envía por la resistencia <b>R<sub>s</sub></b> dando el pulso de <b>Salida</b>.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // PARÁMETROS FÍSICOS Y ESTADO DEL FOTOMULTIPLICADOR (PMT)
+        // =========================================================================
+        const NUM_DYNODES = 6; // 6 Dinodos enfrentados en zig-zag (3 arriba, 3 abajo) + Fotocátodo + Ánodo = 7 saltos
+
+        const state = {
+            hv_kV: 1.40,             // Potencial acelerador: 1.0 a 2.0 kV
+            continuousMode: false,   // Emisión continua de fotones
+            speedMode: 'slow',       // 'slow' (didáctica) | 'normal'
+            stepByStep: false,       // Pausa automática en Fases 1, 2, 3, 4
+            isPausedForPhase: false,
+            currentPhase: 0,         // 0 (reposo), 1, 2, 3, 4
+            pausedMilestones: new Set(),
+
+            // Listas de partículas animadas
+            photons: [],             // Fotones rojos ondulados entrando por izquierda
+            packets: [],             // Paquetes de electrones viajando entre electrodos
+            impacts: [],             // Destellos en los dinodos / fotocátodo / ánodo
+            lastAnodeCount: 0,
+            totalAnodeCollected: 0,
+
+            // Historial del osciloscopio de Salida en Rs
+            scopeHistory: new Array(140).fill(0),
+            currentPulseSignal: 0,
+            continuousTimer: 0,
+            time: 0
+        };
+
+        const dom = {
+            hvSlider: document.getElementById('hv-slider'),
+            hvVal: document.getElementById('hv-val'),
+            stepVoltLabel: document.getElementById('step-volt-label'),
+            deltaLabel: document.getElementById('delta-label'),
+            headerGainPill: document.getElementById('header-gain-pill'),
+            btnContinuous: document.getElementById('btn-continuous'),
+            contDot: document.getElementById('cont-dot'),
+            contText: document.getElementById('cont-text'),
+            btnSpeedSlow: document.getElementById('btn-speed-slow'),
+            btnSpeedNormal: document.getElementById('btn-speed-normal'),
+            btnStepMode: document.getElementById('btn-step-mode'),
+            btnNextPhase: document.getElementById('btn-next-phase'),
+            liveStageBanner: document.getElementById('live-stage-banner'),
+            anodeElectronCount: document.getElementById('anode-electron-count'),
+            gainMultiplierText: document.getElementById('gain-multiplier-text'),
+            peakMvLabel: document.getElementById('peak-mv-label'),
+            pmtCanvas: document.getElementById('pmt-canvas'),
+            scopeCanvas: document.getElementById('scope-canvas')
+        };
+
+        const pmtCtx = dom.pmtCanvas.getContext('2d');
+        const scopeCtx = dom.scopeCanvas.getContext('2d');
+
+        // =========================================================================
+        // CÁLCULOS DE TENSIÓN POR ETAPA Y GANANCIA DE MULTIPLICACIÓN
+        // =========================================================================
+        function getPMTPhysics() {
+            const totalVolts = Math.round(state.hv_kV * 1000); // 1000 V a 2000 V
+            // 7 intervalos iguales en la cadena divisora de resistencias R:
+            // Fotocátodo (0V) -> D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> Ánodo (totalVolts)
+            const stepVolts = Math.round(totalVolts / (NUM_DYNODES + 1));
+
+            // Factor de emisión secundaria delta (electrones arrancados por cada electrón incidente):
+            // A 1.0 kV -> delta = 2.0 | A 1.4 kV -> delta = 3.0 | A 2.0 kV -> delta = 4.5
+            const delta = 2.0 + ((state.hv_kV - 1.0) / 1.0) * 2.5;
+            const totalGain = Math.round(Math.pow(delta, NUM_DYNODES));
+
+            // Voltajes de cada electrodo: [Fotocátodo, D1, D2, D3, D4, D5, D6, Ánodo]
+            const voltages = [];
+            for (let i = 0; i <= NUM_DYNODES + 1; i++) {
+                voltages.push(i === NUM_DYNODES + 1 ? totalVolts : i * stepVolts);
+            }
+
+            return { totalVolts, stepVolts, delta, totalGain, voltages };
+        }
+
+        // =========================================================================
+        // CONTROLES DE USUARIO
+        // =========================================================================
+        dom.hvSlider.addEventListener('input', (e) => {
+            state.hv_kV = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        function updateUI() {
+            const phys = getPMTPhysics();
+            dom.hvVal.textContent = `${state.hv_kV.toFixed(2)} kV (${phys.totalVolts} V)`;
+            dom.stepVoltLabel.textContent = `+${phys.stepVolts} V`;
+            dom.deltaLabel.textContent = `δ = ${phys.delta.toFixed(1)} e⁻ / choque`;
+            dom.headerGainPill.textContent = `1 Fotón → ${phys.totalGain.toLocaleString('es-ES')} e⁻ (Ganancia: ${phys.totalGain.toLocaleString('es-ES')}×)`;
+            dom.gainMultiplierText.textContent = `${phys.totalGain.toLocaleString('es-ES')} ×`;
+        }
+
+        function fireSinglePhoton() {
+            // Reiniciar hitos de pausa si estaba en modo paso a paso
+            state.pausedMilestones.clear();
+            state.isPausedForPhase = false;
+            dom.btnNextPhase.classList.add('hidden');
+            setHighlightedPhaseCard(1);
+
+            state.photons.push({
+                progress: 0, // 0 a 1 hasta golpear el fotocátodo
+                waveOffset: Math.random() * Math.PI * 2
+            });
+        }
+
+        function toggleContinuousMode() {
+            state.continuousMode = !state.continuousMode;
+            if (state.continuousMode) {
+                // Desactivar paso a paso si se activa luz continua
+                if (state.stepByStep) toggleStepByStepMode();
+                dom.btnContinuous.className = "py-2.5 px-3 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/60 transition-all cursor-pointer flex items-center justify-center gap-1.5";
+                dom.contDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                dom.contText.textContent = "Luz continua: ON";
+                fireSinglePhoton();
+            } else {
+                dom.btnContinuous.className = "py-2.5 px-3 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center justify-center gap-1.5";
+                dom.contDot.className = "w-2 h-2 rounded-full bg-slate-500";
+                dom.contText.textContent = "Luz continua: OFF";
+            }
+        }
+
+        function setSpeedMode(mode) {
+            state.speedMode = mode;
+            if (mode === 'slow') {
+                dom.btnSpeedSlow.className = "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 shadow-sm cursor-pointer";
+                dom.btnSpeedNormal.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer";
+            } else {
+                dom.btnSpeedNormal.className = "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-sky-400 text-slate-950 shadow-sm cursor-pointer";
+                dom.btnSpeedSlow.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer";
+            }
+        }
+
+        function toggleStepByStepMode() {
+            state.stepByStep = !state.stepByStep;
+            if (state.stepByStep) {
+                if (state.continuousMode) toggleContinuousMode();
+                dom.btnStepMode.className = "w-full py-1.5 px-3 rounded-lg text-xs font-extrabold bg-indigo-500 text-white shadow-sm transition-all cursor-pointer";
+                dom.btnStepMode.textContent = "⏸️ Paso a paso (Fases 1→4): ON";
+                if (state.photons.length === 0 && state.packets.length === 0) {
+                    fireSinglePhoton();
+                }
+            } else {
+                state.isPausedForPhase = false;
+                dom.btnNextPhase.classList.add('hidden');
+                dom.btnStepMode.className = "w-full py-1.5 px-3 rounded-lg text-xs font-extrabold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/60 transition-all cursor-pointer";
+                dom.btnStepMode.textContent = "⏸️ Paso a paso (Fases 1→4): OFF";
+            }
+        }
+
+        function resumeNextPhase() {
+            state.isPausedForPhase = false;
+            dom.btnNextPhase.classList.add('hidden');
+        }
+
+        function setHighlightedPhaseCard(phaseNum) {
+            state.currentPhase = phaseNum;
+            const banners = {
+                0: "Listo para detectar fotones — Pulsa «Lanzar 1 Fotón»",
+                1: "FASE 1: El fotón golpea el Fotocátodo y arranca 1 Fotoelectrón",
+                2: "FASE 2: El voltaje positivo creciente atrae y acelera al electrón",
+                3: "FASE 3: Cascada en zig-zag — cada dinodo multiplica los electrones",
+                4: "FASE 4: El Ánodo recoge la avalancha y genera el pulso de Salida"
+            };
+            dom.liveStageBanner.textContent = banners[phaseNum] || banners[0];
+
+            for (let i = 1; i <= 4; i++) {
+                const card = document.getElementById('card-phase-' + i);
+                if (i === phaseNum) {
+                    card.className = "bg-slate-800/95 rounded-2xl border-2 border-amber-400 p-4 shadow-xl transition-all";
+                } else {
+                    card.className = "bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-lg transition-all opacity-80";
+                }
+            }
+        }
+
+        // =========================================================================
+        // GEOMETRÍA DEL TUBO FOTOMULTIPLICADOR (COMO EN LA IMAGEN DE ESTUDIO)
+        // =========================================================================
+        function getPMTGeometry(w, h) {
+            // Tubo de vidrio hermético central
+            const tubeX = w * 0.14;
+            const tubeY = h * 0.14;
+            const tubeW = w * 0.62;
+            const tubeH = h * 0.56;
+
+            // Fotocátodo vertical a la izquierda dentro del tubo
+            const cathodeX = tubeX + 26;
+            const cathodeY = tubeY + tubeH * 0.42;
+            const cathodeH = tubeH * 0.56;
+
+            // Coordenadas de los 6 Dinodos curvos en zig-zag (D1 arriba, D2 abajo, D3 arriba, D4 abajo, D5 arriba, D6 abajo)
+            const dynodes = [];
+            const startX = cathodeX + 75;
+            const endX = tubeX + tubeW - 95;
+            const topY = tubeY + tubeH * 0.25;
+            const botY = tubeY + tubeH * 0.72;
+
+            for (let i = 0; i < NUM_DYNODES; i++) {
+                const isTop = (i % 2 === 0);
+                const dx = startX + ((endX - startX) / (NUM_DYNODES - 1)) * i;
+                const dy = isTop ? topY : botY;
+                dynodes.push({
+                    index: i + 1,
+                    x: dx,
+                    y: dy,
+                    isTop
+                });
+            }
+
+            // Ánodo colector a la derecha del último dinodo
+            const anodeX = tubeX + tubeW - 34;
+            const anodeY = tubeY + tubeH * 0.45;
+
+            // Cadena divisora de resistencias R en la parte inferior (debajo del tubo)
+            const chainY = h * 0.80;
+            const hvSourceY = h * 0.92;
+
+            // Circuito exterior de Salida y resistencia Rs a la derecha
+            const outLineX = tubeX + tubeW + 48;
+            const outTerminalX = w - 26;
+
+            return {
+                tubeX, tubeY, tubeW, tubeH,
+                cathodeX, cathodeY, cathodeH,
+                dynodes,
+                anodeX, anodeY,
+                chainY, hvSourceY,
+                outLineX, outTerminalX
+            };
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE LA SIMULACIÓN (FOTONES Y CASCADA DE ELECTRONES)
+        // =========================================================================
+        function updateSimulation(dt) {
+            state.time += dt;
+
+            // Decaimiento suave de la señal de salida en el osciloscopio
+            state.currentPulseSignal *= Math.pow(0.06, dt);
+            state.scopeHistory.push(state.currentPulseSignal);
+            if (state.scopeHistory.length > 140) state.scopeHistory.shift();
+
+            const peakMv = state.currentPulseSignal * 120; // hasta ~120 mV
+            dom.peakMvLabel.textContent = `${peakMv.toFixed(1)} mV`;
+
+            if (state.isPausedForPhase) return;
+
+            // Emisión periódica si está activo el modo "Luz continua"
+            if (state.continuousMode) {
+                state.continuousTimer += dt;
+                const interval = state.speedMode === 'slow' ? 1.5 : 0.75;
+                if (state.continuousTimer >= interval) {
+                    state.continuousTimer = 0;
+                    fireSinglePhoton();
+                }
+            }
+
+            const phys = getPMTPhysics();
+            const speedFactor = (state.speedMode === 'slow' ? 0.65 : 1.55) * (0.85 + (state.hv_kV - 1.0) * 0.5);
+
+            // 1. Actualizar fotones rojos entrando hacia el Fotocátodo
+            for (let i = state.photons.length - 1; i >= 0; i--) {
+                const ph = state.photons[i];
+                ph.progress += dt * speedFactor * 1.15;
+                setHighlightedPhaseCard(1);
+
+                // Pausa didáctica en Fase 1 justo antes de chocar con el Fotocátodo
+                if (state.stepByStep && ph.progress >= 0.92 && !state.pausedMilestones.has('phase1')) {
+                    state.pausedMilestones.add('phase1');
+                    state.isPausedForPhase = true;
+                    dom.btnNextPhase.classList.remove('hidden');
+                    dom.btnNextPhase.textContent = "Fase 1: Efecto Fotoeléctrico → Continuar ➡️";
+                    return;
+                }
+
+                if (ph.progress >= 1.0) {
+                    // Impacto en el Fotocátodo -> arranca 1 Fotoelectrón hacia el Dinodo 1
+                    state.impacts.push({ stage: 0, alpha: 1.0, radius: 4 });
+                    state.packets.push({
+                        stage: 0,        // 0 = Fotocátodo -> D1, 1 = D1 -> D2, ..., 6 = D6 -> Ánodo
+                        progress: 0,
+                        electronCount: 1 // Arranca exactamente 1 fotoelectrón
+                    });
+                    state.photons.splice(i, 1);
+                }
+            }
+
+            // 2. Actualizar paquetes de electrones en cascada por los dinodos
+            for (let i = state.packets.length - 1; i >= 0; i--) {
+                const pkt = state.packets[i];
+                pkt.progress += dt * speedFactor * 1.35;
+
+                // Actualizar fase pedagógica activa según la etapa del paquete
+                if (pkt.stage === 0) {
+                    setHighlightedPhaseCard(2);
+                    if (state.stepByStep && pkt.progress >= 0.55 && !state.pausedMilestones.has('phase2')) {
+                        state.pausedMilestones.add('phase2');
+                        state.isPausedForPhase = true;
+                        dom.btnNextPhase.classList.remove('hidden');
+                        dom.btnNextPhase.textContent = "Fase 2: Atracción por Voltaje (+V) → Continuar ➡️";
+                        return;
+                    }
+                } else if (pkt.stage >= 1 && pkt.stage <= NUM_DYNODES - 1) {
+                    setHighlightedPhaseCard(3);
+                    if (state.stepByStep && pkt.stage === 3 && pkt.progress >= 0.5 && !state.pausedMilestones.has('phase3')) {
+                        state.pausedMilestones.add('phase3');
+                        state.isPausedForPhase = true;
+                        dom.btnNextPhase.classList.remove('hidden');
+                        dom.btnNextPhase.textContent = "Fase 3: Cascada Secundaria → Continuar ➡️";
+                        return;
+                    }
+                } else {
+                    setHighlightedPhaseCard(4);
+                }
+
+                if (pkt.progress >= 1.0) {
+                    if (pkt.stage < NUM_DYNODES) {
+                        // Choca contra el Dinodo (pkt.stage + 1) y multiplica los electrones por delta
+                        const nextStage = pkt.stage + 1;
+                        const multipliedCount = Math.round(pkt.electronCount * phys.delta);
+                        state.impacts.push({ stage: nextStage, alpha: 1.0, radius: 5 });
+
+                        state.packets.push({
+                            stage: nextStage,
+                            progress: 0,
+                            electronCount: multipliedCount
+                        });
+                    } else {
+                        // Choca contra el ÁNODO -> recogida final y pulso eléctrico en Rs
+                        state.impacts.push({ stage: NUM_DYNODES + 1, alpha: 1.0, radius: 7 });
+                        state.lastAnodeCount = pkt.electronCount;
+                        dom.anodeElectronCount.textContent = `${pkt.electronCount.toLocaleString('es-ES')} e⁻`;
+
+                        // Generar pico proporcional en el osciloscopio de Salida
+                        const normalizedPulse = Math.min(1.0, pkt.electronCount / 3200);
+                        state.currentPulseSignal = Math.min(1.0, state.currentPulseSignal + 0.35 + normalizedPulse * 0.65);
+
+                        if (state.stepByStep && !state.pausedMilestones.has('phase4')) {
+                            state.pausedMilestones.add('phase4');
+                            state.isPausedForPhase = true;
+                            dom.btnNextPhase.classList.remove('hidden');
+                            dom.btnNextPhase.textContent = "Fase 4: Pulso en Salida (Rs) ✔ Finalizar";
+                        }
+                    }
+                    state.packets.splice(i, 1);
+                }
+            }
+
+            // 3. Actualizar destellos en electrodos
+            for (let i = state.impacts.length - 1; i >= 0; i--) {
+                const imp = state.impacts[i];
+                imp.radius += dt * 32;
+                imp.alpha -= dt * 2.2;
+                if (imp.alpha <= 0) state.impacts.splice(i, 1);
+            }
+        }
+
+        // =========================================================================
+        // DIBUJO PRINCIPAL DEL TUBO FOTOMULTIPLICADOR Y CADENA DE RESISTENCIAS
+        // =========================================================================
+        function getElectrodePoint(g, stageIdx) {
+            // stageIdx: 0 = Fotocátodo, 1..6 = Dinodos 1..6, 7 = Ánodo
+            if (stageIdx === 0) return { x: g.cathodeX + 4, y: g.cathodeY };
+            if (stageIdx === NUM_DYNODES + 1) return { x: g.anodeX - 4, y: g.anodeY };
+            const d = g.dynodes[stageIdx - 1];
+            return { x: d.x, y: d.y + (d.isTop ? 6 : -6) };
+        }
+
+        function drawPMTScene() {
+            const rect = dom.pmtCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            pmtCtx.clearRect(0, 0, w, h);
+
+            const g = getPMTGeometry(w, h);
+            const phys = getPMTPhysics();
+
+            // Fondo limpio con cuadrícula sutil
+            pmtCtx.fillStyle = '#070d1a';
+            pmtCtx.fillRect(0, 0, w, h);
+
+            // 1. DIBUJAR EL TUBO DE VACÍO DE CRISTAL (CONTORNO REDONDEADO)
+            pmtCtx.save();
+            const tubeGrad = pmtCtx.createLinearGradient(g.tubeX, g.tubeY, g.tubeX + g.tubeW, g.tubeY);
+            tubeGrad.addColorStop(0, 'rgba(30, 41, 59, 0.45)');
+            tubeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+            pmtCtx.fillStyle = tubeGrad;
+            pmtCtx.strokeStyle = '#64748b';
+            pmtCtx.lineWidth = 2.5;
+            pmtCtx.beginPath();
+            pmtCtx.roundRect(g.tubeX, g.tubeY, g.tubeW, g.tubeH, 26);
+            pmtCtx.fill();
+            pmtCtx.stroke();
+
+            // Etiqueta superior "Dinodos" con líneas guía hacia los dinodos superiores (como en la imagen)
+            pmtCtx.fillStyle = '#cbd5e1';
+            pmtCtx.font = 'bold 12px Inter, sans-serif';
+            pmtCtx.textAlign = 'center';
+            const dynodeTitleX = g.tubeX + g.tubeW * 0.48;
+            const dynodeTitleY = g.tubeY - 14;
+            pmtCtx.fillText('Dinodos (electrodos multiplicadores)', dynodeTitleX, dynodeTitleY);
+
+            g.dynodes.filter(d => d.isTop).forEach(d => {
+                pmtCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+                pmtCtx.lineWidth = 1;
+                pmtCtx.beginPath();
+                pmtCtx.moveTo(dynodeTitleX, dynodeTitleY + 4);
+                pmtCtx.lineTo(d.x, d.y - 14);
+                pmtCtx.stroke();
+            });
+            pmtCtx.restore();
+
+            // 2. FOTOCÁTODO A LA IZQUIERDA (0 V)
+            pmtCtx.fillStyle = '#94a3b8';
+            pmtCtx.fillRect(g.cathodeX - 4, g.cathodeY - g.cathodeH * 0.5, 8, g.cathodeH);
+            pmtCtx.fillStyle = '#e2e8f0';
+            pmtCtx.font = 'bold 11.5px Inter, sans-serif';
+            pmtCtx.textAlign = 'right';
+            pmtCtx.fillText('Fotocátodo', g.tubeX - 10, g.cathodeY + g.cathodeH * 0.42);
+            pmtCtx.fillStyle = '#94a3b8';
+            pmtCtx.font = 'bold 10.5px JetBrains Mono, monospace';
+            pmtCtx.fillText('0 V', g.cathodeX + 6, g.cathodeY - g.cathodeH * 0.5 - 8);
+
+            // 3. DIBUJAR LOS 6 DINODOS CURVOS EN ZIG-ZAG Y SU VOLTAJE PROGRESIVO
+            g.dynodes.forEach((d, idx) => {
+                const vVal = phys.voltages[idx + 1];
+
+                pmtCtx.save();
+                pmtCtx.translate(d.x, d.y);
+                // Curva cóncava enfrentada hacia el flujo de electrones
+                pmtCtx.strokeStyle = '#38bdf8';
+                pmtCtx.lineWidth = 4;
+                pmtCtx.lineCap = 'round';
+                pmtCtx.beginPath();
+                if (d.isTop) {
+                    pmtCtx.arc(0, -10, 18, 0.25 * Math.PI, 0.75 * Math.PI);
+                } else {
+                    pmtCtx.arc(0, 10, 18, 1.25 * Math.PI, 1.75 * Math.PI);
+                }
+                pmtCtx.stroke();
+
+                // Cartel del voltaje progresivo encima/debajo de cada dinodo
+                pmtCtx.fillStyle = '#fbbf24';
+                pmtCtx.font = 'bold 10.5px JetBrains Mono, monospace';
+                pmtCtx.textAlign = 'center';
+                const vOffsetY = d.isTop ? -14 : 24;
+                pmtCtx.fillText(`+${vVal}V`, 0, vOffsetY);
+                pmtCtx.restore();
+            });
+
+            // 4. ÁNODO COLECTOR A LA DERECHA (+HV)
+            pmtCtx.save();
+            pmtCtx.translate(g.anodeX, g.anodeY);
+            pmtCtx.strokeStyle = '#34d399';
+            pmtCtx.lineWidth = 4.5;
+            pmtCtx.lineCap = 'round';
+            pmtCtx.beginPath();
+            pmtCtx.arc(10, 0, 20, 0.72 * Math.PI, 1.28 * Math.PI);
+            pmtCtx.stroke();
+
+            pmtCtx.fillStyle = '#34d399';
+            pmtCtx.font = 'bold 11px Inter, sans-serif';
+            pmtCtx.textAlign = 'center';
+            pmtCtx.fillText('Ánodo', 0, -28);
+            pmtCtx.font = 'bold 10.5px JetBrains Mono, monospace';
+            pmtCtx.fillText(`+${phys.totalVolts}V`, 0, -16);
+            pmtCtx.restore();
+
+            // 5. CADENA DIVISORA DE RESISTENCIAS R EN LA PARTE INFERIOR (COMO EN LA IMAGEN)
+            drawResistorDividerChain(g, phys);
+
+            // 6. CIRCUITO DE SALIDA Y RESISTENCIA Rs A LA DERECHA
+            drawOutputCircuit(g);
+
+            // 7. GUÍA TENUE DE TRAYECTORIA EN ZIG-ZAG
+            pmtCtx.save();
+            pmtCtx.setLineDash([4, 5]);
+            pmtCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+            pmtCtx.lineWidth = 1.5;
+            pmtCtx.beginPath();
+            for (let s = 0; s <= NUM_DYNODES + 1; s++) {
+                const pt = getElectrodePoint(g, s);
+                if (s === 0) pmtCtx.moveTo(pt.x, pt.y);
+                else pmtCtx.lineTo(pt.x, pt.y);
+            }
+            pmtCtx.stroke();
+            pmtCtx.restore();
+
+            // 8. DIBUJAR DESTELLOS DE IMPACTO EN ELECTRODOS
+            state.impacts.forEach(imp => {
+                const pt = getElectrodePoint(g, imp.stage);
+                pmtCtx.save();
+                pmtCtx.globalAlpha = Math.max(0, imp.alpha);
+                pmtCtx.beginPath();
+                pmtCtx.arc(pt.x, pt.y, imp.radius, 0, Math.PI * 2);
+                pmtCtx.strokeStyle = imp.stage === 0 ? '#fb7185' : (imp.stage === NUM_DYNODES + 1 ? '#34d399' : '#38bdf8');
+                pmtCtx.lineWidth = 2.5;
+                pmtCtx.stroke();
+                pmtCtx.restore();
+            });
+
+            // 9. DIBUJAR FOTONES ROJOS ONDULADOS ENTRANDO POR LA IZQUIERDA
+            state.photons.forEach(ph => {
+                const startX = 18;
+                const endX = g.cathodeX - 6;
+                const currX = startX + (endX - startX) * ph.progress;
+                const currY = g.cathodeY - 12;
+
+                pmtCtx.save();
+                pmtCtx.strokeStyle = '#f43f5e';
+                pmtCtx.lineWidth = 2.8;
+                pmtCtx.shadowColor = '#f43f5e';
+                pmtCtx.shadowBlur = 10;
+                pmtCtx.beginPath();
+                const waveLen = 46;
+                for (let dx = -waveLen; dx <= 0; dx += 2) {
+                    const wx = currX + dx;
+                    if (wx >= startX) {
+                        const wy = currY + Math.sin((dx * 0.28) - state.time * 16 + ph.waveOffset) * 8;
+                        if (dx === -waveLen) pmtCtx.moveTo(wx, wy);
+                        else pmtCtx.lineTo(wx, wy);
+                    }
+                }
+                pmtCtx.stroke();
+
+                // Punta de flecha del fotón
+                pmtCtx.fillStyle = '#fb7185';
+                pmtCtx.beginPath();
+                pmtCtx.moveTo(currX + 4, currY);
+                pmtCtx.lineTo(currX - 5, currY - 4);
+                pmtCtx.lineTo(currX - 5, currY + 4);
+                pmtCtx.closePath();
+                pmtCtx.fill();
+
+                pmtCtx.fillStyle = '#fda4af';
+                pmtCtx.font = 'bold 11px Inter, sans-serif';
+                pmtCtx.textAlign = 'center';
+                pmtCtx.fillText('Fotón', currX - 18, currY - 16);
+                pmtCtx.restore();
+            });
+
+            // 10. DIBUJAR CASCADA DE ELECTRONES SECUNDARIOS EN ZIG-ZAG
+            state.packets.forEach(pkt => {
+                const pA = getElectrodePoint(g, pkt.stage);
+                const pB = getElectrodePoint(g, pkt.stage + 1);
+
+                // Haz azul brillante cuya anchura crece con el número de electrones (como en la imagen)
+                const beamWidth = Math.min(18, 2 + Math.log2(pkt.electronCount + 1) * 1.9);
+                const headX = pA.x + (pB.x - pA.x) * pkt.progress;
+                const headY = pA.y + (pB.y - pA.y) * pkt.progress;
+
+                pmtCtx.save();
+                // Estela luminosa de electrones
+                const grad = pmtCtx.createLinearGradient(pA.x, pA.y, headX, headY);
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0.72)');
+                pmtCtx.strokeStyle = grad;
+                pmtCtx.lineWidth = beamWidth;
+                pmtCtx.lineCap = 'round';
+                pmtCtx.beginPath();
+                pmtCtx.moveTo(pA.x, pA.y);
+                pmtCtx.lineTo(headX, headY);
+                pmtCtx.stroke();
+
+                // Bolitas individuales de electrones en el frente del paquete
+                const visualDots = Math.min(16, pkt.electronCount);
+                for (let k = 0; k < visualDots; k++) {
+                    const spread = (k - (visualDots - 1) / 2) * (beamWidth / Math.max(1, visualDots)) * 1.1;
+                    const lag = (k % 3) * 3.5;
+                    const angle = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+                    const perpX = -Math.sin(angle) * spread;
+                    const perpY = Math.cos(angle) * spread;
+                    const dx = headX - Math.cos(angle) * lag + perpX;
+                    const dy = headY - Math.sin(angle) * lag + perpY;
+
+                    pmtCtx.beginPath();
+                    pmtCtx.arc(dx, dy, 3.3, 0, Math.PI * 2);
+                    pmtCtx.fillStyle = '#e0f2fe';
+                    pmtCtx.fill();
+                }
+
+                // Etiqueta flotante del número de electrones en ese tramo
+                pmtCtx.fillStyle = '#7dd3fc';
+                pmtCtx.font = 'bold 10.5px JetBrains Mono, monospace';
+                pmtCtx.textAlign = 'center';
+                const labelText = pkt.stage === 0 ? '1 Fotoelectrón' : `${pkt.electronCount} e⁻`;
+                pmtCtx.fillText(labelText, headX, headY - beamWidth * 0.6 - 8);
+                pmtCtx.restore();
+            });
+        }
+
+        function drawResistorDividerChain(g, phys) {
+            // Dibuja los puntos de conexión desde Fotocátodo, cada Dinodo y Ánodo hacia la cadena de resistencias R
+            const nodes = [];
+            for (let s = 0; s <= NUM_DYNODES + 1; s++) {
+                const pt = getElectrodePoint(g, s);
+                nodes.push({ x: pt.x, topY: pt.y });
+            }
+
+            pmtCtx.save();
+            pmtCtx.strokeStyle = '#64748b';
+            pmtCtx.lineWidth = 1.6;
+
+            // Cables verticales bajando desde cada electrodo hasta la cadena divisora
+            nodes.forEach((n, idx) => {
+                pmtCtx.beginPath();
+                pmtCtx.moveTo(n.x, n.topY);
+                pmtCtx.lineTo(n.x, g.chainY);
+                pmtCtx.stroke();
+
+                // Resistencia R entre nodo idx y nodo idx+1
+                if (idx < nodes.length - 1) {
+                    const nextX = nodes[idx + 1].x;
+                    const midX = (n.x + nextX) * 0.5;
+                    const resW = Math.min(28, (nextX - n.x) * 0.58);
+
+                    pmtCtx.beginPath();
+                    pmtCtx.moveTo(n.x, g.chainY);
+                    pmtCtx.lineTo(midX - resW * 0.5, g.chainY);
+                    pmtCtx.stroke();
+
+                    pmtCtx.fillStyle = '#1e293b';
+                    pmtCtx.strokeStyle = '#94a3b8';
+                    pmtCtx.strokeRect(midX - resW * 0.5, g.chainY - 6, resW, 12);
+                    pmtCtx.fillRect(midX - resW * 0.5, g.chainY - 6, resW, 12);
+
+                    pmtCtx.fillStyle = '#cbd5e1';
+                    pmtCtx.font = 'italic bold 10px Inter, sans-serif';
+                    pmtCtx.textAlign = 'center';
+                    pmtCtx.fillText('R', midX, g.chainY - 10);
+
+                    pmtCtx.beginPath();
+                    pmtCtx.moveTo(midX + resW * 0.5, g.chainY);
+                    pmtCtx.lineTo(nextX, g.chainY);
+                    pmtCtx.stroke();
+                }
+            });
+
+            // Conexión a la fuente de Alto Voltaje abajo ("Potencial acelerador 1 - 2 kV")
+            const leftX = nodes[0].x;
+            const rightX = nodes[nodes.length - 1].x;
+            const centerX = (leftX + rightX) * 0.5;
+
+            pmtCtx.beginPath();
+            pmtCtx.moveTo(leftX, g.chainY);
+            pmtCtx.lineTo(leftX, g.hvSourceY);
+            pmtCtx.lineTo(centerX - 18, g.hvSourceY);
+
+            pmtCtx.moveTo(rightX, g.chainY);
+            pmtCtx.lineTo(rightX, g.hvSourceY);
+            pmtCtx.lineTo(centerX + 18, g.hvSourceY);
+            pmtCtx.stroke();
+
+            // Bornes - y + de la fuente HV
+            pmtCtx.beginPath();
+            pmtCtx.arc(centerX - 18, g.hvSourceY, 4.5, 0, Math.PI * 2);
+            pmtCtx.arc(centerX + 18, g.hvSourceY, 4.5, 0, Math.PI * 2);
+            pmtCtx.fillStyle = '#0f172a';
+            pmtCtx.fill();
+            pmtCtx.strokeStyle = '#38bdf8';
+            pmtCtx.stroke();
+
+            pmtCtx.fillStyle = '#94a3b8';
+            pmtCtx.font = 'bold 12px Inter, sans-serif';
+            pmtCtx.textAlign = 'center';
+            pmtCtx.fillText('–', centerX - 18, g.hvSourceY - 10);
+            pmtCtx.fillStyle = '#38bdf8';
+            pmtCtx.fillText('+', centerX + 18, g.hvSourceY - 10);
+
+            pmtCtx.fillStyle = '#e2e8f0';
+            pmtCtx.font = 'bold 11.5px Inter, sans-serif';
+            pmtCtx.fillText(`Potencial acelerador: ${state.hv_kV.toFixed(2)} kV`, centerX, g.hvSourceY + 17);
+            pmtCtx.restore();
+        }
+
+        function drawOutputCircuit(g) {
+            pmtCtx.save();
+            pmtCtx.strokeStyle = state.currentPulseSignal > 0.08 ? '#34d399' : '#64748b';
+            pmtCtx.lineWidth = 2;
+
+            // Cable desde el Ánodo hacia el exterior derecho
+            pmtCtx.beginPath();
+            pmtCtx.moveTo(g.anodeX, g.anodeY);
+            pmtCtx.lineTo(g.outTerminalX, g.anodeY);
+
+            // Rama vertical con Resistencia de carga Rs hacia tierra (GND)
+            const rsTopY = g.anodeY + 26;
+            const rsBotY = rsTopY + 34;
+            const gndY = g.hvSourceY;
+
+            pmtCtx.moveTo(g.outLineX, g.anodeY);
+            pmtCtx.lineTo(g.outLineX, rsTopY);
+            pmtCtx.moveTo(g.outLineX, rsBotY);
+            pmtCtx.lineTo(g.outLineX, gndY);
+            pmtCtx.lineTo(g.outTerminalX, gndY);
+            pmtCtx.stroke();
+
+            // Rectángulo de resistencia Rs
+            pmtCtx.fillStyle = '#1e293b';
+            pmtCtx.strokeStyle = '#34d399';
+            pmtCtx.fillRect(g.outLineX - 7, rsTopY, 14, rsBotY - rsTopY);
+            pmtCtx.strokeRect(g.outLineX - 7, rsTopY, 14, rsBotY - rsTopY);
+
+            pmtCtx.fillStyle = '#cbd5e1';
+            pmtCtx.font = 'italic bold 11px Inter, sans-serif';
+            pmtCtx.textAlign = 'left';
+            pmtCtx.fillText('Rs', g.outLineX + 11, (rsTopY + rsBotY) * 0.5 + 4);
+
+            // Símbolo de Tierra debajo de Rs
+            pmtCtx.strokeStyle = '#64748b';
+            pmtCtx.beginPath();
+            pmtCtx.moveTo(g.outLineX - 10, gndY + 6);
+            pmtCtx.lineTo(g.outLineX + 10, gndY + 6);
+            pmtCtx.moveTo(g.outLineX - 6, gndY + 11);
+            pmtCtx.lineTo(g.outLineX + 6, gndY + 11);
+            pmtCtx.stroke();
+
+            // Bornes de "Salida"
+            pmtCtx.fillStyle = '#34d399';
+            pmtCtx.font = 'bold 12px Inter, sans-serif';
+            pmtCtx.textAlign = 'right';
+            pmtCtx.fillText('Salida', g.outTerminalX - 6, (g.anodeY + gndY) * 0.5 + 4);
+            pmtCtx.restore();
+        }
+
+        // =========================================================================
+        // DIBUJO DEL MINI OSCILOSCOPIO DE SALIDA (Rs)
+        // =========================================================================
+        function drawOscilloscope() {
+            const rect = dom.scopeCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            scopeCtx.clearRect(0, 0, w, h);
+
+            scopeCtx.fillStyle = '#050914';
+            scopeCtx.fillRect(0, 0, w, h);
+
+            // Rejilla verde tenue tipo osciloscopio
+            scopeCtx.strokeStyle = 'rgba(52, 211, 153, 0.12)';
+            scopeCtx.lineWidth = 1;
+            for (let x = 0; x < w; x += 24) {
+                scopeCtx.beginPath();
+                scopeCtx.moveTo(x, 0);
+                scopeCtx.lineTo(x, h);
+                scopeCtx.stroke();
+            }
+            for (let y = 0; y < h; y += 24) {
+                scopeCtx.beginPath();
+                scopeCtx.moveTo(0, y);
+                scopeCtx.lineTo(w, y);
+                scopeCtx.stroke();
+            }
+
+            // Línea base 0 V (arriba, ya que los pulsos de ánodo son negativos/hacia abajo)
+            const baseY = 24;
+            scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            scopeCtx.setLineDash([3, 3]);
+            scopeCtx.beginPath();
+            scopeCtx.moveTo(0, baseY);
+            scopeCtx.lineTo(w, baseY);
+            scopeCtx.stroke();
+            scopeCtx.setLineDash([]);
+
+            // Trazo brillante del pulso de salida
+            scopeCtx.save();
+            scopeCtx.strokeStyle = '#34d399';
+            scopeCtx.shadowColor = '#10b981';
+            scopeCtx.shadowBlur = 8;
+            scopeCtx.lineWidth = 2.4;
+            scopeCtx.beginPath();
+
+            const len = state.scopeHistory.length;
+            for (let i = 0; i < len; i++) {
+                const x = (i / (len - 1)) * w;
+                const val = state.scopeHistory[i];
+                const y = baseY + val * (h - 42);
+                if (i === 0) scopeCtx.moveTo(x, y);
+                else scopeCtx.lineTo(x, y);
+            }
+            scopeCtx.stroke();
+            scopeCtx.restore();
+        }
+
+        // =========================================================================
+        // REDIMENSIONADO Y BUCLE DE ANIMACIÓN
+        // =========================================================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            const r1 = dom.pmtCanvas.parentElement.getBoundingClientRect();
+            dom.pmtCanvas.width = r1.width * dpr;
+            dom.pmtCanvas.height = r1.height * dpr;
+            pmtCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const r2 = dom.scopeCanvas.parentElement.getBoundingClientRect();
+            dom.scopeCanvas.width = r2.width * dpr;
+            dom.scopeCanvas.height = r2.height * dpr;
+            scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        let lastTime = 0;
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            updateSimulation(dt);
+            drawPMTScene();
+            drawOscilloscope();
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            updateUI();
+            // Lanzar 1 fotón inicial al abrir para mostrar la cascada de inmediato
+            setTimeout(() => fireSinglePhoton(), 350);
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>

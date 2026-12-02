@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Interactivo: Fibra Óptica (Monomodo vs. Multimodo)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0f1d;
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 2px solid #0a0f1d;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 999px;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- ENCABEZADO COMPACTO -->
+    <header class="bg-[#111827]/95 border-b border-slate-800 px-4 py-3 sm:px-6 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-amber-500 text-slate-950 flex items-center justify-center font-black text-base shadow-lg shadow-cyan-500/20 shrink-0">
+                    FO
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">
+                        Laboratorio Interactivo: Fibra Óptica (Monomodo vs. Multimodo)
+                    </h1>
+                    <p class="text-xs text-slate-400">
+                        Reflexión total interna, dispersión modal, ángulo crítico y estructura en 3 capas (<span class="mono text-cyan-300 font-bold">n<sub>núcleo</sub> &gt; n<sub>revestimiento</sub></span>)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Selector de 3 Pestañas Claras -->
+            <nav class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 bg-[#0a0f1d] p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+                <button id="tab-btn-compare" onclick="switchTab('compare')"
+                    class="px-3 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center">
+                    1. Comparativa: Monomodo vs. Multimodo
+                </button>
+                <button id="tab-btn-cone" onclick="switchTab('cone')"
+                    class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    2. Ángulo Crítico y Cono de Aceptación
+                </button>
+                <button id="tab-btn-layers" onclick="switchTab('layers')"
+                    class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center">
+                    3. Estructura 3D en Capas
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 1: COMPARATIVA MONOMODO VS MULTIMODO EN TIEMPO REAL               -->
+    <!-- ========================================================================= -->
+    <main id="view-compare" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- BARRA SUPERIOR DE CONTROLES -->
+        <section class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+            <!-- Botones de disparo y reproducción (5 columnas) -->
+            <div class="lg:col-span-5 flex flex-wrap items-center gap-2.5">
+                <button onclick="fireDigitalBurst()"
+                    class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 shadow-lg shadow-cyan-500/25 transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5">
+                    <span>⚡</span>
+                    <span>Disparar Pulso Digital (1-0-1)</span>
+                </button>
+
+                <button id="btn-cmp-cont" onclick="toggleCompareContinuous()"
+                    class="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5">
+                    <span id="cmp-cont-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="cmp-cont-label">Luz Continua</span>
+                </button>
+
+                <button id="btn-cmp-pause" onclick="toggleComparePause()"
+                    class="px-3 py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-all cursor-pointer">
+                    ⏸️ Pausa
+                </button>
+            </div>
+
+            <!-- Deslizador de Longitud de la Fibra (7 columnas) -->
+            <div class="lg:col-span-7 bg-[#0a0f1d] rounded-xl border border-slate-800 p-3 flex flex-col gap-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="fiber-length-slider" class="text-xs font-extrabold text-slate-200">
+                        📏 Longitud del enlace de fibra óptica:
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <span id="fiber-length-val" class="mono text-sm font-extrabold text-cyan-300 bg-cyan-950/90 border border-cyan-800 px-2.5 py-0.5 rounded-md">
+                            2.0 km
+                        </span>
+                        <span id="dispersion-status-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            Dispersión modal moderada
+                        </span>
+                    </div>
+                </div>
+                <input id="fiber-length-slider" type="range" min="0.2" max="10.0" step="0.2" value="2.0" class="w-full">
+                <div class="flex justify-between text-[10px] text-slate-400 mono">
+                    <span>0.2 km (CPD / Edificio)</span>
+                    <span>2 km (Límite Multimodo)</span>
+                    <span>5 km (Pulsos mezclados en MMF)</span>
+                    <span>10 km (Solo Monomodo)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- LIENZO PRINCIPAL DE COMPARATIVA APILADA (SMF ARRIBA vs MMF ABAJO + DETECTORES) -->
+        <section class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs sm:text-sm font-extrabold text-white">
+                    Propagación de la Luz y Señal Recibida en el Detector (Osciloscopio de Salida)
+                </h2>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-cyan-400 inline-block rounded"></span> Rayo Monomodo (directo)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 inline-block rounded"></span> Modo axial (0°)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-amber-400 inline-block rounded"></span> Modo medio</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-rose-400 inline-block rounded"></span> Modo ángulo alto (más rebotes = más retraso)</span>
+                </div>
+            </div>
+
+            <div class="w-full aspect-[16/9] min-h-[410px] bg-[#0a0f1d] rounded-xl border border-slate-800 overflow-hidden">
+                <canvas id="compare-canvas" class="w-full h-full block"></canvas>
+            </div>
+        </section>
+
+        <!-- DOS TARJETAS COMPARATIVAS INFERIORES -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Tarjeta Monomodo -->
+            <div class="bg-[#111827] rounded-2xl border-2 border-cyan-500/40 p-4 shadow-lg flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">
+                        🔵 Fibra Monomodo (SMF - Single-Mode)
+                    </span>
+                    <span class="mono text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                        Núcleo: 8–10 µm • n₁=1.468
+                    </span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Su núcleo es tan estrecho que <b>solo permite viajar a un único modo (rayo) de luz</b> casi recto por el eje central. Como todos los fotones recorren exactamente la misma distancia, <b>no existe dispersión modal</b> y los pulsos <b>1-0-1</b> llegan nítidos incluso tras <b>decenas o cientos de kilómetros</b>.
+                </p>
+                <div class="text-[11px] text-cyan-300 font-bold pt-1 border-t border-slate-800">
+                    Fuente: Láser puntual • Uso: Telecomunicaciones de larga distancia, cables submarinos, FTTH.
+                </div>
+            </div>
+
+            <!-- Tarjeta Multimodo -->
+            <div class="bg-[#111827] rounded-2xl border-2 border-amber-500/40 p-4 shadow-lg flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+                        🟠 Fibra Multimodo (MMF - Multi-Mode)
+                    </span>
+                    <span class="mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+                        Núcleo: 50–62.5 µm • n₁=1.480
+                    </span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Su núcleo ancho deja entrar <b>múltiples rayos con distintos ángulos</b>. El rayo axial recto llega <b>antes</b> que los rayos que rebotan en zig-zag (que recorren más camino). Este desfase ensancha y aplana el pulso de salida (<b>dispersión modal</b>), haciendo que a partir de unos kilómetros los bits <b>1-0-1</b> se solapen.
+                </p>
+                <div class="text-[11px] text-amber-300 font-bold pt-1 border-t border-slate-800">
+                    Fuente: LED / VCSEL económico • Uso: Distancias cortas (edificios, LAN, centros de datos/CPD).
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 2: LABORATORIO DE ÁNGULO CRÍTICO Y CONO DE ACEPTACIÓN             -->
+    <!-- ========================================================================= -->
+    <main id="view-cone" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- LIENZO CORTE LONGITUDINAL DE LA FIBRA CON LÁSER ARRASTRABLE (8 columnas) -->
+            <div class="lg:col-span-8 bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-white">
+                        Corte Longitudinal de la Fibra (Arrastra el láser o ajusta θ<sub>entrada</sub>)
+                    </span>
+                    <span id="cone-alarm-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">
+                        ✔ CONDUCE: Reflexión Total Interna
+                    </span>
+                </div>
+
+                <div class="w-full aspect-[16/10] min-h-[370px] bg-[#0a0f1d] rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="cone-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500/30 border border-emerald-400 inline-block"></span> Cono de Aceptación (θ<sub>max</sub>)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-white inline-block"></span> Normal interna (90°)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span> Núcleo (n₁)</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-indigo-500/50 inline-block"></span> Revestimiento (n₂ &lt; n₁)</span>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO DE CONTROLES Y FÓRMULAS EN VIVO (4 columnas) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 justify-between">
+
+                <!-- Control de Ángulo de Entrada theta_in -->
+                <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label for="entry-angle-slider" class="text-xs font-extrabold text-amber-300">
+                            🔦 Ángulo de entrada (θ<sub>entrada</sub>):
+                        </label>
+                        <span id="entry-angle-val" class="mono text-sm font-extrabold text-amber-300 bg-amber-950/90 border border-amber-700/60 px-2.5 py-0.5 rounded-md">
+                            10.0°
+                        </span>
+                    </div>
+                    <input id="entry-angle-slider" type="range" min="0" max="65" step="0.5" value="10" class="w-full">
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                        <button onclick="setEntryAnglePreset('inside')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/70 cursor-pointer">
+                            ✅ Dentro del cono (10°)
+                        </button>
+                        <button onclick="setEntryAnglePreset('outside')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-700/70 cursor-pointer">
+                            ❌ Fuera del cono (32°)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Índices de refracción n1 (Núcleo) y n2 (Revestimiento) -->
+                <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold mb-1">
+                            <span class="text-cyan-300">Índice del Núcleo (n₁):</span>
+                            <span id="n1-core-val" class="mono text-cyan-300">1.480</span>
+                        </div>
+                        <input id="n1-core-slider" type="range" min="1.42" max="1.65" step="0.005" value="1.48" class="w-full">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-extrabold mb-1">
+                            <span class="text-indigo-300">Índice del Revestimiento (n₂):</span>
+                            <span id="n2-clad-val" class="mono text-indigo-300">1.460</span>
+                        </div>
+                        <input id="n2-clad-slider" type="range" min="1.35" max="1.60" step="0.005" value="1.46" class="w-full">
+                    </div>
+                    <span class="text-[10.5px] text-slate-400">
+                        Condición indispensable: siempre debe cumplirse <b class="mono text-cyan-300">n₁ &gt; n₂</b>.
+                    </span>
+                </div>
+
+                <!-- Fórmulas y Resultados Numéricos en Tiempo Real -->
+                <div class="bg-[#111827] rounded-2xl border-2 border-cyan-500/40 p-4 shadow-xl flex flex-col gap-2.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-400">
+                        📐 Fórmulas y Ángulos en Vivo
+                    </span>
+
+                    <div class="bg-[#0a0f1d] rounded-xl border border-slate-800 p-2.5 flex flex-col gap-1.5 text-xs mono">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">NA = √(n₁² - n₂²):</span>
+                            <span id="na-val" class="font-extrabold text-emerald-300">0.242</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Ángulo Aceptación (θ<sub>max</sub>):</span>
+                            <span id="theta-max-val" class="font-extrabold text-emerald-300">14.0°</span>
+                        </div>
+                        <div class="flex justify-between border-t border-slate-800 pt-1.5">
+                            <span class="text-slate-400">Ángulo Crítico pared (θ<sub>c</sub>):</span>
+                            <span id="theta-crit-val" class="font-extrabold text-amber-300">80.6°</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Ángulo choque en pared:</span>
+                            <span id="wall-angle-val" class="font-extrabold text-cyan-300">83.3° (&gt; θc)</span>
+                        </div>
+                    </div>
+
+                    <p id="cone-explanation-text" class="text-xs text-slate-300 leading-relaxed">
+                        El rayo entra dentro del cono verde (<b>10.0° ≤ 14.0°</b>), por lo que golpea la frontera núcleo–revestimiento con un ángulo mayor que el crítico (<b>83.3° &gt; 80.6°</b>) y queda atrapado rebotando.
+                    </p>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- PESTAÑA 3: ESTRUCTURA 3D EN CAPAS (SVG ISOMÉTRICO INTERACTIVO)            -->
+    <!-- ========================================================================= -->
+    <main id="view-layers" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- ILUSTRACIÓN VECTORIAL SVG ISOMÉTRICA ESCALONADA (7 columnas) -->
+            <div class="lg:col-span-7 bg-[#111827] rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-xl flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs sm:text-sm font-extrabold text-white">
+                        Corte Isométrico 3D de la Fibra Óptica (Haz clic en cualquier capa)
+                    </h2>
+                    <span class="mono text-xs font-bold text-cyan-300 bg-cyan-950/90 px-2.5 py-1 rounded-lg border border-cyan-800">
+                        n<sub>núcleo</sub> &gt; n<sub>revestimiento</sub>
+                    </span>
+                </div>
+
+                <!-- SVG Isométrico interactivo -->
+                <div class="w-full aspect-[16/11] min-h-[350px] bg-[#0a0f1d] rounded-xl border border-slate-800 p-2 flex items-center justify-center">
+                    <svg id="fiber-3d-svg" viewBox="0 0 760 500" class="w-full h-full select-none">
+                        <defs>
+                            <!-- Degradado Recubrimiento (Capa exterior gris oscura) -->
+                            <linearGradient id="grad-jacket" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#64748b"/>
+                                <stop offset="45%" stop-color="#475569"/>
+                                <stop offset="100%" stop-color="#1e293b"/>
+                            </linearGradient>
+
+                            <!-- Degradado Revestimiento (Capa intermedia azul-índigo) -->
+                            <linearGradient id="grad-cladding" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#6366f1"/>
+                                <stop offset="50%" stop-color="#4338ca"/>
+                                <stop offset="100%" stop-color="#1e1b4b"/>
+                            </linearGradient>
+
+                            <!-- Degradado Núcleo (Centro cian luminoso) -->
+                            <linearGradient id="grad-core" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#67e8f9"/>
+                                <stop offset="50%" stop-color="#06b6d4"/>
+                                <stop offset="100%" stop-color="#155e75"/>
+                            </linearGradient>
+
+                            <radialGradient id="core-face-glow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="45%" stop-color="#22d3ee"/>
+                                <stop offset="100%" stop-color="#0891b2"/>
+                            </radialGradient>
+                        </defs>
+
+                        <!-- =============================================================== -->
+                        <!-- 1. RECUBRIMIENTO (CILINDRO EXTERIOR PROTECTOR)                  -->
+                        <!-- =============================================================== -->
+                        <g id="svg-layer-jacket" onclick="selectFiberLayer('jacket')" class="cursor-pointer transition-opacity">
+                            <!-- Cuerpo cilíndrico inclinado hacia abajo-derecha -->
+                            <path d="M 110,60 L 310,165 L 230,305 L 30,200 Z" fill="url(#grad-jacket)" stroke="#94a3b8" stroke-width="2"/>
+                            <!-- Tapa trasera -->
+                            <ellipse cx="70" cy="130" rx="46" ry="80" transform="rotate(28 70 130)" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+                            <!-- Cara frontal anular del recubrimiento -->
+                            <ellipse cx="270" cy="235" rx="46" ry="80" transform="rotate(28 270 235)" fill="#334155" stroke="#cbd5e1" stroke-width="2.5"/>
+                        </g>
+
+                        <!-- =============================================================== -->
+                        <!-- 2. REVESTIMIENTO (CLADDING - CILINDRO INTERMEDIO)               -->
+                        <!-- =============================================================== -->
+                        <g id="svg-layer-cladding" onclick="selectFiberLayer('cladding')" class="cursor-pointer transition-opacity">
+                            <path d="M 270,185 L 470,290 L 420,380 L 220,275 Z" fill="url(#grad-cladding)" stroke="#818cf8" stroke-width="2"/>
+                            <!-- Cara frontal del revestimiento -->
+                            <ellipse cx="445" cy="335" rx="30" ry="52" transform="rotate(28 445 335)" fill="#312e81" stroke="#a5b4fc" stroke-width="2.5"/>
+                        </g>
+
+                        <!-- =============================================================== -->
+                        <!-- 3. NÚCLEO (CORE - CILINDRO CENTRAL POR DONDE VIAJA LA LUZ)      -->
+                        <!-- =============================================================== -->
+                        <g id="svg-layer-core" onclick="selectFiberLayer('core')" class="cursor-pointer transition-opacity">
+                            <path d="M 445,310 L 620,402 L 594,448 L 419,356 Z" fill="url(#grad-core)" stroke="#22d3ee" stroke-width="2"/>
+                            <!-- Cara frontal brillante del núcleo -->
+                            <ellipse cx="607" cy="425" rx="15" ry="26" transform="rotate(28 607 425)" fill="url(#core-face-glow)" stroke="#ecfeff" stroke-width="2.5"/>
+
+                            <!-- Rayo láser rebotando en zig-zag por reflexión total interna dentro del núcleo -->
+                            <polyline id="svg-3d-ray"
+                                points="435,326 472,366 512,354 550,398 585,392 607,425"
+                                fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle id="svg-3d-photon" cx="435" cy="326" r="5.5" fill="#ffffff" stroke="#facc15" stroke-width="2"/>
+                        </g>
+
+                        <!-- =============================================================== -->
+                        <!-- FLECHAS Y ETIQUETAS TÉCNICAS (COMO EN EL DIAGRAMA DEL TEMA)     -->
+                        <!-- =============================================================== -->
+                        <!-- Etiqueta Recubrimiento -->
+                        <g onclick="selectFiberLayer('jacket')" class="cursor-pointer">
+                            <line x1="215" y1="125" x2="345" y2="75" stroke="#cbd5e1" stroke-width="2"/>
+                            <circle cx="215" cy="125" r="4.5" fill="#cbd5e1"/>
+                            <text x="355" y="75" font-size="17" font-weight="800" fill="#f8fafc">Recubrimiento</text>
+                            <text x="355" y="95" font-size="12" font-weight="600" fill="#94a3b8">Capa exterior protectora</text>
+                        </g>
+
+                        <!-- Etiqueta Revestimiento -->
+                        <g onclick="selectFiberLayer('cladding')" class="cursor-pointer">
+                            <line x1="375" y1="242" x2="495" y2="188" stroke="#818cf8" stroke-width="2"/>
+                            <circle cx="375" cy="242" r="4.5" fill="#818cf8"/>
+                            <text x="505" y="188" font-size="17" font-weight="800" fill="#a5b4fc">Revestimiento</text>
+                            <text x="505" y="208" font-size="12" font-weight="600" fill="#94a3b8">Índice de refracción MÁS BAJO (n₂)</text>
+                        </g>
+
+                        <!-- Etiqueta Núcleo -->
+                        <g onclick="selectFiberLayer('core')" class="cursor-pointer">
+                            <line x1="545" y1="365" x2="625" y2="305" stroke="#22d3ee" stroke-width="2"/>
+                            <circle cx="545" cy="365" r="4.5" fill="#22d3ee"/>
+                            <text x="633" y="302" font-size="17" font-weight="800" fill="#22d3ee">Núcleo</text>
+                            <text x="633" y="324" font-size="13" font-weight="800" fill="#fde047" class="mono">n<tspan dy="3" font-size="10">núcleo</tspan><tspan dy="-3"> &gt; n</tspan><tspan dy="3" font-size="10">revest.</tspan></text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO: SELECTOR DE CAPAS Y FICHA DETALLADA (5 columnas) -->
+            <aside class="lg:col-span-5 flex flex-col gap-3.5 justify-between">
+                <div class="bg-[#111827] rounded-2xl border border-slate-800 p-4 shadow-xl flex flex-col gap-2.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                        🔍 Selecciona una capa para inspeccionarla
+                    </span>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="selectFiberLayer('core')" id="layer-btn-core"
+                            class="py-2.5 px-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-md cursor-pointer transition-all">
+                            1. Núcleo
+                        </button>
+                        <button onclick="selectFiberLayer('cladding')" id="layer-btn-cladding"
+                            class="py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 text-indigo-300 hover:bg-slate-700 cursor-pointer transition-all">
+                            2. Revestimiento
+                        </button>
+                        <button onclick="selectFiberLayer('jacket')" id="layer-btn-jacket"
+                            class="py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition-all">
+                            3. Recubrimiento
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ficha dinámica de la capa seleccionada -->
+                <div id="layer-detail-card" class="bg-[#111827] rounded-2xl border-2 border-cyan-500/50 p-5 shadow-xl flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                        <span id="layer-detail-kicker" class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 block mb-1">
+                            Capa 1 (Interior) • Guía de la Luz
+                        </span>
+                        <h3 id="layer-detail-title" class="text-lg sm:text-xl font-extrabold text-white mb-2">
+                            Núcleo (Core)
+                        </h3>
+                        <p id="layer-detail-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Es el cilindro central fabricado en <b>vidrio de sílice ultrapura o plástico</b>, con un grosor de entre <b>4 y 1000 µm</b> (8–10 µm en monomodo; 50–62.5 µm en multimodo). Por su interior viajan los pulsos de luz.
+                        </p>
+                    </div>
+
+                    <div class="bg-[#0a0f1d] rounded-xl border border-slate-800 p-3.5 flex flex-col gap-1.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Material habitual:</span>
+                            <span id="layer-detail-mat" class="font-bold text-white">Vidrio de sílice dopado / Plástico</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Índice de refracción:</span>
+                            <span id="layer-detail-index" class="mono font-extrabold text-cyan-300">n_núcleo ≈ 1.468 – 1.480 (MAYOR)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Función principal:</span>
+                            <span id="layer-detail-role" class="font-bold text-emerald-300">Conducir la luz sin pérdidas</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        // =========================================================================
+        const state = {
+            activeTab: 'compare', // 'compare' | 'cone' | 'layers'
+
+            // Pestaña 1: Comparativa Monomodo vs Multimodo
+            fiberLengthKm: 2.0,
+            cmpContinuous: false,
+            cmpPaused: false,
+            cmpTime: 0,
+            smfPackets: [],       // Pulsos en Monomodo
+            mmfPackets: [],       // Pulsos en Multimodo (cada pulso tiene 3 rayos modales)
+            smfOscHistory: new Array(120).fill(0),
+            mmfOscHistory: new Array(120).fill(0),
+            cmpContTimer: 0,
+
+            // Pestaña 2: Ángulo Crítico y Cono de Aceptación
+            entryAngleDeg: 10.0,
+            n1Core: 1.480,
+            n2Clad: 1.460,
+            isDraggingConeLaser: false,
+            conePulsePhase: 0,
+
+            // Pestaña 3: Capas 3D
+            selectedLayer: 'core',
+            svg3dPhase: 0
+        };
+
+        const dom = {
+            // Navegación
+            tabBtnCompare: document.getElementById('tab-btn-compare'),
+            tabBtnCone: document.getElementById('tab-btn-cone'),
+            tabBtnLayers: document.getElementById('tab-btn-layers'),
+            viewCompare: document.getElementById('view-compare'),
+            viewCone: document.getElementById('view-cone'),
+            viewLayers: document.getElementById('view-layers'),
+
+            // Pestaña 1
+            fiberLengthSlider: document.getElementById('fiber-length-slider'),
+            fiberLengthVal: document.getElementById('fiber-length-val'),
+            dispersionStatusBadge: document.getElementById('dispersion-status-badge'),
+            btnCmpCont: document.getElementById('btn-cmp-cont'),
+            cmpContDot: document.getElementById('cmp-cont-dot'),
+            cmpContLabel: document.getElementById('cmp-cont-label'),
+            btnCmpPause: document.getElementById('btn-cmp-pause'),
+            compareCanvas: document.getElementById('compare-canvas'),
+
+            // Pestaña 2
+            entryAngleSlider: document.getElementById('entry-angle-slider'),
+            entryAngleVal: document.getElementById('entry-angle-val'),
+            n1CoreSlider: document.getElementById('n1-core-slider'),
+            n1CoreVal: document.getElementById('n1-core-val'),
+            n2CladSlider: document.getElementById('n2-clad-slider'),
+            n2CladVal: document.getElementById('n2-clad-val'),
+            naVal: document.getElementById('na-val'),
+            thetaMaxVal: document.getElementById('theta-max-val'),
+            thetaCritVal: document.getElementById('theta-crit-val'),
+            wallAngleVal: document.getElementById('wall-angle-val'),
+            coneAlarmPill: document.getElementById('cone-alarm-pill'),
+            coneExplanationText: document.getElementById('cone-explanation-text'),
+            coneCanvas: document.getElementById('cone-canvas'),
+
+            // Pestaña 3
+            svg3dPhoton: document.getElementById('svg-3d-photon'),
+            layerDetailCard: document.getElementById('layer-detail-card'),
+            layerDetailKicker: document.getElementById('layer-detail-kicker'),
+            layerDetailTitle: document.getElementById('layer-detail-title'),
+            layerDetailDesc: document.getElementById('layer-detail-desc'),
+            layerDetailMat: document.getElementById('layer-detail-mat'),
+            layerDetailIndex: document.getElementById('layer-detail-index'),
+            layerDetailRole: document.getElementById('layer-detail-role')
+        };
+
+        const cmpCtx = dom.compareCanvas.getContext('2d');
+        const coneCtx = dom.coneCanvas.getContext('2d');
+
+        // =========================================================================
+        // CAMBIO DE PESTAÑAS
+        // =========================================================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            const tabs = ['compare', 'cone', 'layers'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab-btn-' + t);
+                const view = document.getElementById('view-' + t);
+                if (t === tab) {
+                    btn.className = "px-3 py-2 rounded-lg text-xs font-extrabold transition-all bg-cyan-400 text-slate-950 shadow-md cursor-pointer text-center";
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = "px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white cursor-pointer text-center";
+                    view.classList.add('hidden');
+                }
+            });
+            resizeCanvases();
+            if (tab === 'cone') updateConePhysicsUI();
+        }
+
+        // =========================================================================
+        // PESTAÑA 1: COMPARATIVA MONOMODO VS MULTIMODO
+        // =========================================================================
+        dom.fiberLengthSlider.addEventListener('input', (e) => {
+            state.fiberLengthKm = parseFloat(e.target.value);
+            dom.fiberLengthVal.textContent = `${state.fiberLengthKm.toFixed(1)} km`;
+            updateDispersionBadge();
+        });
+
+        function updateDispersionBadge() {
+            const L = state.fiberLengthKm;
+            if (L <= 1.2) {
+                dom.dispersionStatusBadge.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                dom.dispersionStatusBadge.textContent = "Distancia corta: MMF y SMF nítidos";
+            } else if (L <= 3.6) {
+                dom.dispersionStatusBadge.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                dom.dispersionStatusBadge.textContent = "Dispersión modal visible en Multimodo";
+            } else {
+                dom.dispersionStatusBadge.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                dom.dispersionStatusBadge.textContent = "⚠️ En Multimodo los pulsos 1-0-1 se solapan";
+            }
+        }
+
+        function spawnSingleBitPulse() {
+            // 1. Pulso Monomodo: 1 único rayo axial directo
+            state.smfPackets.push({ xNorm: 0 });
+
+            // 2. Pulso Multimodo: 3 modos simultáneos que entran en distintos ángulos:
+            //    - Modo 0 (axial 0°): velocidad axial máxima = 1.00
+            //    - Modo 1 (ángulo medio): velocidad axial menor = cos(14°)
+            //    - Modo 2 (ángulo alto zig-zag): velocidad axial mucho menor = cos(24°)
+            const delayScale = 0.04 + (state.fiberLengthKm / 10.0) * 0.28;
+            state.mmfPackets.push({
+                modes: [
+                    { xNorm: 0, speed: 1.0, bounces: 0, color: '#34d399', label: 'Modo axial' },
+                    { xNorm: 0, speed: 1.0 / (1.0 + delayScale * 0.65), bounces: 3, color: '#fbbf24', label: 'Modo medio' },
+                    { xNorm: 0, speed: 1.0 / (1.0 + delayScale * 1.45), bounces: 6, color: '#fb7185', label: 'Modo alto' }
+                ]
+            });
+        }
+
+        function fireDigitalBurst() {
+            // Dispara secuencia digital "1 - 0 - 1" (dos pulsos separados por un espacio)
+            spawnSingleBitPulse();
+            setTimeout(() => {
+                if (!state.cmpPaused) spawnSingleBitPulse();
+            }, 680);
+        }
+
+        function toggleCompareContinuous() {
+            state.cmpContinuous = !state.cmpContinuous;
+            if (state.cmpContinuous) {
+                dom.btnCmpCont.className = "px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/60 transition-all cursor-pointer flex items-center gap-1.5";
+                dom.cmpContDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                spawnSingleBitPulse();
+            } else {
+                dom.btnCmpCont.className = "px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5";
+                dom.cmpContDot.className = "w-2 h-2 rounded-full bg-slate-500";
+            }
+        }
+
+        function toggleComparePause() {
+            state.cmpPaused = !state.cmpPaused;
+            dom.btnCmpPause.textContent = state.cmpPaused ? "▶️ Reanudar" : "⏸️ Pausa";
+        }
+
+        function updateCompareSim(dt) {
+            if (state.cmpPaused) return;
+            state.cmpTime += dt;
+
+            if (state.cmpContinuous) {
+                state.cmpContTimer += dt;
+                if (state.cmpContTimer >= 1.15) {
+                    state.cmpContTimer = 0;
+                    spawnSingleBitPulse();
+                }
+            }
+
+            const baseSpeed = 0.46; // recorre la fibra en ~2.1s
+            let smfDetectorSignal = 0;
+            let mmfDetectorSignal = 0;
+
+            // Actualizar Monomodo
+            for (let i = state.smfPackets.length - 1; i >= 0; i--) {
+                const p = state.smfPackets[i];
+                p.xNorm += dt * baseSpeed;
+                // Pico estrecho cuando cruza el detector en xNorm = 1.0
+                const distToEnd = Math.abs(p.xNorm - 1.0);
+                if (distToEnd < 0.05) {
+                    smfDetectorSignal += Math.exp(-(distToEnd * distToEnd) / (2 * 0.015 * 0.015));
+                }
+                if (p.xNorm > 1.12) state.smfPackets.splice(i, 1);
+            }
+
+            // Actualizar Multimodo (los 3 rayos se van separando conforme avanzan)
+            for (let i = state.mmfPackets.length - 1; i >= 0; i--) {
+                const group = state.mmfPackets[i];
+                let allDone = true;
+                group.modes.forEach(m => {
+                    m.xNorm += dt * baseSpeed * m.speed;
+                    const distToEnd = Math.abs(m.xNorm - 1.0);
+                    if (distToEnd < 0.08) {
+                        mmfDetectorSignal += 0.36 * Math.exp(-(distToEnd * distToEnd) / (2 * 0.025 * 0.025));
+                    }
+                    if (m.xNorm <= 1.15) allDone = false;
+                });
+                if (allDone) state.mmfPackets.splice(i, 1);
+            }
+
+            state.smfOscHistory.push(Math.min(1.0, smfDetectorSignal));
+            if (state.smfOscHistory.length > 120) state.smfOscHistory.shift();
+
+            state.mmfOscHistory.push(Math.min(1.0, mmfDetectorSignal));
+            if (state.mmfOscHistory.length > 120) state.mmfOscHistory.shift();
+        }
+
+        function drawCompareScene() {
+            const rect = dom.compareCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            cmpCtx.clearRect(0, 0, w, h);
+
+            cmpCtx.fillStyle = '#070c18';
+            cmpCtx.fillRect(0, 0, w, h);
+
+            const fiberStartX = w * 0.13;
+            const fiberEndX = w * 0.72;
+            const fiberW = fiberEndX - fiberStartX;
+            const scopeX = w * 0.75;
+            const scopeW = w - scopeX - 16;
+
+            const topCenterY = h * 0.27;
+            const botCenterY = h * 0.74;
+
+            // Línea divisoria horizontal entre SMF y MMF
+            cmpCtx.strokeStyle = '#1e293b';
+            cmpCtx.lineWidth = 1.5;
+            cmpCtx.beginPath();
+            cmpCtx.moveTo(12, h * 0.5);
+            cmpCtx.lineTo(w - 12, h * 0.5);
+            cmpCtx.stroke();
+
+            // =================================================================
+            // MITAD SUPERIOR: FIBRA MONOMODO (SMF)
+            // =================================================================
+            const smfCladH = 68;
+            const smfCoreH = 12; // Núcleo estrecho (8-10 µm)
+
+            // Revestimiento SMF
+            cmpCtx.fillStyle = 'rgba(79, 70, 229, 0.22)';
+            cmpCtx.strokeStyle = '#4f46e5';
+            cmpCtx.lineWidth = 1.5;
+            cmpCtx.fillRect(fiberStartX, topCenterY - smfCladH / 2, fiberW, smfCladH);
+            cmpCtx.strokeRect(fiberStartX, topCenterY - smfCladH / 2, fiberW, smfCladH);
+
+            // Núcleo estrecho SMF
+            cmpCtx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+            cmpCtx.strokeStyle = '#22d3ee';
+            cmpCtx.lineWidth = 1.6;
+            cmpCtx.fillRect(fiberStartX, topCenterY - smfCoreH / 2, fiberW, smfCoreH);
+            cmpCtx.strokeRect(fiberStartX, topCenterY - smfCoreH / 2, fiberW, smfCoreH);
+
+            // Emisor Láser puntual a la izquierda
+            drawSourceBox(cmpCtx, fiberStartX - 14, topCenterY, 'LÁSER', '#22d3ee');
+
+            // Etiquetas SMF
+            cmpCtx.fillStyle = '#22d3ee';
+            cmpCtx.font = 'bold 12px Inter, sans-serif';
+            cmpCtx.textAlign = 'left';
+            cmpCtx.fillText('FIBRA MONOMODO (SMF) — Núcleo fino (9 µm), 1 solo rayo directo', fiberStartX, topCenterY - smfCladH / 2 - 10);
+
+            // Dibujar pulsos Monomodo viajando rectos
+            state.smfPackets.forEach(p => {
+                if (p.xNorm <= 1.02) {
+                    const px = fiberStartX + Math.min(1, p.xNorm) * fiberW;
+                    // Estela del pulso
+                    const tailX = Math.max(fiberStartX, px - 36);
+                    const grad = cmpCtx.createLinearGradient(tailX, topCenterY, px, topCenterY);
+                    grad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+                    grad.addColorStop(1, 'rgba(34, 211, 238, 0.95)');
+                    cmpCtx.strokeStyle = grad;
+                    cmpCtx.lineWidth = 4.5;
+                    cmpCtx.beginPath();
+                    cmpCtx.moveTo(tailX, topCenterY);
+                    cmpCtx.lineTo(px, topCenterY);
+                    cmpCtx.stroke();
+
+                    cmpCtx.beginPath();
+                    cmpCtx.arc(px, topCenterY, 5, 0, Math.PI * 2);
+                    cmpCtx.fillStyle = '#ffffff';
+                    cmpCtx.fill();
+                }
+            });
+
+            // Osciloscopio de salida SMF
+            drawMiniPulseScope(cmpCtx, scopeX, topCenterY - 46, scopeW, 92, state.smfOscHistory, '#22d3ee', 'Salida SMF: Pulso nítido');
+
+            // =================================================================
+            // MITAD INFERIOR: FIBRA MULTIMODO (MMF)
+            // =================================================================
+            const mmfCladH = 84;
+            const mmfCoreH = 54; // Núcleo ancho (50 - 62.5 µm)
+
+            // Revestimiento MMF
+            cmpCtx.fillStyle = 'rgba(79, 70, 229, 0.22)';
+            cmpCtx.strokeStyle = '#4f46e5';
+            cmpCtx.lineWidth = 1.5;
+            cmpCtx.fillRect(fiberStartX, botCenterY - mmfCladH / 2, fiberW, mmfCladH);
+            cmpCtx.strokeRect(fiberStartX, botCenterY - mmfCladH / 2, fiberW, mmfCladH);
+
+            // Núcleo ancho MMF
+            cmpCtx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            cmpCtx.strokeStyle = '#f59e0b';
+            cmpCtx.lineWidth = 1.8;
+            cmpCtx.fillRect(fiberStartX, botCenterY - mmfCoreH / 2, fiberW, mmfCoreH);
+            cmpCtx.strokeRect(fiberStartX, botCenterY - mmfCoreH / 2, fiberW, mmfCoreH);
+
+            // Emisor LED / VCSEL a la izquierda
+            drawSourceBox(cmpCtx, fiberStartX - 14, botCenterY, 'LED', '#f59e0b');
+
+            // Etiquetas MMF
+            cmpCtx.fillStyle = '#fbbf24';
+            cmpCtx.font = 'bold 12px Inter, sans-serif';
+            cmpCtx.textAlign = 'left';
+            cmpCtx.fillText(`FIBRA MULTIMODO (MMF) — Núcleo ancho (62.5 µm), múltiples rayos (${state.fiberLengthKm.toFixed(1)} km)`, fiberStartX, botCenterY - mmfCladH / 2 - 10);
+
+            // Guías tenues de trayectoria de los 3 modos dentro del núcleo ancho
+            const amp = mmfCoreH * 0.5 - 3;
+            drawZigZagGuide(cmpCtx, fiberStartX, fiberEndX, botCenterY, amp, 3, 'rgba(251, 191, 36, 0.15)');
+            drawZigZagGuide(cmpCtx, fiberStartX, fiberEndX, botCenterY, amp, 6, 'rgba(251, 113, 133, 0.15)');
+
+            // Dibujar los 3 modos de cada pulso Multimodo (se ve cómo el recto adelanta a los que rebotan)
+            state.mmfPackets.forEach(group => {
+                group.modes.forEach(m => {
+                    if (m.xNorm <= 1.02) {
+                        const clampedXNorm = Math.min(1, m.xNorm);
+                        const pt = getZigZagPoint(fiberStartX, fiberEndX, botCenterY, amp, m.bounces, clampedXNorm);
+
+                        // Estela corta siguiendo la trayectoria del modo
+                        cmpCtx.strokeStyle = m.color;
+                        cmpCtx.lineWidth = 2.8;
+                        cmpCtx.beginPath();
+                        const steps = 10;
+                        for (let s = steps; s >= 0; s--) {
+                            const backNorm = Math.max(0, clampedXNorm - (s / steps) * 0.055);
+                            const bpt = getZigZagPoint(fiberStartX, fiberEndX, botCenterY, amp, m.bounces, backNorm);
+                            if (s === steps) cmpCtx.moveTo(bpt.x, bpt.y);
+                            else cmpCtx.lineTo(bpt.x, bpt.y);
+                        }
+                        cmpCtx.stroke();
+
+                        cmpCtx.beginPath();
+                        cmpCtx.arc(pt.x, pt.y, 4.3, 0, Math.PI * 2);
+                        cmpCtx.fillStyle = m.color;
+                        cmpCtx.fill();
+                        cmpCtx.strokeStyle = '#ffffff';
+                        cmpCtx.lineWidth = 1.1;
+                        cmpCtx.stroke();
+                    }
+                });
+            });
+
+            // Osciloscopio de salida MMF
+            const mmfTitle = state.fiberLengthKm > 3.6 ? 'Salida MMF: ¡Dispersión modal!' : 'Salida MMF: Pulso ensanchado';
+            drawMiniPulseScope(cmpCtx, scopeX, botCenterY - 46, scopeW, 92, state.mmfOscHistory, '#fbbf24', mmfTitle);
+        }
+
+        function drawSourceBox(ctx, rightX, centerY, label, color) {
+            ctx.save();
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(rightX - 54, centerY - 16, 54, 32, 7);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = color;
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, rightX - 27, centerY);
+            ctx.restore();
+        }
+
+        // Calcula posición exacta de un rayo que rebota N veces en zig-zag entre paredes superior e inferior
+        function getZigZagPoint(xStart, xEnd, centerY, amp, bounces, t) {
+            const x = xStart + (xEnd - xStart) * t;
+            if (bounces === 0) return { x, y: centerY };
+            // Onda triangular perfecta que toca +amp y -amp en cada rebote
+            const phase = t * bounces;
+            const tri = 2 * Math.abs(2 * (phase - Math.floor(phase + 0.5))) - 1;
+            // Desfase inicial para arrancar desde el centro (0)
+            const phaseShifted = t * bounces + 0.25;
+            const yNorm = 1 - 4 * Math.abs(Math.round(phaseShifted - 0.25) - (phaseShifted - 0.25));
+            return { x, y: centerY - yNorm * amp };
+        }
+
+        function drawZigZagGuide(ctx, xStart, xEnd, centerY, amp, bounces, color) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            const segs = bounces * 4;
+            for (let i = 0; i <= segs; i++) {
+                const pt = getZigZagPoint(xStart, xEnd, centerY, amp, bounces, i / segs);
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawMiniPulseScope(ctx, x, y, w, h, history, color, title) {
+            ctx.save();
+            ctx.fillStyle = '#050811';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = color;
+            ctx.font = 'bold 10.5px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(title, x + 8, y + 14);
+
+            const baseY = y + h - 14;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.beginPath();
+            ctx.moveTo(x + 6, baseY);
+            ctx.lineTo(x + w - 6, baseY);
+            ctx.stroke();
+
+            ctx.strokeStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8;
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            for (let i = 0; i < history.length; i++) {
+                const px = x + 6 + (i / (history.length - 1)) * (w - 12);
+                const py = baseY - history[i] * (h - 34);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // PESTAÑA 2: ÁNGULO CRÍTICO Y CONO DE ACEPTACIÓN (LEY DE SNELL EN FIBRA)
+        // =========================================================================
+        function computeConePhysics() {
+            const n0 = 1.00; // Aire exterior
+            const n1 = Math.max(state.n2Clad + 0.01, state.n1Core);
+            const n2 = state.n2Clad;
+
+            // Apertura Numérica: NA = sqrt(n1^2 - n2^2)
+            const na = Math.sqrt(Math.max(0.0001, n1 * n1 - n2 * n2));
+            const sinThetaMax = Math.min(1.0, na / n0);
+            const thetaMaxRad = Math.asin(sinThetaMax);
+            const thetaMaxDeg = (thetaMaxRad * 180) / Math.PI;
+
+            // Ángulo crítico en pared núcleo-revestimiento: theta_c = arcsin(n2 / n1)
+            const thetaCritRad = Math.asin(Math.min(1.0, n2 / n1));
+            const thetaCritDeg = (thetaCritRad * 180) / Math.PI;
+
+            // Refracción en la cara de entrada aire -> núcleo: n0 * sin(theta_in) = n1 * sin(theta_refr)
+            const thetaInRad = (state.entryAngleDeg * Math.PI) / 180;
+            const sinRefr = (n0 / n1) * Math.sin(thetaInRad);
+            const thetaRefrRad = Math.asin(Math.min(1.0, sinRefr));
+
+            // Ángulo de incidencia contra la pared lateral interna = 90° - theta_refr
+            const wallIncidenceRad = Math.PI / 2 - thetaRefrRad;
+            const wallIncidenceDeg = (wallIncidenceRad * 180) / Math.PI;
+
+            // ¿Se produce reflexión total interna?
+            const isGuided = wallIncidenceDeg >= thetaCritDeg - 0.05;
+
+            // Si escapa al revestimiento: n1 * sin(wallIncidence) = n2 * sin(cladExitAngle)
+            let cladExitRad = 0;
+            if (!isGuided) {
+                const sinExit = Math.min(1.0, (n1 / n2) * Math.sin(wallIncidenceRad));
+                cladExitRad = Math.asin(sinExit);
+            }
+
+            return {
+                n1, n2, na,
+                thetaMaxDeg, thetaMaxRad,
+                thetaCritDeg,
+                thetaInRad, thetaRefrRad,
+                wallIncidenceDeg, wallIncidenceRad,
+                isGuided, cladExitRad
+            };
+        }
+
+        dom.entryAngleSlider.addEventListener('input', (e) => {
+            state.entryAngleDeg = parseFloat(e.target.value);
+            updateConePhysicsUI();
+        });
+
+        dom.n1CoreSlider.addEventListener('input', (e) => {
+            state.n1Core = parseFloat(e.target.value);
+            if (state.n1Core <= state.n2Clad + 0.01) {
+                state.n2Clad = +(state.n1Core - 0.01).toFixed(3);
+                dom.n2CladSlider.value = state.n2Clad;
+            }
+            updateConePhysicsUI();
+        });
+
+        dom.n2CladSlider.addEventListener('input', (e) => {
+            state.n2Clad = parseFloat(e.target.value);
+            if (state.n2Clad >= state.n1Core - 0.01) {
+                state.n1Core = +(state.n2Clad + 0.01).toFixed(3);
+                dom.n1CoreSlider.value = state.n1Core;
+            }
+            updateConePhysicsUI();
+        });
+
+        function setEntryAnglePreset(mode) {
+            const p = computeConePhysics();
+            state.entryAngleDeg = mode === 'inside'
+                ? Math.max(4, +(p.thetaMaxDeg * 0.65).toFixed(1))
+                : Math.min(62, +(p.thetaMaxDeg + 14).toFixed(1));
+            dom.entryAngleSlider.value = state.entryAngleDeg;
+            updateConePhysicsUI();
+        }
+
+        function updateConePhysicsUI() {
+            const p = computeConePhysics();
+
+            dom.entryAngleVal.textContent = `${state.entryAngleDeg.toFixed(1)}°`;
+            dom.n1CoreVal.textContent = p.n1.toFixed(3);
+            dom.n2CladVal.textContent = p.n2.toFixed(3);
+
+            dom.naVal.textContent = p.na.toFixed(3);
+            dom.thetaMaxVal.textContent = `${p.thetaMaxDeg.toFixed(1)}°`;
+            dom.thetaCritVal.textContent = `${p.thetaCritDeg.toFixed(1)}°`;
+
+            if (p.isGuided) {
+                dom.wallAngleVal.textContent = `${p.wallIncidenceDeg.toFixed(1)}° (> ${p.thetaCritDeg.toFixed(1)}°) ✔`;
+                dom.wallAngleVal.className = "font-extrabold text-emerald-300";
+
+                dom.coneAlarmPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+                dom.coneAlarmPill.textContent = "✔ CONDUCE: Reflexión Total Interna";
+
+                dom.coneExplanationText.innerHTML = `El rayo entra dentro del cono verde (<b>${state.entryAngleDeg.toFixed(1)}° ≤ ${p.thetaMaxDeg.toFixed(1)}°</b>). Al llegar a la pared interna lo hace con <b>${p.wallIncidenceDeg.toFixed(1)}° &gt; θ<sub>c</sub> (${p.thetaCritDeg.toFixed(1)}°)</b> y rebota sin escapar.`;
+            } else {
+                dom.wallAngleVal.textContent = `${p.wallIncidenceDeg.toFixed(1)}° (< ${p.thetaCritDeg.toFixed(1)}°) ✖`;
+                dom.wallAngleVal.className = "font-extrabold text-rose-400";
+
+                dom.coneAlarmPill.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/50";
+                dom.coneAlarmPill.textContent = "✖ SE ESCAPA: Ángulo menor que el crítico";
+
+                dom.coneExplanationText.innerHTML = `¡Fuera del cono de aceptación! Al entrar demasiado inclinado (<b>${state.entryAngleDeg.toFixed(1)}° &gt; ${p.thetaMaxDeg.toFixed(1)}°</b>), golpea la pared con <b>${p.wallIncidenceDeg.toFixed(1)}° &lt; θ<sub>c</sub></b> y <b>se refracta escapando al revestimiento</b>.`;
+            }
+        }
+
+        // Arrastre interactivo del láser en el canvas de la Pestaña 2
+        function handleConePointer(clientX, clientY) {
+            const rect = dom.coneCanvas.getBoundingClientRect();
+            const entryX = rect.width * 0.28;
+            const entryY = rect.height * 0.50;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            const dx = entryX - x;
+            const dy = Math.abs(y - entryY);
+            if (dx > 12) {
+                let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+                deg = Math.max(0, Math.min(65, Math.round(deg * 2) / 2));
+                state.entryAngleDeg = deg;
+                dom.entryAngleSlider.value = deg;
+                updateConePhysicsUI();
+            }
+        }
+
+        dom.coneCanvas.addEventListener('pointerdown', (e) => {
+            state.isDraggingConeLaser = true;
+            dom.coneCanvas.setPointerCapture(e.pointerId);
+            handleConePointer(e.clientX, e.clientY);
+        });
+        dom.coneCanvas.addEventListener('pointermove', (e) => {
+            if (state.isDraggingConeLaser) handleConePointer(e.clientX, e.clientY);
+        });
+        dom.coneCanvas.addEventListener('pointerup', () => {
+            state.isDraggingConeLaser = false;
+        });
+
+        function drawConeScene() {
+            const rect = dom.coneCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            coneCtx.clearRect(0, 0, w, h);
+
+            coneCtx.fillStyle = '#070c18';
+            coneCtx.fillRect(0, 0, w, h);
+
+            const p = computeConePhysics();
+            const entryX = w * 0.28;
+            const endX = w - 20;
+            const centerY = h * 0.50;
+
+            const jacketH = h * 0.72;
+            const cladH = h * 0.54;
+            const coreH = h * 0.28;
+
+            // 1. Aire exterior (izquierda)
+            coneCtx.fillStyle = '#94a3b8';
+            coneCtx.font = 'bold 11.5px Inter, sans-serif';
+            coneCtx.textAlign = 'left';
+            coneCtx.fillText('Aire exterior (n₀ = 1.00)', 16, 26);
+
+            // 2. Capas de la fibra longitudinal (Recubrimiento, Revestimiento, Núcleo)
+            // Recubrimiento exterior
+            coneCtx.fillStyle = 'rgba(71, 85, 105, 0.35)';
+            coneCtx.strokeStyle = '#64748b';
+            coneCtx.lineWidth = 1.5;
+            coneCtx.fillRect(entryX, centerY - jacketH / 2, endX - entryX, jacketH);
+            coneCtx.strokeRect(entryX, centerY - jacketH / 2, endX - entryX, jacketH);
+
+            // Revestimiento (Cladding)
+            coneCtx.fillStyle = 'rgba(67, 56, 202, 0.38)';
+            coneCtx.strokeStyle = '#6366f1';
+            coneCtx.lineWidth = 1.8;
+            coneCtx.fillRect(entryX, centerY - cladH / 2, endX - entryX, cladH);
+            coneCtx.strokeRect(entryX, centerY - cladH / 2, endX - entryX, cladH);
+
+            // Núcleo (Core)
+            coneCtx.fillStyle = 'rgba(6, 182, 212, 0.24)';
+            coneCtx.strokeStyle = '#22d3ee';
+            coneCtx.lineWidth = 2.2;
+            coneCtx.fillRect(entryX, centerY - coreH / 2, endX - entryX, coreH);
+            coneCtx.strokeRect(entryX, centerY - coreH / 2, endX - entryX, coreH);
+
+            // Etiquetas de capas a la derecha
+            coneCtx.textAlign = 'right';
+            coneCtx.font = 'bold 11px Inter, sans-serif';
+            coneCtx.fillStyle = '#cbd5e1';
+            coneCtx.fillText('Recubrimiento protector', endX - 10, centerY - jacketH / 2 + 16);
+            coneCtx.fillStyle = '#a5b4fc';
+            coneCtx.fillText(`Revestimiento (n₂ = ${p.n2.toFixed(3)})`, endX - 10, centerY - cladH / 2 + 16);
+            coneCtx.fillStyle = '#67e8f9';
+            coneCtx.fillText(`Núcleo (n₁ = ${p.n1.toFixed(3)})`, endX - 10, centerY - coreH / 2 + 16);
+
+            // 3. Eje óptico central punteado
+            coneCtx.save();
+            coneCtx.setLineDash([5, 5]);
+            coneCtx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+            coneCtx.lineWidth = 1.4;
+            coneCtx.beginPath();
+            coneCtx.moveTo(20, centerY);
+            coneCtx.lineTo(endX, centerY);
+            coneCtx.stroke();
+            coneCtx.restore();
+
+            // 4. CONO DE ACEPTACIÓN VERDE TRANSLÚCIDO EN LA ENTRADA (theta_max)
+            const coneLen = entryX - 24;
+            const coneHalfSpread = Math.tan(p.thetaMaxRad) * coneLen;
+
+            coneCtx.save();
+            const coneGrad = coneCtx.createLinearGradient(entryX - coneLen, centerY, entryX, centerY);
+            coneGrad.addColorStop(0, 'rgba(16, 185, 129, 0.04)');
+            coneGrad.addColorStop(1, 'rgba(16, 185, 129, 0.28)');
+            coneCtx.fillStyle = coneGrad;
+            coneCtx.beginPath();
+            coneCtx.moveTo(entryX, centerY);
+            coneCtx.lineTo(entryX - coneLen, centerY - coneHalfSpread);
+            coneCtx.lineTo(entryX - coneLen, centerY + coneHalfSpread);
+            coneCtx.closePath();
+            coneCtx.fill();
+
+            coneCtx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+            coneCtx.setLineDash([4, 3]);
+            coneCtx.lineWidth = 1.6;
+            coneCtx.beginPath();
+            coneCtx.moveTo(entryX - coneLen, centerY - coneHalfSpread);
+            coneCtx.lineTo(entryX, centerY);
+            coneCtx.lineTo(entryX - coneLen, centerY + coneHalfSpread);
+            coneCtx.stroke();
+            coneCtx.setLineDash([]);
+
+            coneCtx.fillStyle = '#34d399';
+            coneCtx.font = 'bold 11px Inter, sans-serif';
+            coneCtx.textAlign = 'left';
+            coneCtx.fillText(`Cono de aceptación (θmax=${p.thetaMaxDeg.toFixed(1)}°)`, 16, centerY + coneHalfSpread + 16);
+            coneCtx.restore();
+
+            // 5. TRAZADO DEL RAYO LÁSER (ENTRADA -> REFRACCIÓN -> PARED NÚCLEO-REVESTIMIENTO)
+            const laserDist = Math.min(entryX - 28, h * 0.36);
+            const laserX = entryX - Math.cos(p.thetaInRad) * laserDist;
+            const laserY = centerY + Math.sin(p.thetaInRad) * laserDist; // entra desde abajo-izquierda hacia arriba-derecha
+
+            // Rayo incidente desde el láser hasta (entryX, centerY)
+            const rayColor = p.isGuided ? '#fde047' : '#fb7185';
+            coneCtx.save();
+            coneCtx.shadowColor = rayColor;
+            coneCtx.shadowBlur = 12;
+            coneCtx.strokeStyle = rayColor;
+            coneCtx.lineWidth = 3.8;
+            coneCtx.beginPath();
+            coneCtx.moveTo(laserX, laserY);
+            coneCtx.lineTo(entryX, centerY);
+            coneCtx.stroke();
+            coneCtx.restore();
+
+            // Construir polilínea de trayectoria dentro de la fibra
+            const pts = [{ x: laserX, y: laserY }, { x: entryX, y: centerY }];
+            const halfCore = coreH / 2;
+
+            if (state.entryAngleDeg < 0.3) {
+                // Recto por el eje
+                pts.push({ x: endX, y: centerY });
+            } else {
+                // Primer tramo refractado desde (entryX, centerY) hasta la pared superior (centerY - halfCore)
+                const tanRefr = Math.tan(p.thetaRefrRad);
+                const firstHitX = entryX + halfCore / tanRefr;
+                const firstHitY = centerY - halfCore;
+
+                // Dibujar Normal punteada en el primer punto de choque con la pared
+                if (firstHitX < endX) {
+                    coneCtx.save();
+                    coneCtx.setLineDash([3, 3]);
+                    coneCtx.strokeStyle = '#ffffff';
+                    coneCtx.lineWidth = 1.4;
+                    coneCtx.beginPath();
+                    coneCtx.moveTo(firstHitX, firstHitY - 36);
+                    coneCtx.lineTo(firstHitX, firstHitY + 36);
+                    coneCtx.stroke();
+                    coneCtx.restore();
+                }
+
+                if (p.isGuided) {
+                    // REFLEXIÓN TOTAL INTERNA: rebota en zig-zag hasta el final
+                    let currX = entryX;
+                    let currY = centerY;
+                    let goingUp = true;
+                    let safety = 0;
+
+                    while (currX < endX && safety < 30) {
+                        safety++;
+                        const targetY = goingUp ? (centerY - halfCore) : (centerY + halfCore);
+                        const dy = Math.abs(targetY - currY);
+                        const stepX = dy / tanRefr;
+
+                        if (currX + stepX >= endX) {
+                            const remX = endX - currX;
+                            const endY = currY + (goingUp ? -1 : 1) * remX * tanRefr;
+                            pts.push({ x: endX, y: endY });
+                            break;
+                        } else {
+                            currX += stepX;
+                            currY = targetY;
+                            pts.push({ x: currX, y: currY });
+                            goingUp = !goingUp;
+                        }
+                    }
+                } else {
+                    // SE ESCAPA AL REVESTIMIENTO: atraviesa la pared y sale por arriba
+                    pts.push({ x: firstHitX, y: firstHitY });
+                    const escapeDy = (jacketH / 2 - halfCore) + 28;
+                    const escapeDx = escapeDy * Math.tan(p.cladExitRad);
+                    pts.push({ x: firstHitX + escapeDx, y: firstHitY - escapeDy });
+                }
+            }
+
+            // Dibujar los segmentos internos del rayo
+            coneCtx.save();
+            coneCtx.shadowColor = rayColor;
+            coneCtx.shadowBlur = 10;
+            coneCtx.strokeStyle = rayColor;
+            coneCtx.lineWidth = 3.5;
+            coneCtx.lineJoin = 'round';
+            coneCtx.beginPath();
+            coneCtx.moveTo(pts[1].x, pts[1].y);
+            for (let i = 2; i < pts.length; i++) {
+                coneCtx.lineTo(pts[i].x, pts[i].y);
+            }
+            coneCtx.stroke();
+            coneCtx.restore();
+
+            // Fotones animados recorriendo la ruta completa
+            drawPhotonsOnPath(coneCtx, pts, state.conePulsePhase, '#ffffff');
+
+            // 6. Dibujar el Puntero Láser interactivo
+            coneCtx.save();
+            coneCtx.translate(laserX, laserY);
+            coneCtx.rotate(Math.atan2(centerY - laserY, entryX - laserX));
+            coneCtx.fillStyle = '#1e293b';
+            coneCtx.strokeStyle = rayColor;
+            coneCtx.lineWidth = 2;
+            coneCtx.beginPath();
+            coneCtx.roundRect(-34, -10, 40, 20, 5);
+            coneCtx.fill();
+            coneCtx.stroke();
+            coneCtx.fillStyle = rayColor;
+            coneCtx.fillRect(5, -5, 5, 10);
+            coneCtx.restore();
+        }
+
+        function drawPhotonsOnPath(ctx, pts, phase, color) {
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            if (total <= 1) return;
+
+            const count = 5;
+            for (let k = 0; k < count; k++) {
+                const t = (phase + k / count) % 1;
+                let d = t * total;
+                for (const s of segs) {
+                    if (d <= s.len) {
+                        const r = s.len === 0 ? 0 : d / s.len;
+                        const px = s.a.x + (s.b.x - s.a.x) * r;
+                        const py = s.a.y + (s.b.y - s.a.y) * r;
+                        ctx.beginPath();
+                        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+                        ctx.fillStyle = color;
+                        ctx.fill();
+                        break;
+                    }
+                    d -= s.len;
+                }
+            }
+        }
+
+        // =========================================================================
+        // PESTAÑA 3: ESTRUCTURA 3D EN CAPAS (INTERACCIÓN SVG)
+        // =========================================================================
+        const LAYER_INFO = {
+            core: {
+                kicker: 'Capa 1 (Interior) • Guía de la Luz',
+                title: 'Núcleo (Core)',
+                desc: 'Es el hilo central de vidrio o plástico de entre <b>4 y 1000 µm</b> de grosor. Por aquí viaja la luz rebotando continuamente contra las paredes gracias a la reflexión total interna.',
+                mat: 'Vidrio de sílice dopado o plástico óptico',
+                index: 'n_núcleo ≈ 1.468 – 1.480 (ÍNDICE MAYOR)',
+                role: 'Conducir los pulsos de luz a gran velocidad',
+                borderColor: 'border-cyan-500/60',
+                kickerColor: 'text-cyan-400'
+            },
+            cladding: {
+                kicker: 'Capa 2 (Intermedia) • Espejo Óptico',
+                title: 'Revestimiento (Cladding)',
+                desc: 'Rodea directamente al núcleo y está fabricado con un material cuyo <b>índice de refracción es MÁS BAJO</b> que el del núcleo (<span class="mono text-cyan-300">n_revestimiento &lt; n_núcleo</span>). Esa diferencia crea el efecto espejo que impide que la luz se escape.',
+                mat: 'Vidrio de sílice pura (125 µm estándar)',
+                index: 'n_revestimiento ≈ 1.460 – 1.463 (MÁS BAJO)',
+                role: 'Provocar la reflexión total interna en la frontera',
+                borderColor: 'border-indigo-500/60',
+                kickerColor: 'text-indigo-400'
+            },
+            jacket: {
+                kicker: 'Capa 3 (Exterior) • Protección Mecánica',
+                title: 'Recubrimiento (Buffer / Jacket)',
+                desc: 'Es la cubierta exterior de plástico resistente que envuelve al conjunto. No participa en la óptica de la luz, pero protege el frágil vidrio interior contra golpes, humedad, abrasión y curvaturas bruscas.',
+                mat: 'Acrilato / Polímero protector (250 – 900 µm)',
+                index: 'No óptico (funda opaca protectora)',
+                role: 'Proteger la fibra frente a roturas y humedad',
+                borderColor: 'border-slate-500/60',
+                kickerColor: 'text-slate-300'
+            }
+        };
+
+        function selectFiberLayer(layerKey) {
+            state.selectedLayer = layerKey;
+            const info = LAYER_INFO[layerKey];
+
+            // Actualizar botones
+            ['core', 'cladding', 'jacket'].forEach(k => {
+                const btn = document.getElementById('layer-btn-' + k);
+                const svgGroup = document.getElementById('svg-layer-' + k);
+                if (k === layerKey) {
+                    btn.className = "py-2.5 px-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-md cursor-pointer transition-all";
+                    svgGroup.style.opacity = '1.0';
+                } else {
+                    btn.className = "py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition-all";
+                    svgGroup.style.opacity = '0.45';
+                }
+            });
+
+            dom.layerDetailCard.className = `bg-[#111827] rounded-2xl border-2 ${info.borderColor} p-5 shadow-xl flex-1 flex flex-col justify-between gap-3`;
+            dom.layerDetailKicker.className = `text-xs font-extrabold uppercase tracking-wider ${info.kickerColor} block mb-1`;
+            dom.layerDetailKicker.textContent = info.kicker;
+            dom.layerDetailTitle.textContent = info.title;
+            dom.layerDetailDesc.innerHTML = info.desc;
+            dom.layerDetailMat.textContent = info.mat;
+            dom.layerDetailIndex.textContent = info.index;
+            dom.layerDetailRole.textContent = info.role;
+        }
+
+        function animate3DSvgPhoton(dt) {
+            state.svg3dPhase = (state.svg3dPhase + dt * 0.55) % 1;
+            const pts = [
+                {x: 435, y: 326}, {x: 472, y: 366}, {x: 512, y: 354},
+                {x: 550, y: 398}, {x: 585, y: 392}, {x: 607, y: 425}
+            ];
+            let total = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i+1].x - pts[i].x, pts[i+1].y - pts[i].y);
+                segs.push({ a: pts[i], b: pts[i+1], len });
+                total += len;
+            }
+            let d = state.svg3dPhase * total;
+            for (const s of segs) {
+                if (d <= s.len) {
+                    const r = s.len === 0 ? 0 : d / s.len;
+                    dom.svg3dPhoton.setAttribute('cx', (s.a.x + (s.b.x - s.a.x) * r).toFixed(1));
+                    dom.svg3dPhoton.setAttribute('cy', (s.a.y + (s.b.y - s.a.y) * r).toFixed(1));
+                    break;
+                }
+                d -= s.len;
+            }
+        }
+
+        // =========================================================================
+        // REDIMENSIONADO Y BUCLE DE ANIMACIÓN PRINCIPAL
+        // =========================================================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            if (!dom.viewCompare.classList.contains('hidden')) {
+                const r1 = dom.compareCanvas.parentElement.getBoundingClientRect();
+                dom.compareCanvas.width = r1.width * dpr;
+                dom.compareCanvas.height = r1.height * dpr;
+                cmpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            if (!dom.viewCone.classList.contains('hidden')) {
+                const r2 = dom.coneCanvas.parentElement.getBoundingClientRect();
+                dom.coneCanvas.width = r2.width * dpr;
+                dom.coneCanvas.height = r2.height * dpr;
+                coneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            state.conePulsePhase = (state.conePulsePhase + dt * 0.45) % 1;
+
+            if (state.activeTab === 'compare') {
+                updateCompareSim(dt);
+                drawCompareScene();
+            } else if (state.activeTab === 'cone') {
+                drawConeScene();
+            } else if (state.activeTab === 'layers') {
+                animate3DSvgPhoton(dt);
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            updateDispersionBadge();
+            updateConePhysicsUI();
+            selectFiberLayer('core');
+            // Lanzar un pulso inicial 1-0-1 al abrir
+            setTimeout(() => fireDigitalBurst(), 300);
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
