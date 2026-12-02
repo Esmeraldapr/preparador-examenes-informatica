@@ -557,7 +557,8 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     const nombreA = (catalogos[a] || [])[0]?.asig || "";
     if (!nombreA) return;
     // En los 10 últimos días, más preguntas de examen (2-dic: «hay que meter caña»).
-    const n = vac ? 10 : a === PLAN_INTERFACES ? (faltan <= 10 ? 20 : 12) : (faltan <= 10 ? 30 : 20);
+    // Si hoy esa asignatura tiene su tema del día (🎯), ya hace todas sus preguntas: aquí solo 10 de repaso.
+    const n = vac || (a === 1 && PLAN_FOCO_CALCULO[hoy]) || (a === 6 && PLAN_FOCO_FFE[hoy]) ? 10 : a === PLAN_INTERFACES ? (faltan <= 10 ? 20 : 12) : (faltan <= 10 ? 30 : 20);
     const clave = `exa:${a}:${hoy}`;
     tareas.push({
       clave, tipo: "test", sub: "examen", asig: nombreA, asigId: a,
