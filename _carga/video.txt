@@ -1,0 +1,46 @@
+## Vídeo de la unidad: métodos de evaluación
+
+En el aula hay un vídeo corto de esta unidad (unos 11 minutos) que repasa los métodos de evaluación. Esto es lo que cuenta.
+
+La satisfacción es subjetiva y difícil de medir. Por eso se miden hechos objetivos de la sesión: el número de errores, el tiempo de la tarea, etcétera.
+
+### Métodos exhaustivos
+
+- Mucha preparación: hay que cuidar todos los detalles y no se puede empezar hasta que todo esté listo.
+- Se hacen en laboratorio, con mucho instrumental y condiciones controladas. Así lo que se mide es objetivo.
+- Recogen muchísimos datos (grabaciones, registros), que permiten análisis profundos.
+- En las primeras fases es mejor usar métodos ágiles, para no gastar recursos cuando las ideas aún pueden cambiar.
+
+### Técnicas para recoger datos
+
+- Incidentes críticos: hay que apuntar la tarea, los objetos del sistema, la intención del usuario, qué esperaba que pasara, qué pasó de verdad y cómo le afectó (hay errores muy frustrantes).
+- Think-aloud: el usuario dice en voz alta lo que hace, lo que siente, lo que percibe y sus dudas.
+- Cuestionarios: muy completos, pero el lenguaje del evaluador puede condicionar las respuestas, sin querer, o porque el usuario no lo entiende.
+- Impacto emocional: reconocimiento facial (si sonríe, se sorprende o se enfada) y lenguaje corporal (mover los dedos, rascarse la cabeza).
+
+### Métodos ágiles
+
+- Buscan sobre todo datos cualitativos: los problemas principales de la experiencia de usuario.
+- Según la técnica, los resultados pueden ser distintos: dan una visión parcial.
+- No son rígidos: se adaptan a los usuarios, al objetivo o al sistema.
+- Dan pie a la espontaneidad: se puede cambiar la prueba sobre la marcha para explorar ideas nuevas.
+
+### Los principales métodos ágiles
+
+- Revisiones generales: un paseo por la aplicación (menús, pantallas, procesos), con alguien que hace de usuario. Hacen falta bocetos, roles de trabajo y escenarios de uso.
+- Inspecciones de UX: encuentran problemas y los quitan pronto. Sirven también para revisar sistemas parecidos y no repetir sus fallos.
+- Evaluación heurística: basada en reglas bien definidas, así que no necesita personal muy cualificado. Pasos: elegir evaluadores, elegir las heurísticas, apuntar lo que no cumple (y también lo que sí cumple, para consolidarlo), hacer capturas como evidencia y un informe con lluvia de ideas para resolver.
+- El informe heurístico describe el sistema, el proceso, las preguntas, los problemas, las evidencias y las propuestas.
+- RITE: colaboración dentro del equipo para arreglar problemas según aparecen y comprobar que las soluciones valen.
+- Evaluación casi empírica: datos cualitativos y discusión activa de los problemas.
+- Cuestionarios estandarizados: QUIS, SUS y USE. Sencillos, sin infraestructura y fáciles de repartir.
+
+### Los informes de evaluación
+
+- Recogen problemas y soluciones; pueden llevar a rediseñar partes del sistema.
+- Documentan el proceso, lo nutren con información y sirven para informar.
+- El público puede ser el equipo, la empresa, la dirección, el cliente o el mercado.
+
+> Recuerda: El objetivo de todos los métodos es el mismo: revisar las interfaces, detectar errores y consolidar lo que funciona.
+
+> Vídeo: Lo nuevo frente al temario: los cuestionarios estandarizados QUIS, SUS y USE, que la heurística no necesita personal muy cualificado y que también se apunta lo que sí cumple las pautas.
