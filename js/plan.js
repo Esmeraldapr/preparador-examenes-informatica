@@ -54,14 +54,20 @@ const PLAN_FOCO_CALCULO = {
 // tests de la universidad enteros de FFE e Interfaces, y las 12 y las 20 funciones del profe de Cálculo.
 // Ids de examenes: Cálculo oficiales 1-5 y 8; FFE oficiales 9-15; Interfaces oficiales 17-21.
 const PLAN_VAC = {
-  "2026-12-07": { sims: { 1: [4], 6: [13], 24: [17] }, tests: { 6: [61, 62], 24: [42] }, f12: [1, 2, 3], f20: [1, 2, 3, 4] },
-  "2026-12-08": { sims: { 1: [5], 6: [12], 24: [18] }, tests: { 6: [85, 94], 24: [59] }, f12: [4, 5, 6], f20: [5, 6, 7, 8] },
-  "2026-12-09": { sims: { 6: [11, 15], 24: [19] }, tests: { 6: [95], 24: [60] }, f12: [7, 8, 9], f20: [9, 10, 11, 12] },
-  "2026-12-10": { sims: { 6: [10], 24: [20] }, tests: { 6: [104], 24: [96, 97] }, f12: [10, 11, 12], f20: [13, 14, 15, 16] },
-  "2026-12-11": { sims: { 1: [8], 6: [9, 14], 24: [21] }, tests: { 6: [118], 24: [106, 120] }, f12: [], f20: [17, 18, 19, 20] },
+  "2026-12-07": { sims: { 1: [4], 6: [13], 24: [17] }, tests: { 24: [42] }, f12: [1, 2, 3], f20: [1, 2, 3, 4] },
+  "2026-12-08": { sims: { 1: [5], 6: [12], 24: [18] }, tests: { 24: [59] }, f12: [4, 5, 6], f20: [5, 6, 7, 8] },
+  "2026-12-09": { sims: { 6: [11, 15], 24: [19] }, tests: { 24: [60] }, f12: [7, 8, 9], f20: [9, 10, 11, 12] },
+  "2026-12-10": { sims: { 6: [10], 24: [20] }, tests: { 24: [96, 97] }, f12: [10, 11, 12], f20: [13, 14, 15, 16] },
+  "2026-12-11": { sims: { 1: [8], 6: [9, 14], 24: [21] }, tests: { 24: [106, 120] }, f12: [], f20: [17, 18, 19, 20] },
 };
 const PLAN_FX12 = ["x³/(x² − 4)", "(x² − 1)/(x² + 2x)", "√(x² − 4)/x", "(x² + 1)/(x² − 1)", "(x³ − 4x)/(x² − 4)", "x/√(x² − 9)",
   "ln((x + 1)/(x − 1))", "ln(x²/(x² − 4))", "e^(1/x)", "e^(−1/x²)", "e^(1/x)/x", "x·e^(1/x)"];
+// 🎯 Fundamentos, recta final (2-dic): un tema cada día con TODAS sus preguntas de los tests de la universidad y de
+// los exámenes oficiales. El primer día, la clase 9 (resumen del trimestre) y su práctica (examen 129).
+const PLAN_FOCO_FFE = {
+  "2026-12-03": { ud: 1, clase: 9, practica: 129 }, "2026-12-04": { ud: 2 }, "2026-12-05": { ud: 3 }, "2026-12-06": { ud: 4 },
+  "2026-12-07": { ud: 5 }, "2026-12-08": { ud: 6 },
+};
 function planMetaMin(f) {
   if (PLAN_OCHO_HORAS.includes(f)) return 480;
   if (PLAN_VACACIONES.includes(f)) return 360;
@@ -102,7 +108,7 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-02b";
+const PLAN_VERSION = "2026-12-02c";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -236,8 +242,8 @@ async function planCatalogo(asigId) {
   items.testsUni = (tuni || []).filter((e) => { const q = preguntasDe(e.id); return q.length && q.every((x) => udDe(x) <= temaMax); }).map((e) => ({ ...e, n: preguntasDe(e.id).length }));
   items.calcIds = calcIds;
   // 🎯 Ids de las preguntas de tests de la universidad y de exámenes oficiales, por unidad (sin gemelas).
-  if (asigId === 1) {
-    const { data: idsUd } = await sb.rpc("plan_ids_por_ud", { p_asignatura: 1 });
+  if (asigId === 1 || asigId === 6) {
+    const { data: idsUd } = await sb.rpc("plan_ids_por_ud", { p_asignatura: asigId });
     items.idsUd = idsUd || [];
   }
   // 🧮 Las 20 funciones del foro del profe (examen 114): 7 preguntas seguidas por función, en orden.
@@ -352,6 +358,40 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
       const c = `foco:fallos:1:${hoy}`;
       pon(c, "test", "🎯 Cálculo: repaso de TODOS tus fallos (lo último antes del examen)", 60,
         `quiz.html?asignatura=1&modo=fallos&desde=plan&claveplan=${encodeURIComponent(c)}`);
+    }
+  }
+
+  // 🎯 Fundamentos, recta final: el tema del día (ver PLAN_FOCO_FFE).
+  {
+    const foco = PLAN_FOCO_FFE[hoy];
+    const cat6 = catalogos[6] || [];
+    const nombre6 = cat6[0]?.asig || "Fundamentos Físicos";
+    const pon = (clave, sub, titulo, min, url, unidadNum) => {
+      if (hechos.has(clave) || enArrastre.has(clave)) return;
+      tareas.push({ clave, tipo: sub === "clase" ? "nuevo" : "test", sub, asig: nombre6, asigId: 6, unidadNum, titulo, min, url });
+      usado += min;
+    };
+    if (foco && foco.clase) {
+      const c = `clase:6:${foco.clase}`;
+      pon(c, "clase", `🎓 Clase ${foco.clase} del profe de Fundamentos (la última): resumen de todo y lo que hay que llevar aprendido`, 40,
+        `clase.html?asignatura=6&clase=${foco.clase}&claveplan=${encodeURIComponent(c)}`);
+    }
+    if (foco && foco.practica) {
+      const c = `foco:prac:6:${foco.practica}`;
+      pon(c, "test", `🎯 Lo de la clase ${foco.clase} en preguntas: los ejercicios que pueden caer (20 preguntas)`, 30,
+        `quiz.html?asignatura=6&modo=examen&examen_id=${foco.practica}&desde=plan&claveplan=${encodeURIComponent(c)}`);
+    }
+    if (foco && foco.ud) {
+      const u = foco.ud;
+      udHoy.add(`6:${u}`);
+      [["cuestionario", "📘", "Todas las preguntas de los tests de la universidad"], ["oficial", "✅", "Todas las preguntas de los exámenes oficiales"]].forEach(([tipo, ico, txt]) => {
+        const fila = (cat6.idsUd || []).find((r) => r.ud === u && r.tipo === tipo);
+        if (!fila || !fila.ids.length) return;
+        const c = `foco:${tipo}:6:UD${u}`;
+        const tit = `${ico} UD${u} de Fundamentos · ${txt} (${fila.ids.length})`;
+        pon(c, "test", `🎯 ${tit}`, Math.round(fila.ids.length * PLAN_MIN_PREGUNTA),
+          `quiz.html?asignatura=6&modo=ids&ids=${fila.ids.join(",")}&titulo=${encodeURIComponent(tit)}&desde=plan&claveplan=${encodeURIComponent(c)}`, u);
+      });
     }
   }
 
