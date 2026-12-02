@@ -1,0 +1,346 @@
+Esta es la clase 9 de Cálculo y Análisis Matemático, en directo con el profesor José María Torres Bruna, el 1 de diciembre. Es la penúltima clase del curso. Dura unos 48 minutos. El profe habló del examen y de cómo estudiar, y luego hizo ejercicios de la Unidad 6 (métodos numéricos): bisección, Newton, integral con rectángulos y trapecios, y propagación de errores. Aquí está todo explicado, con una cuenta en cada línea.
+
+## Lo que avisó el profe
+
+- Ya están puestas las notas de las actividades de la UD4 y la UD5. Solo falta el cuestionario que cierra el miércoles 9 de diciembre a medianoche.
+- Dijo que la evaluación continua ha salido muy bien: quien la ha hecho a ese nivel no debería tener problema para aprobar.
+- La última clase no es el martes 8 (es festivo y él está de viaje). Pasa al miércoles 9, más o menos de 17:15 a 17:45. Lo avisará en el aula virtual. Es para dudas del examen.
+- En el examen presencial se puede usar calculadora física. En el online, la calculadora de la herramienta del examen (Smowl).
+- Dijo que el examen no es muy complicado y que no hay que agobiarse.
+
+## Cómo estudiar, según el profe
+
+Esto es lo más importante de la clase. El profe lo dijo así:
+
+- La teoría: con los cuestionarios no evaluables de cada unidad.
+- La práctica de las unidades 1 a 4: con el cuaderno de ejercicios y sobre todo con las funciones completas. Te dan una función y te preguntan cosas sueltas: dominio, límites, asíntotas, derivadas, integrales.
+- Si has hecho bien los cuestionarios no evaluables, has hecho tú las actividades evaluables, y lees el cuaderno y lo entiendes, «no va a haber ningún problema».
+
+> En el examen: En la web tienes todos los tests no evaluables (UD1 a UD5), las actividades del campus (UD1 a UD6) y las 20 funciones del foro y las 12 funciones del profe, que son las «funciones completas».
+
+### Unidad 5 (funciones de varias variables): lo que hay que saber
+
+- Qué es una derivada parcial.
+- Qué es una curva de nivel.
+- Qué es el gradiente y la derivada direccional.
+- Calcular el hessiano.
+- Saber si un punto es máximo, mínimo o punto de silla.
+- Integrales dobles.
+- De los límites, solo la idea, sin cuentas largas. El profe cree que no hay ningún ejercicio de calcular un límite en dos variables.
+
+La idea de los límites que hay que saber:
+
+- Los límites iterados y los direccionales tienen que coincidir.
+- Si NO coinciden → el límite NO existe. Seguro.
+- Si coinciden → todavía no sabemos si existe.
+
+> Recuerda: Iterados o direccionales distintos = no existe. Iguales = no sabemos.
+
+### Unidad 6 (métodos numéricos): lo que hay que saber
+
+Muchos conceptos, pero no difíciles. Son mecánicos:
+
+- Los principales métodos para encontrar un cero (bisección y Newton).
+- Calcular una integral de forma numérica (rectángulos, trapecios). Dijo que es «muy sencillo».
+- Calcular una derivada de forma numérica: hay que aprenderse «unas formulillas».
+- Interpolar: es lo más laborioso.
+- La propagación de errores: dijo que en el examen «seguro que hay un ejercicio, o dos, generalmente uno».
+
+## Ejemplo 1: la raíz cúbica de 2 con bisección
+
+![Pizarra: la raíz cúbica de 2 con bisección y la fórmula del número de pasos](img/cal-clase9-pizarra-01-biseccion.jpg)
+
+En la calculadora, ∛2 = 1,25992. Pero en el examen no te piden el número: te piden aproximarlo con un método de ceros.
+
+### Paso 1. Convertirlo en buscar un cero
+
+Si x es la raíz cúbica de 2:
+
+$ x³ = 2 :: equis al cubo igual a dos
+
+$ x³ − 2 = 0 :: equis al cubo menos dos igual a cero
+
+Así que buscamos el cero de la función:
+
+$ f(x) = x³ − 2 :: efe de equis igual a equis al cubo menos dos
+
+### Paso 2. Dónde buscar
+
+$ 1³ = 1 :: uno al cubo es uno, menos que dos
+
+$ 2³ = 8 :: dos al cubo es ocho, más que dos
+
+La solución está entre 1 y 2.
+
+### Paso 3. Mirar los signos en los extremos
+
+$ f(1) = 1 − 2 = −1 :: negativo
+
+$ f(2) = 8 − 2 = 6 :: positivo
+
+La función es continua y cambia de signo. Por Bolzano, cruza el cero al menos una vez entre 1 y 2.
+
+### Paso 4. Partir por la mitad
+
+Punto medio:
+
+$ (1 + 2) / 2 = 1,5 :: uno coma cinco
+
+$ f(1,5) = 1,5³ − 2 :: uno coma cinco al cubo menos dos
+
+$ f(1,5) = 3,375 − 2 = 1,375 :: positivo
+
+El cambio de signo está entre 1 (negativo) y 1,5 (positivo). Nos quedamos con [1; 1,5].
+
+### Paso 5. Otra vez por la mitad
+
+$ (1 + 1,5) / 2 = 1,25 :: uno coma veinticinco
+
+$ f(1,25) = 1,25³ − 2 :: uno coma veinticinco al cubo menos dos
+
+$ f(1,25) = 1,953 − 2 = −0,047 :: negativo, muy cerca de cero
+
+Ahora el cambio de signo está entre 1,25 (negativo) y 1,5 (positivo). Nos quedamos con [1,25; 1,5].
+
+### Paso 6. El siguiente punto
+
+$ (1,25 + 1,5) / 2 = 1,375 :: uno coma tres siete cinco
+
+Y así se sigue, partiendo cada vez por la mitad.
+
+### Cuántos pasos hacen falta
+
+Cada paso parte el intervalo por la mitad:
+
+- Al empezar mide b − a.
+- Tras 1 paso: (b − a) / 2.
+- Tras 2 pasos: (b − a) / 4.
+- Tras n pasos: (b − a) / 2ⁿ.
+
+Si queremos que el error sea menor que un número:
+
+$ (b − a) / 2ⁿ < error :: be menos a entre dos elevado a ene, menor que el error
+
+$ n > log₂((b − a) / error) :: ene mayor que el logaritmo en base dos de be menos a entre el error
+
+Ejemplo: en [1, 2] con error 0,01.
+
+$ (2 − 1) / 0,01 = 100 :: uno entre cero coma cero uno, cien
+
+$ 2⁶ = 64 :: no llega a cien
+
+$ 2⁷ = 128 :: sí pasa de cien
+
+Hacen falta 7 pasos.
+
+> En el examen: El profe dijo que te pueden preguntar: cuántos pasos hacen falta para un error, o en qué intervalo estás después de 2, 3 o 4 pasos. No pedirán 8 decimales ni 8 pasos: lo importante es la idea de ir partiendo por la mitad. Te dirán con cuántos decimales trabajar.
+
+> Recuerda: La bisección SIEMPRE converge (si la función es continua y cambia de signo), pero es lenta.
+
+## Ejemplo 2: la raíz cúbica de 2 con Newton
+
+![Pizarra: el método de Newton con f(x) = x³ − 2](img/cal-clase9-pizarra-02-newton.jpg)
+
+La fórmula de Newton:
+
+$ xₙ₊₁ = xₙ − f(xₙ) / f′(xₙ) :: equis siguiente igual a equis menos efe entre efe prima
+
+La idea con el dibujo: desde un punto de la curva se traza la recta tangente y se mira dónde corta al eje X. Ese corte es el siguiente punto. Se repite y cada vez se acerca más al cero.
+
+### Paso 1. La función y su derivada
+
+$ f(x) = x³ − 2 :: la función
+
+$ f′(x) = 3x² :: la derivada
+
+### Paso 2. La fórmula con esta función
+
+$ xₙ₊₁ = xₙ − (xₙ³ − 2) / (3·xₙ²) :: la fórmula para esta función
+
+### Paso 3. Empezar en x₀ = 2
+
+$ x₁ = 2 − (2³ − 2) / (3 · 2²) :: sustituir el dos
+
+$ x₁ = 2 − (8 − 2) / (3 · 4) :: las potencias
+
+$ x₁ = 2 − 6 / 12 :: seis entre doce
+
+$ x₁ = 2 − 0,5 = 1,5 :: uno coma cinco
+
+### Paso 4. Segunda vuelta
+
+$ x₂ = 1,5 − (1,5³ − 2) / (3 · 1,5²) :: sustituir uno coma cinco
+
+$ x₂ = 1,5 − (3,375 − 2) / (3 · 2,25) :: las potencias
+
+$ x₂ = 1,5 − 1,375 / 6,75 :: uno coma tres siete cinco entre seis coma siete cinco
+
+$ x₂ = 1,5 − 0,2037 :: la división
+
+$ x₂ = 1,2963 :: uno coma dos nueve seis tres
+
+En dos pasos ya está muy cerca de 1,25992. Newton va mucho más rápido que la bisección.
+
+> Recuerda: Con la Casio: escribe 2 y pulsa =. Luego escribe Ans − (Ans³ − 2) ÷ (3Ans²) y pulsa = varias veces: sale 1,5, luego 1,2963, luego 1,2609…
+
+## Ejemplo 3: una integral con rectángulos y trapecios
+
+![Pizarra: la integral de x³ − 2 entre 2 y 4 con rectángulos y trapecios](img/cal-clase9-pizarra-03-integral.jpg)
+
+Calcular la integral de x³ − 2 entre 2 y 4 con h = 0,5.
+
+### Paso 1. La tabla de valores
+
+Los puntos van de 0,5 en 0,5: 2; 2,5; 3; 3,5 y 4.
+
+$ f(2) = 8 − 2 = 6 :: en dos
+
+$ f(2,5) = 15,625 − 2 = 13,625 :: en dos coma cinco
+
+$ f(3) = 27 − 2 = 25 :: en tres
+
+$ f(3,5) = 42,875 − 2 = 40,875 :: en tres coma cinco
+
+$ f(4) = 64 − 2 = 62 :: en cuatro
+
+### Paso 2. Rectángulos con la altura del principio de cada trozo
+
+Se usan las alturas de 2; 2,5; 3 y 3,5 (la del 4 no):
+
+$ 6 + 13,625 + 25 + 40,875 = 85,5 :: la suma de alturas
+
+$ 85,5 · 0,5 = 42,75 :: por el ancho, cuarenta y dos coma setenta y cinco
+
+### Paso 3. Rectángulos con la altura del final de cada trozo
+
+Se usan las alturas de 2,5; 3; 3,5 y 4 (la del 2 no):
+
+$ 13,625 + 25 + 40,875 + 62 = 141,5 :: la suma de alturas
+
+$ 141,5 · 0,5 = 70,75 :: por el ancho, setenta coma setenta y cinco
+
+### Paso 4. Trapecios: la media de los dos
+
+$ (42,75 + 70,75) / 2 :: la media
+
+$ 113,5 / 2 = 56,75 :: cincuenta y seis coma setenta y cinco
+
+### Paso 5. El valor exacto (con Barrow)
+
+$ ∫(x³ − 2) dx = x⁴/4 − 2x :: la primitiva
+
+$ En 4: 256/4 − 8 = 64 − 8 = 56 :: arriba
+
+$ En 2: 16/4 − 4 = 4 − 4 = 0 :: abajo
+
+$ 56 − 0 = 56 :: el valor exacto
+
+### Paso 6. Los errores
+
+$ εₐ = 56,75 − 56 = 0,75 :: error absoluto
+
+$ εᵣ = 0,75 / 56 = 0,01339 :: error relativo
+
+Los rectángulos del principio se quedan cortos (42,75) y los del final se pasan (70,75). Los trapecios se acercan mucho (56,75).
+
+> Ojo: Para que los rectángulos del principio queden por debajo, la función tiene que ser creciente, como aquí. Si fuera decreciente, sería al revés.
+
+### Para qué sirve si ya existe Barrow
+
+Hay funciones que no tienen primitiva, como e^(−x²) (la de la curva normal). Para calcular su integral entre 0 y 5 hay que hacerlo de forma numérica: se prueba con h = 0,5, luego 0,1, luego 0,05… hasta que el resultado casi no cambia.
+
+## Ejemplo 4: propagación de errores en un producto (espacio)
+
+![Pizarra: el espacio recorrido, s = v · t, con errores](img/cal-clase9-pizarra-04-espacio.jpg)
+
+Un coche va a 10 m/s ± 0,1 m/s durante 5 s ± 0,2 s. ¿Qué espacio recorre y con qué error?
+
+### Paso 1. El valor
+
+$ s = v · t :: espacio igual a velocidad por tiempo
+
+$ s = 10 · 5 = 50 m :: cincuenta metros
+
+### Paso 2. La fórmula del error
+
+Se deriva respecto de cada variable y se multiplica por su error:
+
+$ Δs = Δv · t + v · Δt :: error de la velocidad por el tiempo, más la velocidad por el error del tiempo
+
+### Paso 3. Las cuentas
+
+$ Δv · t = 0,1 · 5 = 0,5 :: cero coma cinco
+
+$ v · Δt = 10 · 0,2 = 2 :: dos
+
+$ Δs = 0,5 + 2 = 2,5 m :: dos coma cinco metros
+
+Resultado: s = 50 ± 2,5 m.
+
+## Ejemplo 5: propagación de errores en un cociente (velocidad)
+
+![Pizarra: la velocidad, v = s / t, con errores](img/cal-clase9-pizarra-05-velocidad.jpg)
+
+Un objeto recorre 300 m ± 1 m en 50 s ± 1 s. ¿Cuál es su velocidad?
+
+### Paso 1. El valor
+
+$ v = s / t = 300 / 50 = 6 m/s :: seis metros por segundo
+
+### Paso 2. La fórmula del error
+
+$ Δv = Δs / t + s · Δt / t² :: error del espacio entre el tiempo, más el espacio por el error del tiempo entre el tiempo al cuadrado
+
+Al derivar 1/t sale −1/t², pero el signo menos NO se pone: todos los errores se suman.
+
+### Paso 3. Las cuentas
+
+$ Δs / t = 1 / 50 = 0,02 :: cero coma cero dos
+
+$ t² = 50² = 2500 :: cincuenta al cuadrado
+
+$ s · Δt / t² = 300 · 1 / 2500 = 0,12 :: cero coma doce
+
+$ Δv = 0,02 + 0,12 = 0,14 m/s :: cero coma catorce
+
+Resultado: v = 6 ± 0,14 m/s.
+
+> Ojo: Dónde falla mucha gente: poner el signo menos que sale al derivar. En la propagación de errores todos los errores van SUMANDO, siempre en positivo.
+
+## Ejemplo 6: el cubo y el cilindro
+
+![Pizarra: el volumen de un cubo y de un cilindro con errores](img/cal-clase9-pizarra-06-cubo-cilindro.jpg)
+
+El profe dijo que en el examen te pueden pedir el error de un volumen. Hay que saber la fórmula del volumen:
+
+- Cubo de lado a: V = a³.
+- Cilindro de radio r y altura h: V = π · r² · h.
+
+Para el cilindro, se deriva respecto de r y respecto de h:
+
+$ ΔV = π · 2r · Δr · h + π · r² · Δh :: pi por dos erre por el error de erre por hache, más pi por erre al cuadrado por el error de hache
+
+Si una de las medidas se conoce exacta (error 0), su parte no suma nada.
+
+Ejemplo con números: r = 2 cm ± 0,1 y h = 10 cm ± 0,2.
+
+$ π · 2 · 2 · 0,1 · 10 = 4π :: la parte del radio
+
+$ π · 2² · 0,2 = 0,8π :: la parte de la altura
+
+$ ΔV = 4π + 0,8π = 4,8π ≈ 15,08 cm³ :: el error del volumen
+
+$ V = π · 4 · 10 = 40π ≈ 125,66 cm³ :: el volumen
+
+> En el examen: Propagación de errores: el profe dijo que seguro cae un ejercicio. En los oficiales ha caído en 2200230, 2401480, 2410440, 2500130 y 2512770. Lo has practicado con el cubo, la esfera y el cuadrado en la práctica de la UD6.
+
+## Resumen en 8 líneas
+
+- Teoría: cuestionarios no evaluables. Práctica UD1-UD4: funciones completas.
+- UD5: parciales, curvas de nivel, gradiente, direccional, hessiano, máximo/mínimo/silla e integrales dobles. Los límites, solo la idea.
+- Iterados distintos → no existe. Iguales → no sabemos.
+- Bisección: partir por la mitad; n > log₂((b − a)/error).
+- Newton: xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ). Con ∛2 desde 2: 1,5 y 1,2963.
+- Integral de x³ − 2 entre 2 y 4 con h = 0,5: rectángulos 42,75 y 70,75; trapecios 56,75; exacta 56.
+- Propagación: se deriva respecto de cada medida, se multiplica por su error y todo se suma en positivo.
+- s = 50 ± 2,5 m; v = 6 ± 0,14 m/s.
