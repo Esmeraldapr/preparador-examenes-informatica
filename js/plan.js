@@ -50,6 +50,18 @@ const PLAN_FOCO_CALCULO = {
   "2026-12-07": { ud: 5 }, "2026-12-08": { ud: 6 },
   "2026-12-09": { sims: [1] }, "2026-12-10": { sims: [2, 3] }, "2026-12-11": { fallos: true },
 };
+// 🏖️ Semana de vacaciones (2-dic, ella): cada día simulacros completos de las 3 asignaturas (oficiales),
+// tests de la universidad enteros de FFE e Interfaces, y las 12 y las 20 funciones del profe de Cálculo.
+// Ids de examenes: Cálculo oficiales 1-5 y 8; FFE oficiales 9-15; Interfaces oficiales 17-21.
+const PLAN_VAC = {
+  "2026-12-07": { sims: { 1: [4], 6: [13], 24: [17] }, tests: { 6: [61, 62], 24: [42] }, f12: [1, 2, 3], f20: [1, 2, 3, 4] },
+  "2026-12-08": { sims: { 1: [5], 6: [12], 24: [18] }, tests: { 6: [85, 94], 24: [59] }, f12: [4, 5, 6], f20: [5, 6, 7, 8] },
+  "2026-12-09": { sims: { 6: [11, 15], 24: [19] }, tests: { 6: [95], 24: [60] }, f12: [7, 8, 9], f20: [9, 10, 11, 12] },
+  "2026-12-10": { sims: { 6: [10], 24: [20] }, tests: { 6: [104], 24: [96, 97] }, f12: [10, 11, 12], f20: [13, 14, 15, 16] },
+  "2026-12-11": { sims: { 1: [8], 6: [9, 14], 24: [21] }, tests: { 6: [118], 24: [106, 120] }, f12: [], f20: [17, 18, 19, 20] },
+};
+const PLAN_FX12 = ["x³/(x² − 4)", "(x² − 1)/(x² + 2x)", "√(x² − 4)/x", "(x² + 1)/(x² − 1)", "(x³ − 4x)/(x² − 4)", "x/√(x² − 9)",
+  "ln((x + 1)/(x − 1))", "ln(x²/(x² − 4))", "e^(1/x)", "e^(−1/x²)", "e^(1/x)/x", "x·e^(1/x)"];
 function planMetaMin(f) {
   if (PLAN_OCHO_HORAS.includes(f)) return 480;
   if (PLAN_VACACIONES.includes(f)) return 360;
@@ -90,7 +102,7 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-02a";
+const PLAN_VERSION = "2026-12-02b";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -333,7 +345,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
       const ex = (cat1.oficiales || []).find((e) => e.id === id);
       if (!ex) return;
       const c = `foco:sim:1:${id}`;
-      pon(c, "simulacro", `🎯 Simulacro de Cálculo con reloj (90 min): ${ex.nombre}`, 90,
+      pon(c, "simulacro", `🎯 Simulacro de Cálculo completo con reloj (60 min): ${ex.nombre}`, 60,
         `quiz.html?asignatura=1&modo=examen&examen_id=${id}&desde=plan&claveplan=${encodeURIComponent(c)}`);
     });
     if (foco && foco.fallos) {
@@ -341,6 +353,44 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
       pon(c, "test", "🎯 Cálculo: repaso de TODOS tus fallos (lo último antes del examen)", 60,
         `quiz.html?asignatura=1&modo=fallos&desde=plan&claveplan=${encodeURIComponent(c)}`);
     }
+  }
+
+  // 🏖️ Semana de vacaciones: simulacros completos, tests de la universidad enteros y funciones del profe.
+  const vac = PLAN_VAC[hoy];
+  if (vac) {
+    const nombreAs = (a) => (catalogos[a] || [])[0]?.asig || ({ 1: "Cálculo", 6: "Fundamentos Físicos", 24: "Interfaces" })[a];
+    const ponV = (clave, a, titulo, min, url, sub = "test") => {
+      if (hechos.has(clave) || enArrastre.has(clave)) return;
+      tareas.push({ clave, tipo: "test", sub, asig: nombreAs(a), asigId: a, titulo, min, url });
+      usado += min;
+    };
+    Object.entries(vac.sims).forEach(([a, lista]) => lista.forEach((id) => {
+      const ex = ((catalogos[a] || {}).oficiales || []).find((e) => e.id === id);
+      const c = `vac:sim:${a}:${id}`;
+      ponV(c, +a, `🏁 Simulacro completo con reloj (60 min): ${ex ? ex.nombre : "examen oficial"}`, 60,
+        `quiz.html?asignatura=${a}&modo=examen&examen_id=${id}&desde=plan&claveplan=${encodeURIComponent(c)}`, "simulacro");
+    }));
+    Object.entries(vac.tests).forEach(([a, lista]) => lista.forEach((id) => {
+      const ex = ((catalogos[a] || {}).testsUni || []).find((e) => e.id === id);
+      const n = ex ? ex.n : 10;
+      const c = `vac:tuni:${a}:${id}`;
+      ponV(c, +a, `📘 Test de la universidad entero: ${ex ? ex.nombre : "test no evaluable"}`, Math.max(10, Math.round(n * 1.5)),
+        `quiz.html?asignatura=${a}&modo=examen&examen_id=${id}&desde=plan&claveplan=${encodeURIComponent(c)}`);
+    }));
+    vac.f12.forEach((n) => {
+      const ids = [0, 1, 2, 3, 4, 5].map((k) => 2577 + 6 * (n - 1) + k).join(",");
+      const c = `vac:f12:${n}`;
+      ponV(c, 1, `🧮 Función ${n} de las 12 del profe: f(x) = ${PLAN_FX12[n - 1]} (6 preguntas seguidas, como en el examen)`, 15,
+        `quiz.html?asignatura=1&modo=ids&ids=${ids}&titulo=${encodeURIComponent("🧮 Función " + n + " del profe: f(x) = " + PLAN_FX12[n - 1])}&desde=plan&claveplan=${encodeURIComponent(c)}`, "calc");
+    });
+    const F20v = (catalogos[1] || {}).f20 || [];
+    vac.f20.forEach((num) => {
+      const g = F20v.find((x) => x.num === num);
+      if (!g) return;
+      const c = `vac:f20:${num}`;
+      ponV(c, 1, `🧮 Función ${num} de las 20 del foro del profe: f(x) = ${g.fx} (${g.ids.length} preguntas seguidas)`, 20,
+        `quiz.html?asignatura=1&modo=ids&ids=${g.ids.join(",")}&titulo=${encodeURIComponent("🧮 Función " + num + " del foro: f(x) = " + g.fx)}&desde=plan&claveplan=${encodeURIComponent(c)}`, "calc");
+    });
   }
 
   // ⏮ Lo nuevo que se quedó ATRÁS (clase, tema o test de una unidad anterior que nunca se hizo):
@@ -467,7 +517,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     const nombreA = (catalogos[a] || [])[0]?.asig || "";
     if (!nombreA) return;
     // En los 10 últimos días, más preguntas de examen (2-dic: «hay que meter caña»).
-    const n = a === PLAN_INTERFACES ? (faltan <= 10 ? 20 : 12) : (faltan <= 10 ? 30 : 20);
+    const n = vac ? 10 : a === PLAN_INTERFACES ? (faltan <= 10 ? 20 : 12) : (faltan <= 10 ? 30 : 20);
     const clave = `exa:${a}:${hoy}`;
     tareas.push({
       clave, tipo: "test", sub: "examen", asig: nombreA, asigId: a,
@@ -508,9 +558,9 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
       if (!yaHecho(a, ex) && !enArr(a, ex)) nuevos.push({ a, ex });
     }));
     nuevos.sort((x, y) => y.ex.id - x.ex.id);
-    const elegidos = nuevos.slice(0, Math.max(0, 2 - arrastrados));
+    const elegidos = vac ? [] : nuevos.slice(0, Math.max(0, 2 - arrastrados));
     const conTests = activas.filter((a) => ((catalogos[a] || {}).testsUni || []).length);
-    if (!nuevos.length && conTests.length && !arrastrados) {
+    if (!vac && !nuevos.length && conTests.length && !arrastrados) {
       const a = conTests[planDiaDelAnio(hoy) % conTests.length];
       const lista = catalogos[a].testsUni;
       elegidos.push({ a, ex: lista[Math.floor(planDiaDelAnio(hoy) / conTests.length) % lista.length] });
@@ -528,7 +578,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
   {
     const ids = (catalogos[1] || {}).calcIds || [];
     // En la oficina no hay calculadora a mano: solo los demás días.
-    if (!oficina && ids.length && !arrastre.some((t) => /^calc:/.test(t.clave))) {
+    if (!vac && !oficina && ids.length && !arrastre.some((t) => /^calc:/.test(t.clave))) {
       const desde = (planDiaDelAnio(hoy) * 3) % ids.length;
       const tres = [0, 1, 2].map((k) => ids[(desde + k) % ids.length]).filter((x, i, l) => l.indexOf(x) === i);
       const clave = `calc:${hoy}`;
@@ -575,7 +625,9 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
   const F20 = (catalogos[1] || {}).f20 || [];
   const doceHechas = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].every((i) => hechos.has(`f12:${i}`));
   const f20Pend = F20.find((g) => !hechos.has(`f20:${g.num}`));
-  if (doceHechas && f20Pend && !arrastre.some((t) => /^f(12|20):/.test(t.clave))) {
+  if (vac) {
+    // En vacaciones las funciones van en el bloque 🏖️.
+  } else if (doceHechas && f20Pend && !arrastre.some((t) => /^f(12|20):/.test(t.clave))) {
     const clave = `f20:${f20Pend.num}`;
     tareas.push({ clave, tipo: "test", sub: "calc", asig: "Cálculo", asigId: 1, unidadNum: 1,
       titulo: `Función ${f20Pend.num} de las 20 del foro del profe: f(x) = ${f20Pend.fx} (${f20Pend.ids.length} preguntas seguidas, como en el examen)`,
@@ -601,7 +653,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     const asigSim = activas[(planDiaDelAnio(hoy) + 1) % activas.length];
     const ofis = (catalogos[asigSim] || {}).oficiales || [];
     const nombreSim = (catalogos[asigSim] || [])[0]?.asig || "";
-    if (ofis.length && nombreSim && !(asigSim === 1 && (PLAN_FOCO_CALCULO[hoy] || {}).sims)) {
+    if (!vac && ofis.length && nombreSim && !(asigSim === 1 && (PLAN_FOCO_CALCULO[hoy] || {}).sims)) {
       // Los exámenes del curso pasado (código 25…) cuentan doble: son más difíciles y traen ya 5
       // preguntas de cada unidad (también de la UD5). Lo vio Esmeralda el 19-nov.
       const pool = ofis.flatMap((e) => (/\b25\d{5}\b/.test(e.nombre || "") ? [e, e] : [e]));
