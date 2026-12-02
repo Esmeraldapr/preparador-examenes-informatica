@@ -58,7 +58,7 @@ const PLAN_VAC = {
   "2026-12-08": { sims: { 1: [5], 6: [12], 24: [18] }, tests: { 24: [59] }, f12: [4, 5, 6], f20: [5, 6, 7, 8] },
   "2026-12-09": { sims: { 6: [11, 15], 24: [19] }, tests: { 24: [60] }, f12: [7, 8, 9], f20: [9, 10, 11, 12] },
   "2026-12-10": { sims: { 6: [10], 24: [20] }, tests: { 24: [96, 97] }, f12: [10, 11, 12], f20: [13, 14, 15, 16] },
-  "2026-12-11": { sims: { 1: [8], 6: [9, 14], 24: [21] }, tests: { 24: [106, 120] }, f12: [], f20: [17, 18, 19, 20] },
+  "2026-12-11": { sims: { 1: [8], 6: [9, 14], 24: [21] }, tests: { 24: [106, 120, 130] }, f12: [], f20: [17, 18, 19, 20] },
 };
 const PLAN_FX12 = ["x³/(x² − 4)", "(x² − 1)/(x² + 2x)", "√(x² − 4)/x", "(x² + 1)/(x² − 1)", "(x³ − 4x)/(x² − 4)", "x/√(x² − 9)",
   "ln((x + 1)/(x − 1))", "ln(x²/(x² − 4))", "e^(1/x)", "e^(−1/x²)", "e^(1/x)/x", "x·e^(1/x)"];
@@ -112,7 +112,7 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-02d";
+const PLAN_VERSION = "2026-12-02e";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
