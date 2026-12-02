@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación 3D: Mínimos, Máximos y Casio fx-570SP X II</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .font-mono-calc {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Estilo de pantalla LCD clásica de Casio ClassWiz */
+        .casio-lcd {
+            background: linear-gradient(145deg, #c7d4c0 0%, #b5c4ae 100%);
+            color: #141c13;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.15);
+            border: 3px solid #2b323b;
+        }
+        /* Sliders personalizados */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            border: 2px solid #ffffff;
+        }
+        #canvas-container {
+            touch-action: none;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabecera principal -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-1">
+                    Test no evaluable UD5 · Pregunta 17
+                </span>
+                <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+                    ¿Por qué los 4 vecinos iguales y mayores significan un MÍNIMO?
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md">
+                Arrastra con el ratón o el dedo para girar la superficie 3D y pulsa los botones de los puntos para mover la canica.
+            </p>
+        </div>
+    </header>
+
+    <!-- Selector de los 4 casos del test -->
+    <nav class="bg-slate-900/70 border-b border-slate-800 px-4 py-2.5 sm:px-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-2" id="mode-tabs">
+            <button data-mode="min" class="mode-btn active text-left p-2.5 rounded-xl border transition-all bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-950/30">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Caso 1 (Tu pregunta)</div>
+                <div class="text-sm font-bold truncate">Mínimo: f = e^(1 + x² + y²)</div>
+            </button>
+            <button data-mode="max" class="mode-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Caso 2</div>
+                <div class="text-sm font-bold truncate">Máximo: f = 10 − x² − y²</div>
+            </button>
+            <button data-mode="saddle" class="mode-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all">
+                <div class="text-xs font-bold uppercase tracking-wider text-purple-400">Caso 3</div>
+                <div class="text-sm font-bold truncate">Punto de silla: f = x² − y²</div>
+            </button>
+            <button data-mode="ramp" class="mode-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all">
+                <div class="text-xs font-bold uppercase tracking-wider text-rose-400">Caso 4</div>
+                <div class="text-sm font-bold truncate">Rampa / Ninguno: f = x + y</div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Cuerpo principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Columna izquierda: Visor 3D + Controles de movimiento -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Contenedor Canvas 3D -->
+            <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+                <!-- Etiquetas flotantes en el canvas -->
+                <div class="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pointer-events-none">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Centro (0,0)
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> Los 4 vecinos
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-sky-300 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block animate-pulse"></span> Tu canica
+                    </span>
+                </div>
+
+                <!-- Botones rápidos de cámara -->
+                <div class="absolute top-3 right-3 z-10 flex gap-1.5">
+                    <button id="btn-cam-3d" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white transition">
+                        Vista 3D
+                    </button>
+                    <button id="btn-cam-side" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white transition">
+                        De perfil
+                    </button>
+                    <button id="btn-cam-top" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white transition">
+                        Desde arriba
+                    </button>
+                </div>
+
+                <!-- Indicador de altura actual sobre el visor -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-xl px-3.5 py-2 pointer-events-none">
+                    <div class="text-xs sm:text-sm">
+                        <span class="text-slate-400">Posición canica:</span>
+                        <span id="hud-coords" class="font-mono-calc font-bold text-sky-300 ml-1">(0.0, 0.0)</span>
+                    </div>
+                    <div class="text-xs sm:text-sm flex items-center gap-2">
+                        <span class="text-slate-400">Altura (Z):</span>
+                        <span id="hud-height" class="font-mono-calc font-extrabold text-base text-emerald-400">2.72</span>
+                        <span id="hud-badge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            FONDO (MÍNIMO)
+                        </span>
+                    </div>
+                </div>
+
+                <div id="canvas-container" class="w-full h-[360px] sm:h-[430px]"></div>
+            </div>
+
+            <!-- Panel de control táctil: Cruz de vecinos + Sliders -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <!-- Cruceta de los 5 puntos de la Casio -->
+                <div class="flex flex-col items-center">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        1. Pulsa los puntos de tu Casio
+                    </span>
+                    <div class="grid grid-cols-3 gap-2 w-full max-w-[260px]">
+                        <div></div>
+                        <button onclick="setPoint(0, 1)" id="pt-0-1" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[11px] text-slate-400">Norte (0, 1)</div>
+                            <div class="font-mono-calc font-bold text-sm text-orange-400" id="val-0-1">7.39</div>
+                        </button>
+                        <div></div>
+
+                        <button onclick="setPoint(-1, 0)" id="pt--1-0" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[11px] text-slate-400">Oeste (-1, 0)</div>
+                            <div class="font-mono-calc font-bold text-sm text-orange-400" id="val--1-0">7.39</div>
+                        </button>
+
+                        <button onclick="setPoint(0, 0)" id="pt-0-0" class="pt-btn p-2 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 text-center transition shadow-md">
+                            <div class="text-[11px] font-bold text-emerald-300">Centro (0,0)</div>
+                            <div class="font-mono-calc font-extrabold text-sm text-white" id="val-0-0">2.72</div>
+                        </button>
+
+                        <button onclick="setPoint(1, 0)" id="pt-1-0" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[11px] text-slate-400">Este (1, 0)</div>
+                            <div class="font-mono-calc font-bold text-sm text-orange-400" id="val-1-0">7.39</div>
+                        </button>
+
+                        <div></div>
+                        <button onclick="setPoint(0, -1)" id="pt-0--1" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[11px] text-slate-400">Sur (0, -1)</div>
+                            <div class="font-mono-calc font-bold text-sm text-orange-400" id="val-0--1">7.39</div>
+                        </button>
+                        <div></div>
+                    </div>
+                </div>
+
+                <!-- Sliders libres para pasear la canica -->
+                <div class="flex flex-col gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        2. O desliza la canica libremente
+                    </span>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Coordenada X (Izquierda / Derecha)</span>
+                            <span id="slider-x-val" class="font-mono-calc font-bold text-sky-400">0.00</span>
+                        </div>
+                        <input type="range" id="slider-x" min="-1.3" max="1.3" step="0.05" value="0" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Coordenada Y (Sur / Norte)</span>
+                            <span id="slider-y-val" class="font-mono-calc font-bold text-sky-400">0.00</span>
+                        </div>
+                        <input type="range" id="slider-y" min="-1.3" max="1.3" step="0.05" value="0" class="w-full">
+                    </div>
+                    <button onclick="rollMarbleToCenter()" class="mt-1 w-full py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-sky-500/20">
+                        Soltar canica desde el borde (ver gravedad)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna derecha: Calculadora Casio + Explicación visual intuitiva -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Simulador de pantalla Casio fx-570SP X II Iberia -->
+            <div class="bg-slate-800 border-2 border-slate-700 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold tracking-widest text-sm text-white">CASIO</span>
+                        <span class="text-xs text-slate-400 font-medium">fx-570SP X II Iberia</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                        Modo CALC
+                    </span>
+                </div>
+
+                <!-- Pantalla LCD -->
+                <div class="casio-lcd rounded-xl p-3.5 font-mono-calc">
+                    <div class="flex justify-between items-center text-[11px] border-b border-black/20 pb-1 mb-2 opacity-80">
+                        <span>MATH &nbsp; [D]</span>
+                        <span>X=<span id="lcd-x">0</span> &nbsp; Y=<span id="lcd-y">0</span></span>
+                    </div>
+                    <div class="text-sm sm:text-base font-bold tracking-tight mb-2" id="lcd-formula">
+                        e^(1 + X² + Y²)
+                    </div>
+                    <div class="flex items-baseline justify-between pt-1 border-t border-black/15">
+                        <span class="text-xs opacity-75">Resultado (altura):</span>
+                        <span class="text-xl sm:text-2xl font-extrabold tracking-tight" id="lcd-result">2.7182818</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explicación clara y visual del porqué -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3.5" id="explanation-card">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-extrabold text-lg">
+                        ?
+                    </div>
+                    <h2 class="text-base sm:text-lg font-bold text-white" id="exp-title">
+                        ¿Por qué 4 vecinos iguales (7.39) significan un MÍNIMO?
+                    </h2>
+                </div>
+
+                <div class="space-y-3 text-sm text-slate-300 leading-relaxed" id="exp-body">
+                    <p>
+                        Imagina que estás en el fondo de un <strong class="text-white">cuenco redondo</strong> (o un cráter):
+                    </p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-400 font-bold mt-0.5">1.</span>
+                            <span>En el centro <strong class="text-emerald-300">(0, 0)</strong> estás a <strong class="text-white">2,72 metros</strong> de altura (el fondo del cuenco).</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 font-bold mt-0.5">2.</span>
+                            <span>Como el cuenco es <strong class="text-white">totalmente simétrico</strong> (redondo por todos lados), da igual si das un paso al Norte, al Sur, al Este o al Oeste: en las 4 direcciones subes exactamente la misma pared hasta <strong class="text-orange-300">7,39 metros</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 font-bold mt-0.5">3.</span>
+                            <span>Que los 4 vecinos den el mismo número no significa que el suelo sea plano; significa que <strong class="text-white">estás rodeado por una pared circular a 7,39 m de altura</strong> mientras tú estás abajo en 2,72 m.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-medium">
+                        <strong>Conclusión para tu examen:</strong> Si el centro es más bajo que los 4 vecinos (2,72 &lt; 7,39), vayas hacia donde vayas siempre subes cuesta arriba → <strong>MÍNIMO</strong>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla resumen rápida de los 4 casos -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Chuleta rápida: cómo leer los 4 vecinos en la Casio
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                        <div class="font-bold text-emerald-300">Todos SUBEN (&gt; centro)</div>
+                        <div class="text-slate-300 mt-0.5">Fondo de un cuenco = <strong>Mínimo</strong></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                        <div class="font-bold text-amber-300">Todos BAJAN (&lt; centro)</div>
+                        <div class="text-slate-300 mt-0.5">Cima de montaña = <strong>Máximo</strong></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30">
+                        <div class="font-bold text-purple-300">2 SUBEN y 2 BAJAN (opuestos)</div>
+                        <div class="text-slate-300 mt-0.5">Forma de Pringle = <strong>Punto de silla</strong></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                        <div class="font-bold text-rose-300">Sube a un lado y baja al opuesto</div>
+                        <div class="text-slate-300 mt-0.5">Rampa inclinada = <strong>Ni máx ni mín</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURACIÓN DE LOS 4 MODOS DEL TEST
+        // ==========================================
+        const MODES = {
+            min: {
+                id: 'min',
+                name: 'Mínimo: f(x, y) = e^(1 + x² + y²)',
+                lcdFormula: 'e^(1 + X² + Y²)',
+                evalFn: (x, y) => Math.exp(1 + x * x + y * y),
+                // Escala visual para que la altura en 3D se vea clara y proporcionada
+                visualZ: (x, y) => (Math.exp(1 + x * x + y * y) - 2.71828) * 0.28,
+                colorLow: new THREE.Color(0x10b981),  // Verde esmeralda en el fondo
+                colorHigh: new THREE.Color(0xf97316), // Naranja en las paredes
+                zMinVisual: 0,
+                zMaxVisual: 3.2,
+                title: '¿Por qué 4 vecinos iguales (7.39) significan un MÍNIMO?',
+                htmlBody: `
+                    <p>Imagina que estás en el fondo de un <strong class="text-white">cuenco redondo</strong> (o un cráter):</p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-400 font-bold mt-0.5">1.</span>
+                            <span>En el centro <strong class="text-emerald-300">(0, 0)</strong> estás a <strong class="text-white">2,72 metros</strong> de altura (el punto más bajo).</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 font-bold mt-0.5">2.</span>
+                            <span>Como el cuenco es <strong class="text-white">totalmente simétrico</strong>, da igual si das un paso al Norte, Sur, Este u Oeste: en las 4 direcciones subes exactamente la misma pared hasta <strong class="text-orange-300">7,39 metros</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 font-bold mt-0.5">3.</span>
+                            <span>Que los 4 vecinos den el mismo número no significa que el suelo sea plano; significa que <strong class="text-white">estás rodeado por un anillo alto a 7,39 m</strong> mientras tú estás abajo en 2,72 m.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-medium">
+                        <strong>Conclusión:</strong> Como el centro (2,72) es más bajo que los 4 vecinos (7,39), vayas hacia donde vayas siempre subes → <strong>MÍNIMO</strong>.
+                    </div>
+                `
+            },
+            max: {
+                id: 'max',
+                name: 'Máximo: f(x, y) = 10 − x² − y²',
+                lcdFormula: '10 - X² - Y²',
+                evalFn: (x, y) => 10 - x * x - y * y,
+                visualZ: (x, y) => (10 - x * x - y * y - 6) * 0.65,
+                colorLow: new THREE.Color(0x3b82f6),
+                colorHigh: new THREE.Color(0xf59e0b),
+                zMinVisual: 0,
+                zMaxVisual: 2.8,
+                title: '¿Cómo se ve un MÁXIMO en la calculadora?',
+                htmlBody: `
+                    <p>Es justo al revés que el cuenco: imagina la <strong class="text-white">cima de una montaña redonda</strong>:</p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                        <li class="flex items-start gap-2">
+                            <span class="text-amber-400 font-bold mt-0.5">1.</span>
+                            <span>En el centro <strong class="text-amber-300">(0, 0)</strong> estás arriba del todo a <strong class="text-white">10 metros</strong> de altura.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 font-bold mt-0.5">2.</span>
+                            <span>Al dar un paso al Norte, Sur, Este u Oeste, los 4 vecinos bajan a <strong class="text-sky-300">9 metros</strong>.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs sm:text-sm font-medium">
+                        <strong>Conclusión:</strong> Todos los vecinos son más bajos que el centro (9 &lt; 10). Vayas hacia donde vayas bajas cuesta abajo → <strong>MÁXIMO</strong>.
+                    </div>
+                `
+            },
+            saddle: {
+                id: 'saddle',
+                name: 'Punto de silla: f(x, y) = x² − y²',
+                lcdFormula: 'X² - Y²',
+                evalFn: (x, y) => x * x - y * y,
+                visualZ: (x, y) => (x * x - y * y) * 1.1 + 1.4,
+                colorLow: new THREE.Color(0x38bdf8),
+                colorHigh: new THREE.Color(0xc084fc),
+                zMinVisual: 0,
+                zMaxVisual: 2.8,
+                title: '¿Cómo se ve un PUNTO DE SILLA (forma de patata Pringle)?',
+                htmlBody: `
+                    <p>Imagina una <strong class="text-white">silla de montar</strong> o una patata frita curva:</p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                        <li class="flex items-start gap-2">
+                            <span class="text-purple-400 font-bold mt-0.5">1.</span>
+                            <span>En el centro <strong class="text-white">(0, 0)</strong> la altura es <strong class="text-white">0</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-orange-400 font-bold mt-0.5">2.</span>
+                            <span>Si vas hacia Este u Oeste (eje X), <strong class="text-orange-300">SUBES a +1</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 font-bold mt-0.5">3.</span>
+                            <span>Si vas hacia Norte o Sur (eje Y), <strong class="text-sky-300">BAJAS a -1</strong>.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-200 text-xs sm:text-sm font-medium">
+                        <strong>Conclusión:</strong> Unos vecinos suben (+1) y otros bajan (-1). No es ni fondo ni cima → <strong>PUNTO DE SILLA</strong>.
+                    </div>
+                `
+            },
+            ramp: {
+                id: 'ramp',
+                name: 'Rampa / Ninguno: f(x, y) = x + y',
+                lcdFormula: 'X + Y',
+                evalFn: (x, y) => x + y,
+                visualZ: (x, y) => (x + y) * 0.65 + 1.5,
+                colorLow: new THREE.Color(0x64748b),
+                colorHigh: new THREE.Color(0xf43f5e),
+                zMinVisual: 0,
+                zMaxVisual: 3.0,
+                title: '¿Cuándo NO hay ni máximos, ni mínimos, ni silla?',
+                htmlBody: `
+                    <p>Imagina una <strong class="text-white">rampa recta inclinada</strong> que nunca se curva:</p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                        <li class="flex items-start gap-2">
+                            <span class="text-rose-400 font-bold mt-0.5">1.</span>
+                            <span>En el centro <strong class="text-white">(0, 0)</strong> estás a altura <strong class="text-white">0</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-400 font-bold mt-0.5">2.</span>
+                            <span>Hacia Este (1,0) y Norte (0,1) la rampa <strong class="text-emerald-300">sube a +1</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-sky-400 font-bold mt-0.5">3.</span>
+                            <span>Hacia Oeste (-1,0) y Sur (0,-1) la rampa <strong class="text-sky-300">sigue bajando a -1</strong>.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs sm:text-sm font-medium">
+                        <strong>Conclusión:</strong> Es una cuesta recta interminable → <strong>Ni máximos, ni mínimos, ni puntos de silla</strong>.
+                    </div>
+                `
+            }
+        };
+
+        let currentMode = MODES.min;
+        let currentX = 0;
+        let currentY = 0;
+        let rollingAnimation = null;
+
+        // ==========================================
+        // 2. INICIALIZACIÓN DE THREE.JS (ESCENA 3D)
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090d16);
+
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(4.5, 4.0, 4.8);
+        camera.lookAt(0, 1.1, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Iluminación
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(5, 10, 6);
+        scene.add(dirLight);
+
+        const backLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+        backLight.position.set(-5, 4, -5);
+        scene.add(backLight);
+
+        // Rejilla base (suelo de referencia X-Y)
+        const gridHelper = new THREE.GridHelper(3.2, 8, 0x334155, 0x1e293b);
+        gridHelper.position.y = -0.05;
+        scene.add(gridHelper);
+
+        // Ejes X e Y sutiles
+        const axesGroup = new THREE.Group();
+        const xAxisMat = new THREE.LineBasicMaterial({ color: 0x64748b });
+        const xAxisGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.8, -0.04, 0), new THREE.Vector3(1.8, -0.04, 0)]);
+        const zAxisGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -0.04, -1.8), new THREE.Vector3(0, -0.04, 1.8)]);
+        axesGroup.add(new THREE.Line(xAxisGeom, xAxisMat));
+        axesGroup.add(new THREE.Line(zAxisGeom, xAxisMat));
+        scene.add(axesGroup);
+
+        // Malla de la superficie 3D
+        const SEGMENTS = 56;
+        const RANGE = 1.35;
+        const surfaceGeom = new THREE.PlaneGeometry(RANGE * 2, RANGE * 2, SEGMENTS, SEGMENTS);
+        surfaceGeom.rotateX(-Math.PI / 2);
+
+        const surfaceMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.35,
+            metalness: 0.1,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92
+        });
+
+        const surfaceMesh = new THREE.Mesh(surfaceGeom, surfaceMat);
+        scene.add(surfaceMesh);
+
+        // Malla alámbrica (wireframe) encima para percibir bien las curvas de nivel
+        const wireMat = new THREE.MeshBasicMaterial({
+            color: 0xffffff,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.12
+        });
+        const wireMesh = new THREE.Mesh(surfaceGeom, wireMat);
+        wireMesh.position.y = 0.005;
+        scene.add(wireMesh);
+
+        // Anillo de nivel que une los 4 vecinos (cuando están a la misma altura)
+        const ringGeom = new THREE.RingGeometry(0.98, 1.02, 64);
+        ringGeom.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xf97316,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.75
+        });
+        const levelRing = new THREE.Mesh(ringGeom, ringMat);
+        scene.add(levelRing);
+
+        // Marcadores fijos para el Centro (0,0) y los 4 vecinos
+        const markerGroup = new THREE.Group();
+        scene.add(markerGroup);
+
+        const sphereGeom = new THREE.SphereGeometry(0.075, 24, 24);
+        const centerMarker = new THREE.Mesh(sphereGeom, new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 }));
+        markerGroup.add(centerMarker);
+
+        const neighborCoords = [
+            { x: 0, y: 1, key: '0-1' },
+            { x: 0, y: -1, key: '0--1' },
+            { x: 1, y: 0, key: '1-0' },
+            { x: -1, y: 0, key: '-1-0' }
+        ];
+
+        const neighborMarkers = neighborCoords.map(c => {
+            const m = new THREE.Mesh(sphereGeom, new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.4 }));
+            // Línea vertical desde el suelo hasta el punto para ver su altura
+            const lineGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)]);
+            const lineMat = new THREE.LineDashedMaterial({ color: 0xf97316, dashSize: 0.08, gapSize: 0.05, transparent: true, opacity: 0.6 });
+            const line = new THREE.Line(lineGeom, lineMat);
+            markerGroup.add(m);
+            markerGroup.add(line);
+            return { ...c, mesh: m, line };
+        });
+
+        // Canica interactiva del usuario (azul brillante)
+        const marbleGeom = new THREE.SphereGeometry(0.11, 32, 32);
+        const marbleMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.6,
+            roughness: 0.15,
+            metalness: 0.3
+        });
+        const marbleMesh = new THREE.Mesh(marbleGeom, marbleMat);
+        scene.add(marbleMesh);
+
+        // ==========================================
+        // 3. ACTUALIZACIÓN DE GEOMETRÍA Y UI
+        // ==========================================
+        function rebuildSurface() {
+            const posAttr = surfaceGeom.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+            const tempColor = new THREE.Color();
+
+            for (let i = 0; i < posAttr.count; i++) {
+                // En Three.js: x = x matemática, z = -y matemática (para que Norte sea hacia adentro/arriba)
+                const xMath = posAttr.getX(i);
+                const yMath = -posAttr.getZ(i);
+                const zVis = currentMode.visualZ(xMath, yMath);
+
+                posAttr.setY(i, zVis);
+
+                // Degradado de color según altura visual
+                const t = THREE.MathUtils.clamp((zVis - currentMode.zMinVisual) / (currentMode.zMaxVisual - currentMode.zMinVisual || 1), 0, 1);
+                tempColor.copy(currentMode.colorLow).lerp(currentMode.colorHigh, t);
+                colors[i * 3] = tempColor.r;
+                colors[i * 3 + 1] = tempColor.g;
+                colors[i * 3 + 2] = tempColor.b;
+            }
+
+            surfaceGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            posAttr.needsUpdate = true;
+            surfaceGeom.computeVertexNormals();
+
+            // Actualizar marcador central (0, 0)
+            const centerZ = currentMode.visualZ(0, 0);
+            centerMarker.position.set(0, centerZ, 0);
+            const centerRealVal = currentMode.evalFn(0, 0);
+            document.getElementById('val-0-0').textContent = centerRealVal.toFixed(2);
+
+            // Actualizar los 4 vecinos y sus valores en los botones
+            neighborMarkers.forEach(n => {
+                const nz = currentMode.visualZ(n.x, n.y);
+                n.mesh.position.set(n.x, nz, -n.y);
+
+                const linePositions = n.line.geometry.attributes.position;
+                linePositions.setXYZ(0, n.x, -0.04, -n.y);
+                linePositions.setXYZ(1, n.x, nz, -n.y);
+                linePositions.needsUpdate = true;
+                n.line.computeLineDistances();
+
+                const realVal = currentMode.evalFn(n.x, n.y);
+                const btnValEl = document.getElementById(`val-${n.key}`);
+                if (btnValEl) {
+                    btnValEl.textContent = realVal.toFixed(2);
+                }
+            });
+
+            // Mostrar anillo naranja horizontal solo cuando los 4 vecinos están a la misma altura (Mínimo y Máximo)
+            if (currentMode.id === 'min' || currentMode.id === 'max') {
+                levelRing.visible = true;
+                levelRing.position.y = currentMode.visualZ(1, 0);
+            } else {
+                levelRing.visible = false;
+            }
+
+            // Actualizar textos explicativos y Casio
+            document.getElementById('lcd-formula').textContent = currentMode.lcdFormula;
+            document.getElementById('exp-title').textContent = currentMode.title;
+            document.getElementById('exp-body').innerHTML = currentMode.htmlBody;
+
+            updateMarblePosition(currentX, currentY);
+        }
+
+        function updateMarblePosition(x, y) {
+            currentX = x;
+            currentY = y;
+
+            const zVis = currentMode.visualZ(x, y);
+            marbleMesh.position.set(x, zVis + 0.09, -y);
+
+            const realVal = currentMode.evalFn(x, y);
+            const centerVal = currentMode.evalFn(0, 0);
+
+            // Actualizar sliders y textos
+            document.getElementById('slider-x').value = x;
+            document.getElementById('slider-y').value = y;
+            document.getElementById('slider-x-val').textContent = x.toFixed(2);
+            document.getElementById('slider-y-val').textContent = y.toFixed(2);
+
+            // HUD
+            document.getElementById('hud-coords').textContent = `(${x.toFixed(2)}, ${y.toFixed(2)})`;
+            document.getElementById('hud-height').textContent = realVal.toFixed(2);
+
+            const badge = document.getElementById('hud-badge');
+            const heightEl = document.getElementById('hud-height');
+
+            if (Math.abs(x) < 0.01 && Math.abs(y) < 0.01) {
+                badge.textContent = 'EN EL CENTRO (0, 0)';
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-emerald-400';
+            } else if (realVal > centerVal + 0.01) {
+                badge.textContent = `SUBE (+${(realVal - centerVal).toFixed(2)})`;
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-orange-400';
+            } else if (realVal < centerVal - 0.01) {
+                badge.textContent = `BAJA (${(realVal - centerVal).toFixed(2)})`;
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-sky-400';
+            } else {
+                badge.textContent = 'MISMA ALTURA';
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-slate-700 text-slate-200';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-white';
+            }
+
+            // Pantalla Casio
+            document.getElementById('lcd-x').textContent = Number.isInteger(x) ? x : x.toFixed(2);
+            document.getElementById('lcd-y').textContent = Number.isInteger(y) ? y : y.toFixed(2);
+            document.getElementById('lcd-result').textContent = Number(realVal.toFixed(6)).toString();
+
+            // Resaltar botón activo en la cruceta
+            document.querySelectorAll('.pt-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-sky-400');
+            });
+            const exactKey = `pt-${Math.round(x)}-${Math.round(y)}`;
+            if (Math.abs(x - Math.round(x)) < 0.01 && Math.abs(y - Math.round(y)) < 0.01) {
+                const activeBtn = document.getElementById(exactKey);
+                if (activeBtn) activeBtn.classList.add('ring-2', 'ring-sky-400');
+            }
+        }
+
+        // Función llamada por los botones de la cruceta
+        window.setPoint = function(x, y) {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            updateMarblePosition(x, y);
+        };
+
+        // Animación física: soltar la canica desde (1, 0) para ver hacia dónde rueda
+        window.rollMarbleToCenter = function() {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            let x = 1.1;
+            let y = 0.25;
+            let vx = 0;
+            let vy = 0;
+
+            function step() {
+                // Gradiente numérico para simular gravedad sobre la superficie
+                const eps = 0.01;
+                const gx = (currentMode.evalFn(x + eps, y) - currentMode.evalFn(x - eps, y)) / (2 * eps);
+                const gy = (currentMode.evalFn(x, y + eps) - currentMode.evalFn(x, y - eps)) / (2 * eps);
+
+                // Fuerza hacia abajo de la pendiente + rozamiento
+                vx = (vx - gx * 0.012) * 0.90;
+                vy = (vy - gy * 0.012) * 0.90;
+
+                x = THREE.MathUtils.clamp(x + vx, -1.3, 1.3);
+                y = THREE.MathUtils.clamp(y + vy, -1.3, 1.3);
+
+                updateMarblePosition(x, y);
+
+                if (Math.hypot(vx, vy) > 0.001 && Math.abs(x) < 1.29 && Math.abs(y) < 1.29) {
+                    rollingAnimation = requestAnimationFrame(step);
+                } else if (currentMode.id === 'min' && Math.hypot(x, y) < 0.05) {
+                    updateMarblePosition(0, 0);
+                }
+            }
+            rollingAnimation = requestAnimationFrame(step);
+        };
+
+        // Listeners de sliders
+        document.getElementById('slider-x').addEventListener('input', (e) => {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            updateMarblePosition(parseFloat(e.target.value), currentY);
+        });
+
+        document.getElementById('slider-y').addEventListener('input', (e) => {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            updateMarblePosition(currentX, parseFloat(e.target.value));
+        });
+
+        // Listeners de pestañas de modo
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+                const modeKey = btn.getAttribute('data-mode');
+                currentMode = MODES[modeKey];
+
+                // Estilos de pestañas
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    b.className = 'mode-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all';
+                });
+                btn.className = 'mode-btn active text-left p-2.5 rounded-xl border border-sky-400 bg-sky-500/20 text-white shadow-lg transition-all';
+
+                currentX = 0;
+                currentY = 0;
+                rebuildSurface();
+            });
+        });
+
+        // ==========================================
+        // 4. CONTROLES DE ÓRBITA DE CÁMARA (RATÓN Y TÁCTIL)
+        // ==========================================
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let spherical = { radius: 7.4, theta: 0.72, phi: 0.98 };
+
+        function updateCameraFromSpherical() {
+            camera.position.x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+            camera.position.y = spherical.radius * Math.cos(spherical.phi);
+            camera.position.z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+            camera.lookAt(0, 1.0, 0);
+        }
+
+        container.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            prevMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - prevMouse.x;
+            const dy = e.clientY - prevMouse.y;
+            prevMouse = { x: e.clientX, y: e.clientY };
+
+            spherical.theta -= dx * 0.008;
+            spherical.phi = THREE.MathUtils.clamp(spherical.phi - dy * 0.008, 0.15, 1.48);
+            updateCameraFromSpherical();
+        });
+
+        window.addEventListener('pointerup', () => {
+            isDragging = false;
+        });
+
+        // Botones de vistas predefinidas
+        document.getElementById('btn-cam-3d').addEventListener('click', () => {
+            spherical = { radius: 7.4, theta: 0.72, phi: 0.98 };
+            updateCameraFromSpherical();
+        });
+        document.getElementById('btn-cam-side').addEventListener('click', () => {
+            spherical = { radius: 7.2, theta: 0.0, phi: 1.42 };
+            updateCameraFromSpherical();
+        });
+        document.getElementById('btn-cam-top').addEventListener('click', () => {
+            spherical = { radius: 7.2, theta: 0.0, phi: 0.16 };
+            updateCameraFromSpherical();
+        });
+
+        // Redimensionado responsivo
+        window.addEventListener('resize', () => {
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // Bucle de renderizado
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            updateCameraFromSpherical();
+            rebuildSurface();
+            animate();
+        };
+    </script>
+</body>
+</html>

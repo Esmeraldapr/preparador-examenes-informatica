@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="img/favicon-64.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación 3D: Mínimos, Máximos y Casio fx-570SP X II</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .font-mono-calc {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Estilo de pantalla LCD clásica de Casio ClassWiz */
+        .casio-lcd {
+            background: linear-gradient(145deg, #c7d4c0 0%, #b5c4ae 100%);
+            color: #141c13;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.15);
+            border: 3px solid #2b323b;
+        }
+        /* Sliders personalizados */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            border: 2px solid #ffffff;
+        }
+        #canvas-container {
+            touch-action: none;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabecera principal -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 mb-1">
+                    Test no evaluable UD5 · Pregunta 18
+                </span>
+                <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+                    ¿Por qué f(x, y) = y + x·sin(y) tiene infinitos PUNTOS DE SILLA y NO es cuenco ni montaña?
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md">
+                Gira la superficie 3D con el ratón o el dedo, cambia las vistas de perfil y pulsa los vecinos para ver la pantalla de tu Casio.
+            </p>
+        </div>
+    </header>
+
+    <!-- Selector de comparación de los 3 casos -->
+    <nav class="bg-slate-900/70 border-b border-slate-800 px-4 py-2.5 sm:px-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="mode-tabs">
+            <button data-mode="xsin" class="mode-btn active text-left p-3 rounded-xl border transition-all bg-purple-500/20 border-purple-400 text-white shadow-lg shadow-purple-950/30">
+                <div class="text-xs font-bold uppercase tracking-wider text-purple-300">1. Tu pregunta (Infinitos Silla)</div>
+                <div class="text-sm font-bold truncate">f(x, y) = y + x·sin(y)</div>
+            </button>
+            <button data-mode="bowl" class="mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Comparar con Cuenco (Mínimo)</div>
+                <div class="text-sm font-bold truncate">f(x, y) = x² + y²</div>
+            </button>
+            <button data-mode="mountain" class="mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Comparar con Montaña (Máximo)</div>
+                <div class="text-sm font-bold truncate">f(x, y) = −x² − y²</div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Cuerpo principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Columna izquierda: Visor 3D + Controles interactivos -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Contenedor Canvas 3D -->
+            <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+                <!-- Leyenda flotante -->
+                <div class="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5 pointer-events-none">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Punto crítico
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span> Vecinos
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700 text-xs font-medium text-sky-300 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block animate-pulse"></span> Canica
+                    </span>
+                </div>
+
+                <!-- Botones rápidos de cámara -->
+                <div class="absolute top-3 right-3 z-10 flex flex-wrap justify-end gap-1.5">
+                    <button id="btn-cam-3d" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white transition">
+                        Vista 3D
+                    </button>
+                    <button id="btn-cam-x" class="px-2.5 py-1 rounded-lg bg-sky-900/90 hover:bg-sky-800 border border-sky-500/60 text-xs font-semibold text-sky-200 transition">
+                        Perfil dirección X
+                    </button>
+                    <button id="btn-cam-y" class="px-2.5 py-1 rounded-lg bg-purple-900/90 hover:bg-purple-800 border border-purple-500/60 text-xs font-semibold text-purple-200 transition">
+                        Perfil dirección Y
+                    </button>
+                </div>
+
+                <!-- HUD inferior con lectura en tiempo real -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-xl px-3.5 py-2 pointer-events-none">
+                    <div class="text-xs sm:text-sm">
+                        <span class="text-slate-400">Coordenadas:</span>
+                        <span id="hud-coords" class="font-mono-calc font-bold text-sky-300 ml-1">(-1.00, 0.00)</span>
+                    </div>
+                    <div class="text-xs sm:text-sm flex items-center gap-2">
+                        <span class="text-slate-400">Altura Z:</span>
+                        <span id="hud-height" class="font-mono-calc font-extrabold text-base text-emerald-400">0.00</span>
+                        <span id="hud-badge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                            PUNTO DE SILLA
+                        </span>
+                    </div>
+                </div>
+
+                <div id="canvas-container" class="w-full h-[370px] sm:h-[440px]"></div>
+            </div>
+
+            <!-- Selector de punto crítico repetido (solo visible en y + x·sin(y)) -->
+            <div id="saddle-selector-bar" class="bg-purple-950/30 border border-purple-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-purple-300">
+                        Infinitos puntos de silla repetidos (por la ola sin(y))
+                    </div>
+                    <div class="text-xs text-slate-300 mt-0.5">
+                        Cambia de silla para ver cómo la ola repite el mismo patrón una y otra vez:
+                    </div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button id="btn-saddle-1" onclick="selectSaddleAnchor(0)" class="px-3 py-2 rounded-xl bg-purple-500 text-slate-950 font-bold text-xs shadow transition">
+                        Silla 1: (-1, 0)
+                    </button>
+                    <button id="btn-saddle-2" onclick="selectSaddleAnchor(1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs transition">
+                        Silla 2: (1, π ≈ 3.14)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel de control táctil: Vecinos alrededor + Sliders -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <!-- Cruceta de vecinos alrededor del punto crítico activo -->
+                <div class="flex flex-col items-center">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 text-center">
+                        1. Pulsa los vecinos alrededor del centro
+                    </span>
+                    <div class="grid grid-cols-3 gap-2 w-full max-w-[290px]">
+                        <button onclick="clickNeighbor(0)" id="nb-btn-0" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-0">Diag. Izq (-2, 1)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-rose-400 mt-0.5" id="nb-val-0">-0.68</div>
+                        </button>
+                        <button onclick="clickNeighbor(1)" id="nb-btn-1" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-1">Arriba (-1, 1)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-orange-400 mt-0.5" id="nb-val-1">0.16</div>
+                        </button>
+                        <button onclick="clickNeighbor(2)" id="nb-btn-2" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-2">Diag. Der (0, 1)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-emerald-400 mt-0.5" id="nb-val-2">+1.00</div>
+                        </button>
+
+                        <button onclick="clickNeighbor(3)" id="nb-btn-3" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-3">Izquierda (-2, 0)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-orange-400 mt-0.5" id="nb-val-3">0.00</div>
+                        </button>
+
+                        <button onclick="clickCenter()" id="nb-btn-center" class="pt-btn p-2 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 text-center transition shadow-md">
+                            <div class="text-[10px] font-bold text-emerald-300 leading-tight" id="nb-lbl-center">Centro (-1, 0)</div>
+                            <div class="font-mono-calc font-extrabold text-xs sm:text-sm text-white mt-0.5" id="nb-val-center">0.00</div>
+                        </button>
+
+                        <button onclick="clickNeighbor(4)" id="nb-btn-4" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-4">Derecha (0, 0)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-orange-400 mt-0.5" id="nb-val-4">0.00</div>
+                        </button>
+
+                        <div></div>
+                        <button onclick="clickNeighbor(5)" id="nb-btn-5" class="pt-btn p-2 rounded-xl bg-slate-800 hover:bg-orange-500/20 border border-slate-700 hover:border-orange-400 text-center transition">
+                            <div class="text-[10px] text-slate-400 leading-tight" id="nb-lbl-5">Abajo (-1, -1)</div>
+                            <div class="font-mono-calc font-bold text-xs sm:text-sm text-orange-400 mt-0.5" id="nb-val-5">-0.16</div>
+                        </button>
+                        <div></div>
+                    </div>
+                </div>
+
+                <!-- Sliders libres + botón de gravedad -->
+                <div class="flex flex-col gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        2. Desliza la canica libremente
+                    </span>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Eje X (Rampa recta en y + x·sin(y))</span>
+                            <span id="slider-x-val" class="font-mono-calc font-bold text-sky-400">-1.00</span>
+                        </div>
+                        <input type="range" id="slider-x" min="-2.6" max="2.6" step="0.05" value="-1" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Eje Y (Ola sin(y) que repite sillas)</span>
+                            <span id="slider-y-val" class="font-mono-calc font-bold text-sky-400">0.00</span>
+                        </div>
+                        <input type="range" id="slider-y" min="-1.5" max="4.5" step="0.05" value="0" class="w-full">
+                    </div>
+                    <button onclick="rollMarbleAnimation()" class="mt-1 w-full py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-sky-500/20">
+                        Soltar canica desde la silla (ver hacia dónde cae)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna derecha: Casio fx-570SP X II + Explicación visual clara -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Simulador de pantalla Casio fx-570SP X II Iberia -->
+            <div class="bg-slate-800 border-2 border-slate-700 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold tracking-widest text-sm text-white">CASIO</span>
+                        <span class="text-xs text-slate-400 font-medium">fx-570SP X II Iberia</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold border border-slate-600">
+                            [R] RADIANES
+                        </span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                            CALC
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Pantalla LCD -->
+                <div class="casio-lcd rounded-xl p-3.5 font-mono-calc">
+                    <div class="flex justify-between items-center text-[11px] border-b border-black/20 pb-1 mb-2 opacity-85">
+                        <span>MATH &nbsp; [R]</span>
+                        <span>X=<span id="lcd-x">-1</span> &nbsp; Y=<span id="lcd-y">0</span></span>
+                    </div>
+                    <div class="text-sm sm:text-base font-bold tracking-tight mb-2" id="lcd-formula">
+                        Y + X×sin(Y)
+                    </div>
+                    <div class="flex items-baseline justify-between pt-1 border-t border-black/15">
+                        <span class="text-xs opacity-75">Resultado CALC:</span>
+                        <span class="text-xl sm:text-2xl font-extrabold tracking-tight" id="lcd-result">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel explicativo claro en español -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3.5" id="explanation-card">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 font-extrabold text-lg shrink-0">
+                        !
+                    </div>
+                    <h2 class="text-base sm:text-lg font-bold text-white leading-snug" id="exp-title">
+                        ¿Por qué NO puede ser ni cuenco ni montaña?
+                    </h2>
+                </div>
+
+                <div class="space-y-3 text-sm text-slate-300 leading-relaxed" id="exp-body">
+                    <!-- Se rellena dinámicamente según la pestaña -->
+                </div>
+            </div>
+
+            <!-- Regla de oro para el examen -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Regla visual rápida para el examen
+                </h3>
+                <div class="grid grid-cols-1 gap-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-start gap-2.5">
+                        <span class="font-extrabold text-purple-300 text-sm">×</span>
+                        <div>
+                            <div class="font-bold text-purple-200">Letra suelta multiplicando a seno/coseno (x·sin(y))</div>
+                            <div class="text-slate-300 mt-0.5">La X suelta hace una <strong>rampa recta</strong> (no curva en U) y el seno la repite infinitas veces → <strong>Infinitos puntos de silla</strong>.</div>
+                        </div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5">
+                        <span class="font-extrabold text-emerald-300 text-sm">∪</span>
+                        <div>
+                            <div class="font-bold text-emerald-200">Dos cuadrados sumando (+x² + y²)</div>
+                            <div class="text-slate-300 mt-0.5">Ambas direcciones suben en U cerrando un <strong>cuenco</strong> → <strong>Mínimo</strong>.</div>
+                        </div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5">
+                        <span class="font-extrabold text-amber-300 text-sm">∩</span>
+                        <div>
+                            <div class="font-bold text-amber-200">Dos cuadrados restando (−x² − y²)</div>
+                            <div class="text-slate-300 mt-0.5">Ambas direcciones bajan cerrando una <strong>montaña</strong> → <strong>Máximo</strong>.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURACIÓN DE LOS 3 MODOS DE COMPARACIÓN
+        // ==========================================
+        const MODES = {
+            xsin: {
+                id: 'xsin',
+                lcdFormula: 'Y + X×sin(Y)',
+                evalFn: (x, y) => y + x * Math.sin(y),
+                // Escala visual centrada para que se aprecie la silla y las ondas sin(y)
+                visualZ: (x, y) => (y + x * Math.sin(y) - 1.5) * 0.42 + 1.3,
+                colorLow: new THREE.Color(0x38bdf8),
+                colorHigh: new THREE.Color(0xc084fc),
+                zMinVisual: 0.0,
+                zMaxVisual: 2.7,
+                xRange: [-2.6, 2.6],
+                yRange: [-1.5, 4.5],
+                anchors: [
+                    {
+                        label: '(-1, 0)',
+                        x: -1,
+                        y: 0,
+                        neighbors: [
+                            { lbl: 'Diag. Izq (-2, 1)', x: -2, y: 1 },
+                            { lbl: 'Arriba (-1, 1)', x: -1, y: 1 },
+                            { lbl: 'Diag. Der (0, 1)', x: 0, y: 1 },
+                            { lbl: 'Izquierda (-2, 0)', x: -2, y: 0 },
+                            { lbl: 'Derecha (0, 0)', x: 0, y: 0 },
+                            { lbl: 'Abajo (-1, -1)', x: -1, y: -1 }
+                        ]
+                    },
+                    {
+                        label: '(1, π)',
+                        x: 1,
+                        y: Math.PI,
+                        neighbors: [
+                            { lbl: 'Diag. Izq (0, π+1)', x: 0, y: Math.PI + 1 },
+                            { lbl: 'Arriba (1, π+1)', x: 1, y: Math.PI + 1 },
+                            { lbl: 'Diag. Der (2, π+1)', x: 2, y: Math.PI + 1 },
+                            { lbl: 'Izquierda (0, π)', x: 0, y: Math.PI },
+                            { lbl: 'Derecha (2, π)', x: 2, y: Math.PI },
+                            { lbl: 'Abajo (1, π-1)', x: 1, y: Math.PI - 1 }
+                        ]
+                    }
+                ],
+                title: '¿Por qué f(x, y) = y + x·sin(y) tiene infinitos PUNTOS DE SILLA?',
+                htmlBody: `
+                    <div class="space-y-2.5">
+                        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                            <div class="font-bold text-rose-300 text-xs uppercase tracking-wider mb-1">
+                                1. ¿Por qué NO es un cuenco (mínimo) ni una montaña (máximo)?
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-200">
+                                Fíjate en la <strong>X suelta</strong>: no tiene cuadrado (<em>x²</em>). Pulsa <strong>"Perfil dirección X"</strong> arriba en el visor y verás que en esa dirección es una <strong>línea recta</strong>. Como hacia un lado siempre sube y hacia el opuesto siempre baja, <strong>nunca puede cerrarse un cuenco ni una montaña</strong>.
+                            </p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30">
+                            <div class="font-bold text-purple-300 text-xs uppercase tracking-wider mb-1">
+                                2. ¿Por qué SÍ son infinitos puntos de silla?
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-200">
+                                En <strong>(-1, 0)</strong> la altura es <strong>0</strong>: si vas a la diagonal derecha <strong>(0, 1)</strong> subes a <strong>+1.00</strong>, pero si vas a la diagonal izquierda <strong>(-2, 1)</strong> bajas a <strong>−0.68</strong>. Además, como <strong>sin(y)</strong> es una ola infinita, este mismo cruce se repite cada π unidades en <strong>(1, π), (−1, 2π), (1, 3π)...</strong>
+                            </p>
+                        </div>
+                    </div>
+                `
+            },
+            bowl: {
+                id: 'bowl',
+                lcdFormula: 'X² + Y²',
+                evalFn: (x, y) => x * x + y * y,
+                visualZ: (x, y) => (x * x + y * y) * 0.45 + 0.2,
+                colorLow: new THREE.Color(0x10b981),
+                colorHigh: new THREE.Color(0xf97316),
+                zMinVisual: 0.2,
+                zMaxVisual: 2.6,
+                xRange: [-1.6, 1.6],
+                yRange: [-1.6, 1.6],
+                anchors: [
+                    {
+                        label: '(0, 0)',
+                        x: 0,
+                        y: 0,
+                        neighbors: [
+                            { lbl: 'Diag. Izq (-1, 1)', x: -1, y: 1 },
+                            { lbl: 'Arriba (0, 1)', x: 0, y: 1 },
+                            { lbl: 'Diag. Der (1, 1)', x: 1, y: 1 },
+                            { lbl: 'Izquierda (-1, 0)', x: -1, y: 0 },
+                            { lbl: 'Derecha (1, 0)', x: 1, y: 0 },
+                            { lbl: 'Abajo (0, -1)', x: 0, y: -1 }
+                        ]
+                    }
+                ],
+                title: 'Comparación: Así SÍ se forma un CUENCO (Mínimo: x² + y²)',
+                htmlBody: `
+                    <p>
+                        Aquí <strong>tanto X como Y van al cuadrado (x² + y²)</strong>:
+                    </p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 text-xs sm:text-sm">
+                        <li>• Pulsa <strong>"Perfil dirección X"</strong> o <strong>"Perfil dirección Y"</strong>: en <em>ambas</em> direcciones la superficie se dobla hacia arriba formando una <strong>U</strong>.</li>
+                        <li>• En el centro <strong>(0, 0)</strong> la altura es <strong>0</strong>, y <strong>todos los vecinos alrededor suben</strong> (+1 y +2).</li>
+                        <li>• Al subir por todos los lados, el centro queda encerrado en el fondo: <strong>es un mínimo</strong>.</li>
+                    </ul>
+                `
+            },
+            mountain: {
+                id: 'mountain',
+                lcdFormula: '-X² - Y²',
+                evalFn: (x, y) => -(x * x) - (y * y),
+                visualZ: (x, y) => (-(x * x) - (y * y)) * 0.45 + 2.5,
+                colorLow: new THREE.Color(0x3b82f6),
+                colorHigh: new THREE.Color(0xf59e0b),
+                zMinVisual: 0.2,
+                zMaxVisual: 2.5,
+                xRange: [-1.6, 1.6],
+                yRange: [-1.6, 1.6],
+                anchors: [
+                    {
+                        label: '(0, 0)',
+                        x: 0,
+                        y: 0,
+                        neighbors: [
+                            { lbl: 'Diag. Izq (-1, 1)', x: -1, y: 1 },
+                            { lbl: 'Arriba (0, 1)', x: 0, y: 1 },
+                            { lbl: 'Diag. Der (1, 1)', x: 1, y: 1 },
+                            { lbl: 'Izquierda (-1, 0)', x: -1, y: 0 },
+                            { lbl: 'Derecha (1, 0)', x: 1, y: 0 },
+                            { lbl: 'Abajo (0, -1)', x: 0, y: -1 }
+                        ]
+                    }
+                ],
+                title: 'Comparación: Así SÍ se forma una MONTAÑA (Máximo: −x² − y²)',
+                htmlBody: `
+                    <p>
+                        Aquí <strong>ambos cuadrados tienen signo menos (−x² − y²)</strong>:
+                    </p>
+                    <ul class="space-y-2 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 text-xs sm:text-sm">
+                        <li>• Tanto en dirección X como en dirección Y la superficie se curva hacia abajo como una cúpula.</li>
+                        <li>• En el centro <strong>(0, 0)</strong> estás en la cima (altura <strong>0</strong>), y <strong>todos los vecinos alrededor bajan</strong> (−1 y −2).</li>
+                        <li>• Como todos los caminos van cuesta abajo desde la cima: <strong>es un máximo</strong>.</li>
+                    </ul>
+                `
+            }
+        };
+
+        let currentMode = MODES.xsin;
+        let currentAnchorIdx = 0;
+        let currentX = -1;
+        let currentY = 0;
+        let rollingAnimation = null;
+
+        // ==========================================
+        // 2. ESCENA THREE.JS 3D
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090d16);
+
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Luces
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(5, 10, 6);
+        scene.add(dirLight);
+        const backLight = new THREE.DirectionalLight(0xa855f7, 0.35);
+        backLight.position.set(-5, 4, -5);
+        scene.add(backLight);
+
+        // Rejilla suelo
+        const gridHelper = new THREE.GridHelper(4.4, 11, 0x334155, 0x1e293b);
+        gridHelper.position.y = -0.1;
+        scene.add(gridHelper);
+
+        // Malla de superficie 3D
+        const SEGMENTS = 64;
+        const surfaceGeom = new THREE.PlaneGeometry(4.0, 4.0, SEGMENTS, SEGMENTS);
+        surfaceGeom.rotateX(-Math.PI / 2);
+
+        const surfaceMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.35,
+            metalness: 0.1,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92
+        });
+        const surfaceMesh = new THREE.Mesh(surfaceGeom, surfaceMat);
+        scene.add(surfaceMesh);
+
+        const wireMesh = new THREE.Mesh(
+            surfaceGeom,
+            new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.11 })
+        );
+        wireMesh.position.y = 0.004;
+        scene.add(wireMesh);
+
+        // Líneas de corte por el punto crítico (para ver la recta en X y la curva en Y)
+        const sliceXMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+        const sliceYMat = new THREE.LineBasicMaterial({ color: 0xe879f9, linewidth: 2 });
+        const sliceXLine = new THREE.Line(new THREE.BufferGeometry(), sliceXMat);
+        const sliceYLine = new THREE.Line(new THREE.BufferGeometry(), sliceYMat);
+        scene.add(sliceXLine);
+        scene.add(sliceYLine);
+
+        // Marcadores de punto crítico y vecinos
+        const markerGroup = new THREE.Group();
+        scene.add(markerGroup);
+
+        const sphereGeom = new THREE.SphereGeometry(0.075, 24, 24);
+        const centerMarker = new THREE.Mesh(
+            sphereGeom,
+            new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.6 })
+        );
+        markerGroup.add(centerMarker);
+
+        const neighborMeshes = [];
+        for (let i = 0; i < 6; i++) {
+            const m = new THREE.Mesh(
+                sphereGeom,
+                new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45 })
+            );
+            markerGroup.add(m);
+            neighborMeshes.push(m);
+        }
+
+        // Canica azul del usuario
+        const marbleMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 32, 32),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.15 })
+        );
+        scene.add(marbleMesh);
+
+        // ==========================================
+        // 3. MAPEO DE COORDENADAS MATEMÁTICAS A 3D
+        // ==========================================
+        function mathToSceneXZ(xMath, yMath) {
+            const [xMin, xMax] = currentMode.xRange;
+            const [yMin, yMax] = currentMode.yRange;
+            const sx = ((xMath - xMin) / (xMax - xMin) - 0.5) * 4.0;
+            const sz = -(((yMath - yMin) / (yMax - yMin) - 0.5) * 4.0);
+            return { sx, sz };
+        }
+
+        function rebuildSurface() {
+            const posAttr = surfaceGeom.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+            const tempColor = new THREE.Color();
+            const [xMin, xMax] = currentMode.xRange;
+            const [yMin, yMax] = currentMode.yRange;
+
+            for (let i = 0; i < posAttr.count; i++) {
+                // Reconstruir coordenadas originales en la rejilla plana
+                const col = i % (SEGMENTS + 1);
+                const row = Math.floor(i / (SEGMENTS + 1));
+                const u = col / SEGMENTS;
+                const v = 1 - row / SEGMENTS;
+
+                const xMath = xMin + u * (xMax - xMin);
+                const yMath = yMin + v * (yMax - yMin);
+                const { sx, sz } = mathToSceneXZ(xMath, yMath);
+                const zVis = currentMode.visualZ(xMath, yMath);
+
+                posAttr.setXYZ(i, sx, zVis, sz);
+
+                const t = THREE.MathUtils.clamp(
+                    (zVis - currentMode.zMinVisual) / (currentMode.zMaxVisual - currentMode.zMinVisual || 1),
+                    0,
+                    1
+                );
+                tempColor.copy(currentMode.colorLow).lerp(currentMode.colorHigh, t);
+                colors[i * 3] = tempColor.r;
+                colors[i * 3 + 1] = tempColor.g;
+                colors[i * 3 + 2] = tempColor.b;
+            }
+
+            surfaceGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            posAttr.needsUpdate = true;
+            surfaceGeom.computeVertexNormals();
+
+            // Configurar sliders según el rango del modo
+            const sliderX = document.getElementById('slider-x');
+            const sliderY = document.getElementById('slider-y');
+            sliderX.min = xMin;
+            sliderX.max = xMax;
+            sliderY.min = yMin;
+            sliderY.max = yMax;
+
+            // Mostrar/ocultar selector de múltiples puntos de silla
+            document.getElementById('saddle-selector-bar').style.display =
+                currentMode.id === 'xsin' ? 'flex' : 'none';
+
+            // Actualizar textos de explicación y Casio
+            document.getElementById('lcd-formula').textContent = currentMode.lcdFormula;
+            document.getElementById('exp-title').textContent = currentMode.title;
+            document.getElementById('exp-body').innerHTML = currentMode.htmlBody;
+
+            updateAnchorAndNeighbors();
+        }
+
+        function updateAnchorAndNeighbors() {
+            const anchor = currentMode.anchors[currentAnchorIdx] || currentMode.anchors[0];
+            const [xMin, xMax] = currentMode.xRange;
+            const [yMin, yMax] = currentMode.yRange;
+
+            // Posicionar marcador del punto crítico
+            const cPos = mathToSceneXZ(anchor.x, anchor.y);
+            const cVisZ = currentMode.visualZ(anchor.x, anchor.y);
+            centerMarker.position.set(cPos.sx, cVisZ + 0.03, cPos.sz);
+
+            const centerReal = currentMode.evalFn(anchor.x, anchor.y);
+            document.getElementById('nb-lbl-center').textContent = `Centro ${anchor.label}`;
+            document.getElementById('nb-val-center').textContent = centerReal.toFixed(2);
+
+            // Actualizar los 6 vecinos alrededor de ese punto crítico
+            anchor.neighbors.forEach((nb, idx) => {
+                const nPos = mathToSceneXZ(nb.x, nb.y);
+                const nVisZ = currentMode.visualZ(nb.x, nb.y);
+                neighborMeshes[idx].position.set(nPos.sx, nVisZ + 0.03, nPos.sz);
+
+                const nbReal = currentMode.evalFn(nb.x, nb.y);
+                document.getElementById(`nb-lbl-${idx}`).textContent = nb.lbl;
+                const valEl = document.getElementById(`nb-val-${idx}`);
+                valEl.textContent = (nbReal > 0 ? '+' : '') + nbReal.toFixed(2);
+
+                if (nbReal > centerReal + 0.02) {
+                    valEl.className = 'font-mono-calc font-bold text-xs sm:text-sm text-emerald-400 mt-0.5';
+                } else if (nbReal < centerReal - 0.02) {
+                    valEl.className = 'font-mono-calc font-bold text-xs sm:text-sm text-rose-400 mt-0.5';
+                } else {
+                    valEl.className = 'font-mono-calc font-bold text-xs sm:text-sm text-orange-300 mt-0.5';
+                }
+            });
+
+            // Dibujar las dos líneas de corte que pasan por el punto crítico (dirección X vs dirección Y)
+            const ptsX = [];
+            const ptsY = [];
+            for (let s = 0; s <= 50; s++) {
+                const t = s / 50;
+                const xm = xMin + t * (xMax - xMin);
+                const p1 = mathToSceneXZ(xm, anchor.y);
+                ptsX.push(new THREE.Vector3(p1.sx, currentMode.visualZ(xm, anchor.y) + 0.02, p1.sz));
+
+                const ym = yMin + t * (yMax - yMin);
+                const p2 = mathToSceneXZ(anchor.x, ym);
+                ptsY.push(new THREE.Vector3(p2.sx, currentMode.visualZ(anchor.x, ym) + 0.02, p2.sz));
+            }
+            sliceXLine.geometry.dispose();
+            sliceXLine.geometry = new THREE.BufferGeometry().setFromPoints(ptsX);
+            sliceYLine.geometry.dispose();
+            sliceYLine.geometry = new THREE.BufferGeometry().setFromPoints(ptsY);
+
+            updateMarblePosition(anchor.x, anchor.y);
+        }
+
+        function updateMarblePosition(x, y) {
+            currentX = x;
+            currentY = y;
+
+            const { sx, sz } = mathToSceneXZ(x, y);
+            const zVis = currentMode.visualZ(x, y);
+            marbleMesh.position.set(sx, zVis + 0.1, sz);
+
+            const anchor = currentMode.anchors[currentAnchorIdx] || currentMode.anchors[0];
+            const realVal = currentMode.evalFn(x, y);
+            const centerVal = currentMode.evalFn(anchor.x, anchor.y);
+
+            document.getElementById('slider-x').value = x;
+            document.getElementById('slider-y').value = y;
+            document.getElementById('slider-x-val').textContent = x.toFixed(2);
+            document.getElementById('slider-y-val').textContent = y.toFixed(2);
+
+            document.getElementById('hud-coords').textContent = `(${x.toFixed(2)}, ${y.toFixed(2)})`;
+            document.getElementById('hud-height').textContent = realVal.toFixed(2);
+
+            const badge = document.getElementById('hud-badge');
+            const heightEl = document.getElementById('hud-height');
+
+            if (Math.hypot(x - anchor.x, y - anchor.y) < 0.03) {
+                badge.textContent = currentMode.id === 'xsin' ? 'EN PUNTO DE SILLA' : (currentMode.id === 'bowl' ? 'FONDO (MÍNIMO)' : 'CIMA (MÁXIMO)');
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-emerald-400';
+            } else if (realVal > centerVal + 0.02) {
+                badge.textContent = `SUBE (+${(realVal - centerVal).toFixed(2)})`;
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-emerald-400';
+            } else if (realVal < centerVal - 0.02) {
+                badge.textContent = `BAJA (${(realVal - centerVal).toFixed(2)})`;
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-rose-400';
+            } else {
+                badge.textContent = 'MISMA ALTURA';
+                badge.className = 'px-2 py-0.5 rounded-md text-xs font-bold bg-slate-700 text-slate-200';
+                heightEl.className = 'font-mono-calc font-extrabold text-base text-white';
+            }
+
+            // Pantalla Casio
+            document.getElementById('lcd-x').textContent = Number.isInteger(x) ? x : x.toFixed(2);
+            document.getElementById('lcd-y').textContent = Number.isInteger(y) ? y : y.toFixed(2);
+            document.getElementById('lcd-result').textContent = Number(realVal.toFixed(5)).toString();
+        }
+
+        // Acciones de botones
+        window.selectSaddleAnchor = function(idx) {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            currentAnchorIdx = idx;
+            document.getElementById('btn-saddle-1').className = idx === 0
+                ? 'px-3 py-2 rounded-xl bg-purple-500 text-slate-950 font-bold text-xs shadow transition'
+                : 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs transition';
+            document.getElementById('btn-saddle-2').className = idx === 1
+                ? 'px-3 py-2 rounded-xl bg-purple-500 text-slate-950 font-bold text-xs shadow transition'
+                : 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs transition';
+            updateAnchorAndNeighbors();
+        };
+
+        window.clickCenter = function() {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            const anchor = currentMode.anchors[currentAnchorIdx] || currentMode.anchors[0];
+            updateMarblePosition(anchor.x, anchor.y);
+        };
+
+        window.clickNeighbor = function(idx) {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            const anchor = currentMode.anchors[currentAnchorIdx] || currentMode.anchors[0];
+            const nb = anchor.neighbors[idx];
+            if (nb) updateMarblePosition(nb.x, nb.y);
+        };
+
+        window.rollMarbleAnimation = function() {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            const anchor = currentMode.anchors[currentAnchorIdx] || currentMode.anchors[0];
+            const [xMin, xMax] = currentMode.xRange;
+            const [yMin, yMax] = currentMode.yRange;
+
+            // Empieza ligeramente desplazada para mostrar si cae al centro (cuenco) o se escapa (silla/montaña)
+            let x = currentMode.id === 'bowl' ? 1.2 : anchor.x - 0.12;
+            let y = currentMode.id === 'bowl' ? 0.5 : anchor.y + 0.12;
+            let vx = 0;
+            let vy = 0;
+
+            function step() {
+                const eps = 0.01;
+                const gx = (currentMode.evalFn(x + eps, y) - currentMode.evalFn(x - eps, y)) / (2 * eps);
+                const gy = (currentMode.evalFn(x, y + eps) - currentMode.evalFn(x, y - eps)) / (2 * eps);
+
+                vx = (vx - gx * 0.015) * 0.92;
+                vy = (vy - gy * 0.015) * 0.92;
+
+                x = THREE.MathUtils.clamp(x + vx, xMin, xMax);
+                y = THREE.MathUtils.clamp(y + vy, yMin, yMax);
+
+                updateMarblePosition(x, y);
+
+                const atBorder = x <= xMin + 0.01 || x >= xMax - 0.01 || y <= yMin + 0.01 || y >= yMax - 0.01;
+                if (!atBorder && Math.hypot(vx, vy) > 0.001) {
+                    rollingAnimation = requestAnimationFrame(step);
+                }
+            }
+            rollingAnimation = requestAnimationFrame(step);
+        };
+
+        // Sliders
+        document.getElementById('slider-x').addEventListener('input', (e) => {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            updateMarblePosition(parseFloat(e.target.value), currentY);
+        });
+        document.getElementById('slider-y').addEventListener('input', (e) => {
+            if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+            updateMarblePosition(currentX, parseFloat(e.target.value));
+        });
+
+        // Pestañas de modo
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (rollingAnimation) cancelAnimationFrame(rollingAnimation);
+                const modeKey = btn.getAttribute('data-mode');
+                currentMode = MODES[modeKey];
+                currentAnchorIdx = 0;
+
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    b.className = 'mode-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 transition-all';
+                });
+                btn.className = 'mode-btn active text-left p-3 rounded-xl border border-purple-400 bg-purple-500/20 text-white shadow-lg transition-all';
+
+                rebuildSurface();
+            });
+        });
+
+        // ==========================================
+        // 4. CONTROLES DE CÁMARA 3D
+        // ==========================================
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let spherical = { radius: 7.6, theta: 0.72, phi: 0.98 };
+
+        function updateCameraFromSpherical() {
+            camera.position.x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+            camera.position.y = spherical.radius * Math.cos(spherical.phi);
+            camera.position.z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+            camera.lookAt(0, 1.2, 0);
+        }
+
+        container.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            prevMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - prevMouse.x;
+            const dy = e.clientY - prevMouse.y;
+            prevMouse = { x: e.clientX, y: e.clientY };
+
+            spherical.theta -= dx * 0.008;
+            spherical.phi = THREE.MathUtils.clamp(spherical.phi - dy * 0.008, 0.15, 1.48);
+            updateCameraFromSpherical();
+        });
+
+        window.addEventListener('pointerup', () => {
+            isDragging = false;
+        });
+
+        document.getElementById('btn-cam-3d').addEventListener('click', () => {
+            spherical = { radius: 7.6, theta: 0.72, phi: 0.98 };
+            updateCameraFromSpherical();
+        });
+        document.getElementById('btn-cam-x').addEventListener('click', () => {
+            // Mira perpendicular al eje X para ver la línea recta en y + x·sin(y) frente a la U en x² + y²
+            spherical = { radius: 7.4, theta: 0.0, phi: 1.42 };
+            updateCameraFromSpherical();
+        });
+        document.getElementById('btn-cam-y').addEventListener('click', () => {
+            // Mira perpendicular al eje Y para ver las ondas repetidas de sin(y)
+            spherical = { radius: 7.4, theta: Math.PI / 2, phi: 1.42 };
+            updateCameraFromSpherical();
+        });
+
+        window.addEventListener('resize', () => {
+            if (!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            updateCameraFromSpherical();
+            rebuildSurface();
+            animate();
+        };
+    </script>
+</body>
+</html>
