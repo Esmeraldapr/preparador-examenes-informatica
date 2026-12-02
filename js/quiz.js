@@ -60,26 +60,32 @@ function noHechasPrimero(arr) {
 
 let tiposExamen = new Map(); // examen_id -> tipo (oficial, cuestionario, practica...)
 
-/** Carga de qué tipo es el examen de cada pregunta, para la etiqueta de arriba. */
+/** Carga de qué tipo es el examen de cada pregunta (y su nombre), para la etiqueta de arriba. */
+let nombresExamen = new Map(); // examen_id -> nombre
 async function cargarTiposExamen(lista) {
   const ids = [...new Set(lista.map((p) => p.examen_id).filter(Boolean))].filter((id) => !tiposExamen.has(id));
   if (!ids.length) return;
-  const { data } = await sb.from("examenes").select("id, tipo").in("id", ids);
-  (data || []).forEach((e) => tiposExamen.set(e.id, e.tipo));
+  const { data } = await sb.from("examenes").select("id, tipo, nombre").in("id", ids);
+  (data || []).forEach((e) => { tiposExamen.set(e.id, e.tipo); nombresExamen.set(e.id, e.nombre || ""); });
 }
 
-/** Etiqueta con el origen de la pregunta: examen oficial, test de la universidad, práctica... */
+/** Etiqueta con el origen de la pregunta, con su nombre: «Test no evaluable de la UD2»,
+ *  «Actividades autoevaluables (UD6)», «Examen oficial 2512770»… (2-dic, ella lo pidió). */
 function chipTipoExamen(p) {
   const t = tiposExamen.get(p.examen_id);
-  const info = {
-    oficial: ["📝 Examen oficial", "#16a34a"],
-    cuestionario: ["📘 Test no evaluable", "#3b82f6"],
-    practica: ["🧪 Práctica", "#7c3aed"],
-    no_oficial: ["🟡 No oficial", "#d97706"],
-    daypo: ["🟡 No oficial", "#d97706"],
-  }[t];
-  if (!info) return "";
-  return `<span class="chip" style="background:${info[1]};color:#fff;border-color:${info[1]}">${info[0]}</span>`;
+  const nombre = (nombresExamen.get(p.examen_id) || "").replace(/\s*\(preguntas creadas, no oficiales\)/i, "");
+  let texto = "";
+  if (t === "oficial") {
+    const cod = (nombre.match(/código\s*(\d+)/i) || [])[1];
+    texto = `📝 Examen oficial${cod ? " " + cod : ""}`;
+  } else if (t === "cuestionario") {
+    const n = nombre.replace(/ del Campus Virtual/i, "").replace(/Actividades de elección múltiple/i, "Actividades");
+    texto = `📘 ${n || "Test no evaluable"}`;
+  } else if (t === "practica") texto = "🧪 Práctica (no oficial)";
+  else if (t === "no_oficial" || t === "daypo") texto = "🟡 No oficial";
+  const color = { oficial: "#16a34a", cuestionario: "#3b82f6", practica: "#7c3aed", no_oficial: "#d97706", daypo: "#d97706" }[t];
+  if (!texto) return "";
+  return `<span class="chip" style="background:${color};color:#fff;border-color:${color}">${texto}</span>`;
 }
 
 /**
