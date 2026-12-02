@@ -363,6 +363,15 @@ function leerProgresoGuardado() {
     preguntas = noHechasPrimero(mezclar(data || [])).slice(0, n);
   }
 
+  // Preguntas que ya no entran (p. ej. binario en Cálculo, 2-dic): no salen en ningún test.
+  try {
+    const { data: fuera } = await sb.from("preguntas_fuera").select("pregunta_id");
+    if (fuera && fuera.length) {
+      const quitar = new Set(fuera.map((x) => x.pregunta_id));
+      preguntas = preguntas.filter((p) => !quitar.has(p.id));
+    }
+  } catch (e) { /* si falla, se sigue con todas */ }
+
   document.getElementById("titulo-modo").textContent = tituloModo;
   tituloModoActual = tituloModo;
   preguntas.forEach((p) => barajarOpciones(p));

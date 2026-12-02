@@ -1,0 +1,323 @@
+Resumen de la UD6 para repasar escuchando. Está toda la teoría, todo lo que ha caído y las fotos. Las cuentas largas se practican con papel, en los ejercicios.
+
+> En el examen: La UD6 cae siempre: 29 preguntas en los seis exámenes oficiales, 4 o 5 en cada uno. Casi todo es teoría corta, más el error de un volumen o de un área y dos pasos de Newton-Raphson.
+
+## Por qué hacen falta los métodos numéricos
+
+Hasta ahora todo salía exacto: un límite daba 3, una integral daba 9.
+
+Hay problemas en los que eso no se puede. Cuatro motivos:
+
+- El método exacto no encaja con ese problema.
+- Se puede, pero es tan largo que no compensa.
+- Sale una solución exacta tan enrevesada que no se entiende.
+- No existe ningún método exacto.
+
+Entonces se usan métodos numéricos. Dan un número aproximado, por ejemplo 1,895, a base de repetir cuentas sencillas. Por eso van unidos a los ordenadores.
+
+![Figura del temario: redondear un número que está justo en medio. 34,665 está a 0,005 de 34,66 y a 0,005 de 34,67](img/cal-ud6-01-redondeo-punto-medio.png)
+
+> Recuerda: Si la cifra que quitas es 5 o más, la anterior sube. 34,665 con dos decimales es 34,67.
+
+## De dónde salen los errores
+
+Al calcular con números aproximados nos equivocamos un poco. Eso es el error. Hay dos orígenes.
+
+Uno. Errores de la formulación del problema, antes de hacer cuentas:
+
+- El modelo es solo una aproximación de la realidad. Por ejemplo, ignorar la relatividad en mecánica.
+- Los datos de partida no son perfectos: constantes y medidas de laboratorio.
+
+Dos. Errores del método, al hacer las cuentas. Son tres:
+
+- Error de bulto: equivocarse al operar. Teclear mal en la calculadora, o un programa mal escrito.
+- Error de truncamiento: cortar un proceso infinito. Por ejemplo, sumar solo los primeros términos de una suma infinita.
+- Error de redondeo: no se puede calcular con infinitos decimales. 2/3 = 0,6666… se usa como 0,666667.
+
+El valor exacto se escribe x. El aproximado, x con una tilde encima: «equis tilde».
+
+> En el examen: Es de lo que más cae. «Los cálculos no pueden hacerse con precisión ilimitada»: redondeo, 3 veces. «Equivocaciones al hacer las operaciones»: bulto, 1 vez. «Fuente de error computacional»: el redondeo al operar, 1 vez. «Factor de los errores en los cálculos»: la formulación del problema, 1 vez.
+
+> Ojo: Dónde falla mucha gente: truncamiento es cortar un proceso infinito; redondeo es no poder usar infinitos decimales.
+
+## El error absoluto
+
+Es la distancia entre el valor exacto y el aproximado. Lleva valor absoluto: nunca es negativo.
+
+$ eₐ(x) = |x − x̃| :: el error absoluto es el valor absoluto de equis menos equis tilde
+
+Ejemplo: 2,387 redondeado es 2,39. El error absoluto es 0,003.
+
+Casi nunca se conoce el valor exacto. Se usa una cota, épsilon, que el error no pasa nunca. El valor se escribe «x tilde más menos épsilon».
+
+$ x = x̃ ± εₐ(x) :: equis es equis tilde más menos épsilon a
+
+> En el examen: «La diferencia entre el valor exacto y el aproximado se llama…» error absoluto: 2 veces. La trampa es «error relativo».
+
+## El error relativo
+
+Es el error absoluto dividido entre el valor exacto. Dice cuánto nos equivocamos en proporción al tamaño del número.
+
+$ eᵣ(x) = eₐ(x) / |x| :: el error relativo es el error absoluto partido por el valor absoluto de equis
+
+Solo vale si x no es 0.
+
+Ejemplo: equivocarse en 1 metro al medir una mesa es muchísimo. En la distancia de Madrid a Burgos no es nada. Mismo error absoluto, relativo muy distinto.
+
+## Cifras significativas, redondeo y truncamiento
+
+Cifras significativas: los dígitos desde la primera cifra que no es 0 hasta la última que no es 0, contando esas dos.
+
+- 0,00352 tiene 3: los ceros de delante solo colocan la coma.
+- Un 0 entre dos cifras sí cuenta.
+
+> En el examen: «Se denomina cifras significativas al…» número de dígitos entre la primera y la última cifra no nula, incluidas: 2 veces.
+
+Redondear a d decimales: si la primera cifra que quitas es 5 o más, la anterior sube. El error es como mucho media unidad del último decimal.
+
+$ |x − x⁽ᵈ⁾| ≤ ½ · 10⁻ᵈ :: el error al redondear es como mucho un medio por diez a la menos d
+
+Truncar: cortar sin mirar nada. El error es como mucho una unidad entera del último decimal.
+
+$ |x − x⁽ᵈ⁾| ≤ 1 · 10⁻ᵈ :: el error al truncar es como mucho uno por diez a la menos d
+
+> En el examen: Error absoluto de redondear 25,37849 a 4 decimales: queda 25,3785 y el error es 10⁻⁵. 1 vez. En las actividades de la unidad: 39,174 a un decimal es 39,2, y se escribe 39,2 ± 0,026, con «más menos».
+
+## Propagación de errores: la idea
+
+Mides el lado de un cubo con un poco de error. El volumen calculado con ese lado también sale con error: el error «se propaga».
+
+La regla general usa las derivadas parciales de la UD5: cada variable aporta su error por lo que cambia la función con ella. Todo en valor absoluto y sumado: los errores nunca se restan.
+
+$ εₐ(z) ≈ |∂f/∂x| · εₐ(x) + |∂f/∂y| · εₐ(y) :: el error de zeta es la parcial respecto de equis por el error de equis, más la parcial respecto de i griega por el error de i griega
+
+## Propagación en suma, resta, producto y cociente
+
+Las cuatro reglas que hay que saber:
+
+- Suma: se suman los errores absolutos.
+- Resta: también se suman los errores absolutos.
+- Producto: se suman los errores relativos.
+- Cociente: también se suman los errores relativos.
+
+> Ojo: Dónde falla mucha gente: en la resta los errores se SUMAN. Restar no quita error, lo acumula.
+
+Áreas y volúmenes: un cuadrado es lado por lado, así que el error relativo del lado cuenta dos veces. Un cubo, tres veces.
+
+$ εₐ(A) = 2 · l · εₐ(l) :: el error del área del cuadrado es dos por el lado por el error del lado
+
+$ εₐ(V) = 3 · l² · εₐ(l) :: el error del volumen del cubo es tres por el lado al cuadrado por el error del lado
+
+> En el examen: Es lo que más cae con cuentas. Cubo de 2 m con error de 10 cm: 8 ± 1,2 m³, 2 veces. Chapa cuadrada de 30 cm ± 1 cm: 900 ± 60 cm², 1 vez. Chapa de 2 m ± 4 cm por 1,5 m ± 3 cm: 3 ± 0,12 m², 1 vez. Error de una suma y de una resta: la suma de los errores absolutos, 2 veces.
+
+> Ojo: Pasa los centímetros a metros antes de operar. 10 cm son 0,1 m.
+
+## Vídeos del profe: transmisión de errores
+
+El profesor recomienda cuatro vídeos cortos: superficie de una esfera, volumen de una esfera, una distancia y una velocidad.
+
+- Superficie de la esfera, 4·π·r²: como el cuadrado, el error relativo del radio cuenta dos veces.
+- Volumen de la esfera: como el cubo, cuenta tres veces.
+- Velocidad, distancia entre tiempo: es un cociente, se suman los errores relativos.
+
+> Vídeo: Es la misma idea que el cubo y las chapas. Si entiendes uno, entiendes todos.
+
+## Ceros de funciones: la idea
+
+Un cero de f es un número donde f vale 0. En la gráfica, donde la curva corta al eje X.
+
+Sirve para resolver ecuaciones: se pasa todo a un lado. x/2 = sen(x) se convierte en sen(x) − x/2 = 0.
+
+Esa ecuación no se puede despejar. Con los cinco métodos de la unidad se encuentra el cero que hay entre 0,5 y 3: vale 1,895.
+
+En 0,5 la función es positiva y en 3 negativa. Por Bolzano (UD2) hay un cero en medio.
+
+> Recuerda: En esta unidad, seno y coseno van en radianes.
+
+## Método de bisección
+
+Como buscar una palabra en el diccionario abriendo siempre por la mitad.
+
+Se parte de un intervalo donde la función cambia de signo: un extremo positivo y el otro negativo.
+
+- Se calcula el punto medio.
+- Se mira el signo de la función en él.
+- Se queda la mitad donde sigue habiendo cambio de signo.
+- Se repite.
+
+Cada paso parte el intervalo por la mitad. Es lento, pero seguro: si la función es continua y cambia de signo, siempre encuentra un cero.
+
+![Los intervalos de la bisección, paso a paso, cada vez más pequeños alrededor del cero 1,895](img/cal-ud6-05-biseccion.png)
+
+> En el examen: «¿Qué método garantiza encontrar una raíz si la función es continua y cambia de signo?» Bisección: 1 vez. En las actividades: «la bisección SIEMPRE encuentra el cero» es falso, hace falta continuidad y cambio de signo.
+
+## Método de la regula falsi
+
+Una mejora de la bisección. En vez de cortar por la mitad, une los dos extremos con una recta y corta donde esa recta toca el eje X.
+
+Luego se elige el intervalo igual que en la bisección. Con sen(x) − x/2, un extremo se queda pegado y no gana a la bisección.
+
+## Método de Newton-Raphson
+
+El más rápido, pero necesita la derivada.
+
+Desde un punto se traza la tangente a la curva y se mira dónde corta al eje X. Ese corte es el siguiente punto.
+
+![Figura 1 del temario: Newton-Raphson. Desde x₀ se baja por la tangente hasta el eje, x₁; desde x₁ otra vez, x₂, que ya está casi en el cero](img/cal-ud6-02-newton-raphson.png)
+
+$ xₙ₊₁ = xₙ − f(xₙ) / f′(xₙ) :: equis siguiente es equis menos efe de equis partido por efe prima de equis
+
+Con sen(x) − x/2 desde 3, en 3 pasos llega a 1,895.
+
+Problema: si la derivada es casi 0, se divide entre un número pequeñísimo y el punto se va lejísimos. Puede no llegar nunca.
+
+Con la calculadora: escribes el punto de partida y pulsas igual. Luego escribes la fórmula con la tecla Ans y pulsas igual una vez por cada paso.
+
+> En el examen: Dos pasos de Newton-Raphson con 5 decimales: 2 veces. e elevado a x menos 2 desde 2: sale 0,8320. Logaritmo de x menos 1 desde 3: la plantilla da 2,71758. En las actividades: «Newton-Raphson SIEMPRE encuentra el cero» es falso.
+
+## Método de la secante
+
+Es Newton-Raphson sin conocer la derivada. La derivada se cambia por la pendiente de la recta que une los dos últimos puntos.
+
+Por eso necesita dos puntos para empezar; Newton-Raphson, uno.
+
+## Método del punto fijo
+
+Se despeja una x para que quede x = g(x). Luego se aplica g una y otra vez. Si va bien, los números se quedan quietos en el cero.
+
+Con x/2 = sen(x) se puede usar g(x) = sen(x) + x/2. Desde 3, en 5 pasos se queda quieto en 1,895.
+
+Para que funcione, g tiene que ser derivable y contractiva: su derivada, cerca del cero, menor que 1 en valor absoluto.
+
+> En el examen: En las actividades: «El punto fijo SIEMPRE encuentra el cero» es falso.
+
+> Recuerda: Ninguno de los cinco métodos funciona siempre. Bisección y regula falsi: continuidad y cambio de signo. Newton y secante: se pierden si la derivada es casi 0. Punto fijo: derivada de g menor que 1.
+
+## Interpolación: la idea
+
+No tenemos la fórmula de la función, solo su valor en unos puntos. Interpolar es estimar con criterio un valor entre dos que conocemos.
+
+Con n + 1 puntos hay n intervalos. Con 3 puntos, 2.
+
+Ejemplo: el nivel de un embalse medido cada lunes. Interpolando se estima el del miércoles.
+
+El ejemplo de la sección son 3 puntos de sen(x): 0, π/4 y π/2.
+
+## Interpolación lineal
+
+Entre cada dos puntos seguidos, una recta. Cada tramo tiene la suya.
+
+Muy sencilla, pero si la función es curva pierde precisión: con sen(x) se queda por debajo.
+
+## Interpolación con splines cúbicos
+
+En cada tramo, una curva de grado 3. En las uniones, las curvas tienen la misma derivada y la misma derivada segunda: sin picos y suave.
+
+Es la que mejor interpola y la más usada. Necesita resolver un sistema de ecuaciones, pero con ordenador es rapidísimo.
+
+## Polinomio de interpolación de Lagrange
+
+Un solo polinomio que pasa por TODOS los puntos. Con n + 1 puntos, de grado n. Con 3 puntos, una parábola.
+
+Se construye sumando cada valor por su polinomio base. Cada base vale 1 en su punto y 0 en los demás.
+
+> En el examen: «¿Qué método ajusta con polinomios de grado n que pasan por todos los puntos?» Lagrange: 1 vez.
+
+## Polinomio de interpolación de Newton
+
+Es el mismo polinomio que el de Lagrange. Cambia la forma de calcularlo: diferencias divididas, en escalera.
+
+Ventaja: si te dan un punto más, solo calculas lo nuevo. Con Lagrange se rehace entero.
+
+## Comparativa de los métodos de interpolación
+
+![Figura 2 del temario: sen(x) y sus aproximaciones con los 3 puntos. Verde, interpolación lineal; azul, el polinomio de Lagrange o Newton; rojo, splines cúbicos, que tapa la curva de verdad](img/cal-ud6-03-comparativa-interpolacion.png)
+
+- Lineal, en verde: dos rectas, se queda por debajo.
+- Polinomio, en azul: una parábola, se acerca más.
+- Splines, en rojo: tapan la curva de verdad.
+
+Los splines usan además la derivada en los extremos: tienen más información.
+
+## Derivación numérica
+
+Si no hay fórmula, la derivada se estima con valores en puntos cercanos, separados un paso h.
+
+- Cuanto más pequeño h, menos error.
+- Cuantos más puntos, menos error.
+
+Tres familias:
+
+- Centrada: puntos a los dos lados.
+- Hacia adelante: solo a la derecha.
+- Hacia atrás: solo a la izquierda.
+
+La más sencilla, hacia adelante con 2 puntos, es la definición de derivada sin el límite.
+
+$ f′(x) ≈ (f(x + h) − f(x)) / h :: la derivada es aproximadamente efe de equis más hache menos efe de equis, partido por hache
+
+> Recuerda: «Error de orden h elevado a n»: si h se hace la mitad, el error se divide entre 2 elevado a n. Más n, mejor.
+
+## Integración numérica: la idea
+
+Hay funciones sin primitiva que se pueda escribir, como e elevado a menos x al cuadrado. Su integral no sale con Barrow: se hace con números.
+
+Como en las sumas de Riemann de la UD4: se parte el intervalo en trozos iguales de ancho h y cada trozo se cambia por una figura fácil.
+
+El ejemplo: la integral de sen(x) de 0 a π/2, que vale 1.
+
+![Las tres reglas sobre sen(x) entre 0 y π/2: rectángulos (1,341), trapecios (0,948) y Simpson (1,002). El área de verdad es 1](img/cal-ud6-06-rectangulo-trapecio-simpson.png)
+
+## Regla del rectángulo y regla del trapecio
+
+Rectángulo: cada trozo es un rectángulo. Su altura es el valor al principio o al final del trozo.
+
+Trapecio: la parte de arriba es la recta que une los dos puntos. Es integrar la interpolación lineal. Los extremos cuentan una vez y los de en medio dos.
+
+Con sen(x): rectángulos 1,341 o 0,555; trapecio 0,948.
+
+> En el examen: «¿Qué método de integración usa la interpolación lineal entre puntos?» Trapecio: 1 vez.
+
+## Regla de Simpson
+
+Une los puntos con parábolas, de tres en tres. Necesita un número par de trozos. Si la función es suave, es la más precisa.
+
+En la fórmula, los puntos de en medio impares van por 4, los pares por 2 y los extremos por 1.
+
+Con sen(x) da 1,002: casi exacto.
+
+> En el examen: «¿Qué método usa polinomios de segundo grado?» Simpson: 1 vez.
+
+> Ojo: Trapecio = rectas = interpolación lineal. Simpson = parábolas = grado 2.
+
+## Lo que cae y no está en este temario: notación científica
+
+En exámenes de años anteriores caía; en el temario de este curso no está.
+
+Notación científica: mantisa por una potencia de 10. En 0,72345 por 10 a la 5, la mantisa es 0,72345 y el exponente 5. En la normalizada, el primer dígito de la mantisa no puede ser 0.
+
+> En el examen: Notación científica, 3 veces, en exámenes antiguos.
+
+## Resumen
+
+- Métodos numéricos: soluciones aproximadas cuando no hay método exacto.
+- Errores: de formulación y del método (bulto, truncamiento, redondeo). Absoluto: la diferencia. Relativo: absoluto entre el exacto.
+- Redondear: error de media unidad como mucho. Truncar: de una unidad.
+- Propagación: sumas y restas suman absolutos; productos y cocientes, relativos.
+- Ceros: bisección (segura), regula falsi, Newton-Raphson (rápida, con derivada), secante (sin derivada, dos puntos), punto fijo (g contractiva).
+- Interpolación: lineal, splines (los mejores), Lagrange y Newton (el mismo polinomio).
+- Derivación: centrada, adelante, atrás. Integración: rectángulo, trapecio, Simpson.
+
+## Chuleta: qué cae y cómo se responde
+
+- Tipos de error, 8 veces: redondeo, bulto, absoluto, formulación.
+- Áreas y volúmenes con error, 4 veces: 8 ± 1,2 m³; 900 ± 60 cm²; 3 ± 0,12 m².
+- Notación científica, 3 veces.
+- Error de suma o resta, 2 veces: suma de absolutos.
+- Cifras significativas, 2 veces.
+- Newton-Raphson dos pasos, 2 veces.
+- Una vez: redondeo de 25,37849 (10⁻⁵), bisección garantiza la raíz, Lagrange, trapecio y Simpson.
+
+Lo que no ha caído en los exámenes: regula falsi, secante, punto fijo, splines, polinomio de Newton y derivación numérica. Sí salen en las actividades, como verdadero o falso.
+
+![Mapa de contenidos de la unidad 6: métodos numéricos](img/cal-ud6-04-mapa-contenidos.png)
