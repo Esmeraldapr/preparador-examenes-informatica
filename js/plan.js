@@ -68,6 +68,10 @@ const PLAN_FOCO_FFE = {
   "2026-12-03": { ud: 1, clase: 9, practica: 129 }, "2026-12-04": { ud: 2 }, "2026-12-05": { ud: 3 }, "2026-12-06": { ud: 4 },
   "2026-12-07": { ud: 5 }, "2026-12-08": { ud: 6 },
 };
+// 🔁 Segunda vuelta (2-dic, ella: «tienen que salir todas, no porque la acierte, porque se me olvida»):
+// del 9 al 11, otra vez TODAS las preguntas de los tests de la universidad de Cálculo y Fundamentos, dos temas por día.
+// Las de los oficiales vuelven en los simulacros completos de esa semana.
+const PLAN_SEGUNDA = { "2026-12-09": [1, 2], "2026-12-10": [3, 4], "2026-12-11": [5, 6] };
 function planMetaMin(f) {
   if (PLAN_OCHO_HORAS.includes(f)) return 480;
   if (PLAN_VACACIONES.includes(f)) return 360;
@@ -108,7 +112,7 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-02c";
+const PLAN_VERSION = "2026-12-02d";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -393,6 +397,22 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
           `quiz.html?asignatura=6&modo=ids&ids=${fila.ids.join(",")}&titulo=${encodeURIComponent(tit)}&desde=plan&claveplan=${encodeURIComponent(c)}`, u);
       });
     }
+  }
+
+  // 🔁 Segunda vuelta de los tests de la universidad (ver PLAN_SEGUNDA).
+  if (PLAN_SEGUNDA[hoy]) {
+    const uds = PLAN_SEGUNDA[hoy];
+    [[1, "Cálculo"], [6, "Fundamentos"]].forEach(([a, nom]) => {
+      const ids = ((catalogos[a] || {}).idsUd || []).filter((r) => r.tipo === "cuestionario" && uds.includes(r.ud)).flatMap((r) => r.ids);
+      if (!ids.length) return;
+      const c = `vuelta2:${a}:${uds.join("-")}`;
+      if (hechos.has(c) || enArrastre.has(c)) return;
+      const tit = `🔁 Segunda vuelta de ${nom}: todas las preguntas de los tests de la universidad de la UD${uds[0]} y la UD${uds[1]} (${ids.length})`;
+      const min = Math.round(ids.length * PLAN_MIN_PREGUNTA);
+      tareas.push({ clave: c, tipo: "test", sub: "test", asig: (catalogos[a] || [])[0]?.asig || nom, asigId: a, titulo: tit, min,
+        url: `quiz.html?asignatura=${a}&modo=ids&ids=${ids.join(",")}&titulo=${encodeURIComponent(tit)}&desde=plan&claveplan=${encodeURIComponent(c)}` });
+      usado += min;
+    });
   }
 
   // 🏖️ Semana de vacaciones: simulacros completos, tests de la universidad enteros y funciones del profe.
