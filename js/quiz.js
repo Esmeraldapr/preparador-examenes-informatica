@@ -378,6 +378,39 @@ function leerProgresoGuardado() {
     }
   } catch (e) { /* si falla, se sigue con todas */ }
 
+  // Mi plan (3-dic, ella): una pregunta que ya has hecho HOY no vuelve a salir en otro bloque
+  // del plan el mismo día (ni su gemela con el mismo enunciado). Mañana vuelve a salir si toca.
+  let quitadasHoy = 0;
+  if (params.get("desde") === "plan" && modo !== "fallos" && preguntas.length) {
+    try {
+      const ahora = new Date();
+      const madrid = new Date(ahora.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
+      const inicio = new Date(ahora.getTime() - (madrid.getHours() * 3600 + madrid.getMinutes() * 60 + madrid.getSeconds()) * 1000 - madrid.getMilliseconds());
+      const { data: hoyHechas } = await sb.from("intentos").select("pregunta_id").eq("usuario_id", usuarioActual.id).gte("fecha", inicio.toISOString());
+      const idsHoy = [...new Set((hoyHechas || []).map((x) => x.pregunta_id))];
+      if (idsHoy.length) {
+        const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+        const { data: eh } = await sb.from("preguntas").select("id, enunciado").in("id", idsHoy);
+        const setIds = new Set(idsHoy);
+        const setTxt = new Set((eh || []).map((x) => norm(x.enunciado)).filter((t) => t.length > 25));
+        const antes = preguntas.length;
+        preguntas = preguntas.filter((q) => !setIds.has(q.id) && !setTxt.has(norm(q.enunciado)));
+        quitadasHoy = antes - preguntas.length;
+      }
+    } catch (e) { /* si falla, se sigue con todas */ }
+    if (!preguntas.length && quitadasHoy && CLAVE_PLAN) {
+      await sb.from("plan_hecho").upsert({ clave: CLAVE_PLAN }, { onConflict: "auth_user_id,clave" });
+      document.getElementById("zona-quiz").innerHTML = `
+        <div class="vacio">
+          <div class="icono">✅</div>
+          Estas preguntas ya las has hecho hoy en otro bloque de Mi plan, así que no se repiten.<br/>
+          Este bloque queda marcado como hecho. Volverán otro día, cuando toque repasarlas.
+          <br/><br/><a class="btn btn-primario" href="plan.html">📅 Volver a Mi plan</a>
+        </div>`;
+      return;
+    }
+  }
+
   document.getElementById("titulo-modo").textContent = tituloModo;
   tituloModoActual = tituloModo;
   preguntas.forEach((p) => barajarOpciones(p));
