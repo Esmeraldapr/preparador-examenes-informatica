@@ -275,59 +275,86 @@ function enlaceAsignatura(pagina, asignaturaId, extra) {
 function pintarNavbar(activa, usuario, asignatura) {
   const el = document.getElementById("navbar");
   if (!el) return;
-  const nombre = String(usuario?.nombre || usuario?.email || "Estudiante")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const nombre = esc(usuario?.nombre || usuario?.email || "Estudiante");
+  const enlace = (href, icono, texto, extra) =>
+    `<a href="${href}" title="${texto}" class="${extra || ""}"><span class="ico">${icono}</span><span class="txt">${texto}</span></a>`;
+  const esEsmeralda = usuario?.email === "esmeraldaparaiso7@gmail.com";
 
+  let enlacesHtml;
   if (!asignatura) {
-    el.innerHTML = `
-      <div class="marca"><span class="emoji">🎓</span> Ingeniería Informática</div>
-      <nav>
-        <a href="index.html" class="${activa === "index.html" ? "activa" : ""}">🏫 Asignaturas</a>
-        ${usuario?.email === "esmeraldaparaiso7@gmail.com" ? `<a href="plan.html" class="${activa === "plan.html" ? "activa" : ""}">📅 Mi plan</a>` : ""}
-      </nav>
-      <div class="usuario">
-        <span>👋 ${nombre}</span>
-        <button id="btn-logout">Salir</button>
-      </div>
-    `;
-    document.getElementById("btn-logout")?.addEventListener("click", cerrarSesion);
-    avisarRespuestasNuevas();
-    return;
+    enlacesHtml =
+      enlace("index.html", "🏫", "Asignaturas", activa === "index.html" ? "activa" : "") +
+      (esEsmeralda ? enlace("plan.html", "📅", "Mi plan", activa === "plan.html" ? "activa" : "") : "");
+  } else {
+    // Entregables ya no va en el menú: está en «Accesos rápidos» del dashboard.
+    const enlaces = [
+      ["asignatura.html", "🏠", "Dashboard"],
+      ["aula0.html", "🌱", "Aula 0"],
+      ["temas.html", "📚", "Repasar Tema"],
+      ["clases.html", "🎓", "Clases"],
+      ["practica.html", "⚡", "Practicar"],
+      ["examenes.html", "📝", "Cuestionarios"],
+      ["trucos.html", "💡", "Trucos"],
+      ["graficas.html", "📈", "Gráficas"],
+      ["formulas.html", "🧮", "Fórmulas"],
+    ];
+    enlacesHtml =
+      enlace("index.html", "🏫", "Asignaturas") +
+      (esEsmeralda ? enlace("plan.html", "📅", "Mi plan") : "") +
+      enlaces
+        .map(([href, icono, texto]) =>
+          enlace(enlaceAsignatura(href, asignatura.id), icono, texto, href === activa ? "activa" : ""))
+        .join("");
   }
 
-  // Entregables ya no va en la barra de arriba: está en «Accesos rápidos» del dashboard.
-  const enlaces = [
-    ["asignatura.html", "🏠", "Dashboard"],
-    ["aula0.html", "🌱", "Aula 0"],
-    ["temas.html", "📚", "Repasar Tema"],
-    ["clases.html", "🎓", "Clases"],
-    ["practica.html", "⚡", "Practicar"],
-    ["examenes.html", "📝", "Cuestionarios"],
-    ["trucos.html", "💡", "Trucos"],
-    ["graficas.html", "📈", "Gráficas"],
-    ["formulas.html", "🧮", "Fórmulas"],
-  ];
-
+  const titulo = asignatura ? esc(asignatura.nombre) : "Ingeniería Informática";
   el.innerHTML = `
-    <div class="marca"><span class="emoji">🎓</span> ${asignatura.nombre}</div>
-    <nav>
-      <a href="index.html" title="Cambiar de asignatura">🏫 Asignaturas</a>
-      ${usuario?.email === "esmeraldaparaiso7@gmail.com" ? `<a href="plan.html">📅 Mi plan</a>` : ""}
-      ${enlaces
-        .map(
-          ([href, icono, texto]) =>
-            `<a href="${enlaceAsignatura(href, asignatura.id)}" class="${href === activa ? "activa" : ""}">${icono} ${texto}</a>`
-        )
-        .join("")}
-    </nav>
+    <div class="lat-cabeza">
+      <div class="marca" title="${titulo}"><span class="emoji">🎓</span><span class="txt">${titulo}</span></div>
+      <button type="button" class="lat-toggle" id="btn-lateral"></button>
+    </div>
+    <nav>${enlacesHtml}</nav>
     <div class="usuario">
-      <span>👋 ${nombre}</span>
-      <button id="btn-logout">Salir</button>
+      <span title="${nombre}"><span class="ico">👋</span><span class="txt">${nombre}</span></span>
+      <button id="btn-logout" title="Salir"><span class="ico">🚪</span><span class="txt">Salir</span></button>
     </div>
   `;
+  prepararMenuLateral();
   document.getElementById("btn-logout")?.addEventListener("click", cerrarSesion);
   avisarRespuestasNuevas();
 }
+
+/**
+ * Menú lateral (solo en ordenador): el botón « lo deja solo con iconos y » lo abre.
+ * Se guarda cómo lo dejaste para la próxima página.
+ */
+function prepararMenuLateral() {
+  document.body.classList.add("con-lateral");
+  let mini = false;
+  try { mini = localStorage.getItem("menu_mini") === "1"; } catch (e) {}
+  const btn = document.getElementById("btn-lateral");
+  const aplicar = () => {
+    document.body.classList.toggle("lateral-mini", mini);
+    if (!btn) return;
+    btn.textContent = mini ? "»" : "«";
+    btn.title = mini ? "Abrir el menú" : "Esconder el menú";
+    btn.setAttribute("aria-label", btn.title);
+  };
+  aplicar();
+  btn?.addEventListener("click", () => {
+    mini = !mini;
+    try { localStorage.setItem("menu_mini", mini ? "1" : "0"); } catch (e) {}
+    aplicar();
+  });
+}
+
+// Se aplica nada más cargar, para que la página no «salte» mientras llega el menú.
+(function () {
+  if (!document.getElementById("navbar")) return;
+  document.body.classList.add("con-lateral");
+  try { if (localStorage.getItem("menu_mini") === "1") document.body.classList.add("lateral-mini"); } catch (e) {}
+})();
 
 /**
  * Bocadillo que avisa de que ya hay respuesta a tus dudas (las que escribiste
