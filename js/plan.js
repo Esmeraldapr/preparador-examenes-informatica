@@ -118,7 +118,7 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-05a";
+const PLAN_VERSION = "2026-12-05b";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -256,6 +256,8 @@ async function planCatalogo(asigId) {
     const { data: idsUd } = await sb.rpc("plan_ids_por_ud", { p_asignatura: asigId });
     items.idsUd = idsUd || [];
   }
+  // 🆕 Preguntas de exámenes oficiales y tests de la universidad que NUNCA le han salido (5-dic).
+  try { const { data: nunca } = await sb.rpc("plan_nunca_vistas", { p_asignatura: asigId }); items.nunca = nunca || []; } catch (e) { items.nunca = []; }
   // 🧮 Las 20 funciones del foro del profe (examen 114): 7 preguntas seguidas por función, en orden.
   if (asigId === 1) {
     const { data: f20 } = await sb.from("preguntas").select("id, orden, subtema").eq("examen_id", 114).order("orden");
@@ -832,6 +834,23 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     }
   }
   const vistas = new Set();
+  // 🆕 (5-dic, Esmeralda: «el examen es el 13, no me sirve que hasta el 11 no entren»): cada día, en las 3
+  // asignaturas, un bloque con TODAS las preguntas de exámenes y tests de la universidad que nunca le han salido.
+  // Se quitan las de los exámenes que ya van enteros hoy en otro bloque. Va justo después de sus «preguntas de examen».
+  const exHoy = new Set(tareas.map((t) => (/examen_id=(\d+)/.exec(t.url || "") || [])[1]).filter(Boolean).map(Number));
+  PLAN_ASIGNATURAS.forEach((a) => {
+    const nombreA = (catalogos[a] || [])[0]?.asig || "";
+    const ids = ((catalogos[a] || {}).nunca || []).filter((q) => !exHoy.has(q.examen_id)).map((q) => q.id).slice(0, 40);
+    const clave = `nunca:${a}:${hoy}`;
+    if (!nombreA || !ids.length || hechos.has(clave)) return;
+    const min = Math.round(ids.length * PLAN_MIN_PREGUNTA);
+    const t = { clave, tipo: "test", sub: "examen", asig: nombreA, asigId: a, ids,
+      titulo: `🆕 ${ids.length} pregunta${ids.length === 1 ? "" : "s"} de examen o test de la universidad de ${nombreA} que nunca te ha${ids.length === 1 ? "" : "n"} salido`,
+      min, url: `quiz.html?asignatura=${a}&modo=ids&ids=${ids.join(",")}&titulo=${encodeURIComponent("🆕 Nunca te han salido")}&desde=plan&claveplan=${encodeURIComponent(clave)}` };
+    const pos = tareas.findIndex((x) => x.clave === `exa:${a}:${hoy}`);
+    if (pos >= 0) tareas.splice(pos + 1, 0, t); else tareas.push(t);
+    usado += min;
+  });
   return tareas.concat(tareasVideo).filter((t) => !vistas.has(t.clave) && vistas.add(t.clave));
 }
 
