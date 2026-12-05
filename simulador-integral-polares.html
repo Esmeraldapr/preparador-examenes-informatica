@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="img/favicon-64.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulación Interactiva: Integral Doble en Coordenadas Polares</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js para la visualización 3D interactiva -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Personalización de sliders para buen agarre táctil y visual */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 24px;
+      width: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #10b981;
+      margin-top: -7px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      border-color: #3b82f6;
+    }
+
+    /* Contenedor de canvas adaptable */
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    @media (min-width: 1024px) {
+      .canvas-box {
+        height: 430px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Barra Superior -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            Visualizador Polar 2D + 3D
+          </span>
+          <span class="text-xs text-slate-400 font-medium">UD5 · Integral doble en polares · Actividades autoevaluables (UD5), pregunta 11</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-white mt-1 tracking-tight">
+          ∬ r · dr · dθ, con r de sen(θ) a 1 y θ de 0 a 2π
+        </h1>
+      </div>
+
+      <!-- Leyenda rápida de colores -->
+      <div class="flex flex-wrap items-center gap-3 text-xs font-medium bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/70">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-orange-500 inline-block shadow-sm shadow-orange-500/50"></span>
+          <span class="text-slate-200">Límite inf: <strong class="text-orange-400">r = sen(θ)</strong></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-sky-400 inline-block shadow-sm shadow-sky-400/50"></span>
+          <span class="text-slate-200">Límite sup: <strong class="text-sky-400">r = 1</strong></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400/50"></span>
+          <span class="text-slate-200">Región barrida</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 sm:px-6 space-y-5 flex-grow">
+
+    <!-- Panel de Control del Ángulo θ -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- Botón Play/Pausa y Slider -->
+        <div class="flex-grow space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="thetaSlider" class="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <span>Ángulo de barrido <span class="text-emerald-400 font-extrabold text-base">θ</span>:</span>
+              <span id="thetaDisplayTop" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-emerald-300 font-mono text-sm border border-slate-700">
+                0.00 rad (0°)
+              </span>
+            </label>
+            <button id="playPauseBtn" class="px-4 py-1.5 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+              <span id="playIcon">▶</span>
+              <span id="playText">Animar barrido</span>
+            </button>
+          </div>
+
+          <div class="pt-1 pb-2">
+            <input id="thetaSlider" type="range" min="0" max="6.28318530718" step="0.005" value="1.04719755" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Botones Rápidos (Puntos clave y Simpson) -->
+        <div class="flex flex-col gap-1.5 shrink-0">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Saltar a ángulos clave:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-theta="0" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              θ = 0 <span class="block text-[10px] text-amber-400 font-normal">inicio (sen = 0)</span>
+            </button>
+            <button data-theta="1.57079632679" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              θ = π/2 <span class="block text-[10px] text-slate-400 font-normal">90° (sen=1)</span>
+            </button>
+            <button data-theta="3.14159265359" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              θ = π <span class="block text-[10px] text-amber-400 font-normal">media vuelta: π/4</span>
+            </button>
+            <button data-theta="4.71238898038" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              θ = 3π/2 <span class="block text-[10px] text-slate-400 font-normal">270° (sen=-1)</span>
+            </button>
+            <button data-theta="6.28318530718" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/70 transition">
+              θ = 2π <span class="block text-[10px] text-amber-400 font-normal">vuelta entera: π/2</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dos Vistas Sincronizadas: 2D Polar y 3D Superficie -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      
+      <!-- Vista 2D -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              1. Vista 2D: Plano Polar (La Base)
+            </h2>
+            <p class="text-xs text-slate-400">El segmento verde es el trozo de radio r que se integra, desde sen(θ) hasta 1.</p>
+          </div>
+          <span class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+            Barrido angular
+          </span>
+        </div>
+
+        <div class="canvas-box flex-grow">
+          <canvas id="canvas2D"></canvas>
+          <!-- Etiqueta flotante de estado de sen(θ) -->
+          <div id="signBadge2D" class="absolute bottom-3 left-3 right-3 sm:right-auto bg-slate-950/85 backdrop-blur-md border border-slate-700/80 px-3 py-2 rounded-xl text-xs text-slate-200 shadow-lg">
+            Cargando estado...
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista 3D -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+              2. Vista 3D: la altura es r (lo que se integra)
+            </h2>
+            <p class="text-xs text-slate-400">Arrastra con el ratón o el dedo para girar el cono y ver la rebanada de cada ángulo.</p>
+          </div>
+          <button id="resetCamBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Centrar 3D
+          </button>
+        </div>
+
+        <div class="canvas-box flex-grow" id="container3D">
+          <canvas id="canvas3D"></canvas>
+          <div class="absolute bottom-3 left-3 bg-slate-950/80 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 pointer-events-none">
+            🖱️ Arrastra para rotar · Rueda/Pellizco para zoom
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel de Datos en Tiempo Real -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Tarjeta 1: Límite Inferior -->
+      <div class="bg-slate-900/95 border border-orange-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Límite Inferior (r mín)</span>
+          <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="valRmin" class="text-2xl font-extrabold font-mono text-white">0.000</span>
+          <span class="text-xs text-slate-400">= sen(θ)</span>
+        </div>
+        <p id="descRmin" class="text-xs text-slate-400 mt-1.5">
+          Empieza en el origen (0).
+        </p>
+      </div>
+
+      <!-- Tarjeta 2: Límite Superior -->
+      <div class="bg-slate-900/95 border border-sky-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Límite Superior (r máx)</span>
+          <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold font-mono text-white">1.000</span>
+          <span class="text-xs text-slate-400">= constante</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">
+          Siempre llega hasta el borde azul del círculo unidad.
+        </p>
+      </div>
+
+      <!-- Tarjeta 3: Integral Interior -->
+      <div class="bg-slate-900/95 border border-emerald-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Integral Interior (en este θ)</span>
+          <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="valInner" class="text-2xl font-extrabold font-mono text-emerald-300">0.500</span>
+          <span class="text-xs text-slate-400">= (1 - sen²θ)/2</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5">
+          Área de la rebanada vertical en el ángulo actual.
+        </p>
+      </div>
+
+      <!-- Tarjeta 4: Integral Doble Acumulada -->
+      <div class="bg-gradient-to-br from-purple-950/90 to-slate-900 border border-purple-500/40 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Integral Acumulada (0 → θ)</span>
+          <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-500/20 text-purple-200 border border-purple-400/30">
+            Total = π/2
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="valTotal" class="text-2xl font-extrabold font-mono text-white">0.0000</span>
+          <span id="valPiFraction" class="text-xs font-mono text-purple-300">(0.00 π)</span>
+        </div>
+        <p class="text-xs text-purple-200/80 mt-1.5">
+          Al llegar a 2π vale <strong>π/2 ≈ 1,5708</strong>: irracional <strong>trascendente</strong> (como π), no algebraico.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Explicación Visual Clara de los dos tramos (0 a π vs π a 2π) -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-slate-300 space-y-2">
+      <h3 class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+        💡 ¿Qué estás viendo exactamente al mover el deslizador?
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+          <p class="font-semibold text-emerald-400 mb-1">1. Primera mitad: θ de 0 a π (Mitad superior)</p>
+          <p class="text-slate-400 leading-relaxed">
+            Aquí sen(θ) es 0 o positivo. La curva naranja r = sen(θ) es un círculo pequeño arriba. El segmento verde va desde ese círculo naranja hasta el círculo grande azul (r = 1). En θ = π/2 (90°) los dos círculos se tocan y la rebanada vale <strong>0</strong>. Esta mitad suma <strong>π/4</strong>.
+          </p>
+        </div>
+        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+          <p class="font-semibold text-amber-400 mb-1">2. Segunda mitad: θ de π a 2π (Mitad inferior)</p>
+          <p class="text-slate-400 leading-relaxed">
+            Aquí sen(θ) es <strong>negativo</strong> (por ejemplo −1 en 270°). La cuenta es la misma: la integral de r desde sen(θ) hasta 1 es (1 − sen²θ) ÷ 2. Al elevar al cuadrado, el signo menos desaparece. Ojo: el dibujo pinta hasta el centro, pero la cuenta resta el trozo que va de sen(θ) a 0; por eso en 270° la rebanada vale 0. Esta mitad suma otro <strong>π/4</strong>, y en total: π/4 + π/4 = <strong>π/2 ≈ 1,5708</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-slate-900/80 border border-emerald-800/60 rounded-2xl p-4 sm:p-5 text-sm text-slate-300 space-y-3">
+      <h3 class="font-bold text-white text-base">✍️ Las cuentas, paso a paso</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 leading-relaxed">
+          <p class="font-semibold text-emerald-400 mb-1">Paso 1. Primero en r (θ quieta)</p>
+          <p>La integral de r es r² ÷ 2.</p>
+          <p>Arriba, r = 1: 1² ÷ 2 = 1/2.</p>
+          <p>Abajo, r = sen θ: sen²θ ÷ 2.</p>
+          <p>Resta: 1/2 − sen²θ/2.</p>
+          <p>= (1 − sen²θ) ÷ 2.</p>
+          <p>= cos²θ ÷ 2 (porque 1 − sen² = cos²).</p>
+          <p class="font-semibold text-emerald-400 mt-3 mb-1">Paso 2. Luego en θ, de 0 a 2π</p>
+          <p>La integral de cos²θ de 0 a 2π es π.</p>
+          <p>Hay que dividir entre 2: π ÷ 2.</p>
+          <p><strong class="text-white">Resultado: π/2 ≈ 1,5708</strong></p>
+        </div>
+        <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 leading-relaxed">
+          <p class="font-semibold text-sky-400 mb-1">Con la Casio (en radianes)</p>
+          <p>1. SHIFT, MENU (SETUP) → Unidad angular → Radián.</p>
+          <p>2. Botón de integral ∫.</p>
+          <p>3. Escribe: (1 − sin(x)²) ÷ 2.</p>
+          <p>4. Abajo 0, arriba 2π.</p>
+          <p>5. Pulsa = → sale 1,570796…</p>
+          <p>6. Compara: π ÷ 2 = 1,570796… ✔️</p>
+          <p class="font-semibold text-amber-400 mt-3 mb-1">Dónde falla mucha gente</p>
+          <p>La receta rápida de 3 puntos (inicio + 4 × centro + final) ÷ 6 × largo aquí NO sirve: los tres puntos valen 0,5 y sale π, el doble. Usa el botón ∫.</p>
+          <p class="mt-2">π/2 es irracional <strong>trascendente</strong> (como π). En el campus las opciones de esta pregunta estaban mal copiadas: lo importante es saber que vale π/2.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-800/80 mt-6">
+    Región R: r de sen(θ) a 1, θ de 0 a 2π
+  </footer>
+
+  <!-- Script Principal -->
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL DE LA SIMULACIÓN
+    // =========================================================================
+    const TWO_PI = Math.PI * 2;
+    let currentTheta = Math.PI / 3; // Empezamos en 60° (π/3) para que se vea claro desde el primer segundo
+    let isPlaying = false;
+    let lastTimestamp = 0;
+
+    // Referencias DOM
+    const slider = document.getElementById('thetaSlider');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const playText = document.getElementById('playText');
+    const thetaDisplayTop = document.getElementById('thetaDisplayTop');
+    const signBadge2D = document.getElementById('signBadge2D');
+
+    const valRmin = document.getElementById('valRmin');
+    const descRmin = document.getElementById('descRmin');
+    const valInner = document.getElementById('valInner');
+    const valTotal = document.getElementById('valTotal');
+    const valPiFraction = document.getElementById('valPiFraction');
+
+    // Fórmulas exactas del problema
+    function getInnerIntegral(theta) {
+      // ∫_{sen(θ)}^1 r dr = (1 - sen²(θ)) / 2
+      const s = Math.sin(theta);
+      return (1 - s * s) / 2;
+    }
+
+    function getAccumulatedIntegral(theta) {
+      // ∫_0^θ (1 - sen²(t))/2 dt = ∫_0^θ cos²(t)/2 dt = θ/4 + sen(2θ)/8
+      return theta / 4 + Math.sin(2 * theta) / 8;
+    }
+
+    // =========================================================================
+    // 1. VISUALIZACIÓN 2D (CANVAS RESPONSIVO)
+    // =========================================================================
+    const canvas2D = document.getElementById('canvas2D');
+    const ctx = canvas2D.getContext('2d');
+
+    function resizeCanvas2D() {
+      const rect = canvas2D.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas2D.width = rect.width * dpr;
+      canvas2D.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw2D();
+    }
+
+    function draw2D() {
+      const rect = canvas2D.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Centro y escala (radio r=1 ocupa ~36% del lado menor)
+      const cx = w / 2;
+      const cy = h / 2 - 10;
+      const scale = Math.min(w, h) * 0.35;
+
+      // Función auxiliar: polares (r, theta) -> píxeles (px, py)
+      // Nota: si r < 0 en polares estándar, el punto está en dirección opuesta (theta + pi) con distancia |r|
+      function toPixel(r, theta) {
+        const x = r * Math.cos(theta);
+        const y = r * Math.sin(theta);
+        return {
+          px: cx + x * scale,
+          py: cy - y * scale
+        };
+      }
+
+      // 1. Cuadrícula polar tenue de fondo
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      [0.25, 0.5, 0.75, 1.0].forEach(rad => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad * scale, 0, TWO_PI);
+        ctx.stroke();
+      });
+
+      // Ejes X e Y
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(cx - scale * 1.25, cy);
+      ctx.lineTo(cx + scale * 1.25, cy);
+      ctx.moveTo(cx, cy - scale * 1.25);
+      ctx.lineTo(cx, cy + scale * 1.25);
+      ctx.stroke();
+
+      // Etiquetas de ejes
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText('0 / 2π', cx + scale + 6, cy + 4);
+      ctx.fillText('π/2', cx - 10, cy - scale - 8);
+      ctx.fillText('π', cx - scale - 16, cy + 4);
+      ctx.fillText('3π/2', cx - 12, cy + scale + 15);
+
+      // 2. Sombreado de la región barrida desde 0 hasta currentTheta
+      const steps = Math.max(2, Math.floor((currentTheta / TWO_PI) * 240));
+      for (let i = 0; i < steps; i++) {
+        const t1 = (i / steps) * currentTheta;
+        const t2 = ((i + 1) / steps) * currentTheta;
+        const tMid = (t1 + t2) / 2;
+
+        // En polares, si sen(t) >= 0, la región física entre r=sen(t) y r=1 es un sector anular.
+        // Si sen(t) < 0, r=sen(t) se proyecta en la dirección opuesta (que es el mismo círculo superior)
+        // mientras que hacia abajo r va de 0 a 1. Dibujamos el barrido de la rebanada activa:
+        const rStart = Math.max(0, Math.sin(tMid));
+        const p1In = toPixel(rStart, t1);
+        const p1Out = toPixel(1, t1);
+        const p2Out = toPixel(1, t2);
+        const p2In = toPixel(rStart, t2);
+
+        ctx.fillStyle = Math.sin(tMid) >= 0
+          ? 'rgba(16, 185, 129, 0.28)'   // Verde esmeralda en [0, π]
+          : 'rgba(168, 85, 247, 0.24)';  // Morado en [π, 2π] (donde sen(θ) < 0)
+
+        ctx.beginPath();
+        ctx.moveTo(p1In.px, p1In.py);
+        ctx.lineTo(p1Out.px, p1Out.py);
+        ctx.lineTo(p2Out.px, p2Out.py);
+        ctx.lineTo(p2In.px, p2In.py);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 3. Dibujar la circunferencia superior completa r = 1 (AZUL)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, scale, 0, TWO_PI);
+      ctx.stroke();
+
+      // 4. Dibujar la circunferencia inferior r = sen(θ) (NARANJA)
+      // Nota: r = sen(θ) es exactamente un círculo de centro (0, 0.5) y radio 0.5
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy - 0.5 * scale, 0.5 * scale, 0, TWO_PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 5. Rayo actual en currentTheta y el segmento de integración activo
+      const rMin = Math.sin(currentTheta);
+      const pOrigin = { px: cx, py: cy };
+      const pOuter = toPixel(1, currentTheta);
+      const pInner = toPixel(rMin, currentTheta);
+
+      // Rayo guía tenue desde el origen hasta el borde
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pOrigin.px, pOrigin.py);
+      ctx.lineTo(pOuter.px, pOuter.py);
+      ctx.stroke();
+
+      // Si rMin < 0, mostramos también la proyección negativa punteada en naranja
+      if (rMin < 0) {
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.7)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pOrigin.px, pOrigin.py);
+        ctx.lineTo(pInner.px, pInner.py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Segmento activo verde brillante de integración (desde r_min hasta r=1)
+      const pSegStart = rMin >= 0 ? pInner : pOrigin;
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pSegStart.px, pSegStart.py);
+      ctx.lineTo(pOuter.px, pOuter.py);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+
+      // Punto Naranja en r = sen(θ)
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(pInner.px, pInner.py, 6, 0, TWO_PI);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Punto Azul en r = 1
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(pOuter.px, pOuter.py, 6, 0, TWO_PI);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Arco indicador del ángulo θ cerca del origen
+      if (currentTheta > 0.02) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, -currentTheta, true);
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // 2. VISUALIZACIÓN 3D INTERACTIVA CON THREE.JS
+    // =========================================================================
+    const container3D = document.getElementById('container3D');
+    const canvas3D = document.getElementById('canvas3D');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    // Luces para dar profundidad clara al sólido 3D
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight1.position.set(4, 7, 5);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    dirLight2.position.set(-4, 3, -4);
+    scene.add(dirLight2);
+
+    // Grupo principal (usaremos Y como eje vertical Z matemático para comodidad de cámara)
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // Cuadrícula base en el plano horizontal
+    const gridHelper = new THREE.GridHelper(2.6, 10, 0x475569, 0x1e293b);
+    rootGroup.add(gridHelper);
+
+    // Eje vertical Z = f(r, θ) = r
+    const axisMat = new THREE.LineBasicMaterial({ color: 0x94a3b8 });
+    const axisGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 1.35, 0)
+    ]);
+    rootGroup.add(new THREE.Line(axisGeo, axisMat));
+
+    // Aro azul base r = 1
+    const ringPoints = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * TWO_PI;
+      ringPoints.push(new THREE.Vector3(Math.cos(a), 0.004, -Math.sin(a)));
+    }
+    const outerRing = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(ringPoints),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    rootGroup.add(outerRing);
+
+    // Aro naranja base r = sen(θ) (círculo centro (0, 0.5) radio 0.5)
+    const innerRingPoints = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * TWO_PI;
+      const r = Math.sin(a);
+      innerRingPoints.push(new THREE.Vector3(r * Math.cos(a), 0.006, -r * Math.sin(a)));
+    }
+    const innerRing = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(innerRingPoints),
+      new THREE.LineBasicMaterial({ color: 0xf97316 })
+    );
+    rootGroup.add(innerRing);
+
+    // Cono translúcido de referencia z = r (para ver la superficie completa f(r,θ) = r)
+    const coneRefGeo = new THREE.CylinderGeometry(1, 0, 1, 64, 1, true);
+    coneRefGeo.translate(0, 0.5, 0);
+    const coneRefMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.10,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const coneRefMesh = new THREE.Mesh(coneRefGeo, coneRefMat);
+    rootGroup.add(coneRefMesh);
+
+    // Mallas dinámicas para el sólido acumulado y la rebanada actual
+    let volumeMesh = null;
+    let sliceMesh = null;
+
+    function build3DVolume(maxTheta) {
+      if (volumeMesh) {
+        rootGroup.remove(volumeMesh);
+        volumeMesh.geometry.dispose();
+      }
+      if (sliceMesh) {
+        rootGroup.remove(sliceMesh);
+        sliceMesh.geometry.dispose();
+      }
+
+      // 1. Rebanada actual en currentTheta (trapezoide vertical bajo z = r)
+      const r0 = Math.max(0, Math.sin(maxTheta));
+      const r1 = 1.0;
+      const cosT = Math.cos(maxTheta);
+      const sinT = Math.sin(maxTheta);
+
+      const slicePositions = new Float32Array([
+        r0 * cosT, 0,  -r0 * sinT,
+        r1 * cosT, 0,  -r1 * sinT,
+        r1 * cosT, r1, -r1 * sinT,
+
+        r0 * cosT, 0,  -r0 * sinT,
+        r1 * cosT, r1, -r1 * sinT,
+        r0 * cosT, r0, -r0 * sinT
+      ]);
+      const sliceGeo = new THREE.BufferGeometry();
+      sliceGeo.setAttribute('position', new THREE.BufferAttribute(slicePositions, 3));
+      sliceGeo.computeVertexNormals();
+
+      const sliceMat = new THREE.MeshStandardMaterial({
+        color: 0x34d399,
+        emissive: 0x059669,
+        emissiveIntensity: 0.35,
+        side: THREE.DoubleSide
+      });
+      sliceMesh = new THREE.Mesh(sliceGeo, sliceMat);
+      rootGroup.add(sliceMesh);
+
+      // 2. Superficie inclinada acumulada (techo del sólido z = r sobre la región R barrida)
+      if (maxTheta < 0.02) return;
+
+      const tSteps = Math.max(4, Math.floor((maxTheta / TWO_PI) * 140));
+      const rSteps = 12;
+      const positions = [];
+      const colors = [];
+
+      const colorGreen = new THREE.Color(0x10b981);
+      const colorPurple = new THREE.Color(0xa855f7);
+
+      for (let i = 0; i < tSteps; i++) {
+        const tA = (i / tSteps) * maxTheta;
+        const tB = ((i + 1) / tSteps) * maxTheta;
+        const tMid = (tA + tB) / 2;
+
+        const rMinA = Math.max(0, Math.sin(tA));
+        const rMinB = Math.max(0, Math.sin(tB));
+
+        const col = Math.sin(tMid) >= 0 ? colorGreen : colorPurple;
+
+        for (let j = 0; j < rSteps; j++) {
+          const u1 = j / rSteps;
+          const u2 = (j + 1) / rSteps;
+
+          const rA1 = rMinA + u1 * (1 - rMinA);
+          const rA2 = rMinA + u2 * (1 - rMinA);
+          const rB1 = rMinB + u1 * (1 - rMinB);
+          const rB2 = rMinB + u2 * (1 - rMinB);
+
+          // 4 vértices en el cono z = r
+          const v1 = [rA1 * Math.cos(tA), rA1, -rA1 * Math.sin(tA)];
+          const v2 = [rA2 * Math.cos(tA), rA2, -rA2 * Math.sin(tA)];
+          const v3 = [rB2 * Math.cos(tB), rB2, -rB2 * Math.sin(tB)];
+          const v4 = [rB1 * Math.cos(tB), rB1, -rB1 * Math.sin(tB)];
+
+          positions.push(...v1, ...v2, ...v3, ...v1, ...v3, ...v4);
+          for (let k = 0; k < 6; k++) {
+            colors.push(col.r, col.g, col.b);
+          }
+        }
+      }
+
+      const volGeo = new THREE.BufferGeometry();
+      volGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      volGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      volGeo.computeVertexNormals();
+
+      const volMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        roughness: 0.35
+      });
+
+      volumeMesh = new THREE.Mesh(volGeo, volMat);
+      rootGroup.add(volumeMesh);
+    }
+
+    // Control orbital manual (ratón + táctil + zoom)
+    let camYaw = 0.65;
+    let camPitch = 0.58;
+    let camDist = 3.6;
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+
+    function updateCameraPosition() {
+      camPitch = Math.max(0.12, Math.min(Math.PI / 2 - 0.05, camPitch));
+      camDist = Math.max(1.8, Math.min(7.0, camDist));
+
+      camera.position.x = camDist * Math.cos(camPitch) * Math.sin(camYaw);
+      camera.position.y = camDist * Math.sin(camPitch) + 0.35;
+      camera.position.z = camDist * Math.cos(camPitch) * Math.cos(camYaw);
+      camera.lookAt(0, 0.35, 0);
+    }
+
+    canvas3D.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+      canvas3D.setPointerCapture(e.pointerId);
+    });
+
+    canvas3D.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevPointer.x;
+      const dy = e.clientY - prevPointer.y;
+      prevPointer = { x: e.clientX, y: e.clientY };
+
+      camYaw -= dx * 0.008;
+      camPitch += dy * 0.008;
+      updateCameraPosition();
+    });
+
+    canvas3D.addEventListener('pointerup', (e) => {
+      isDragging = false;
+      canvas3D.releasePointerCapture(e.pointerId);
+    });
+
+    canvas3D.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camDist += e.deltaY * 0.002;
+      updateCameraPosition();
+    }, { passive: false });
+
+    document.getElementById('resetCamBtn').addEventListener('click', () => {
+      camYaw = 0.65;
+      camPitch = 0.58;
+      camDist = 3.6;
+      updateCameraPosition();
+    });
+
+    function resizeCanvas3D() {
+      const rect = container3D.getBoundingClientRect();
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+
+    // =========================================================================
+    // 3. SINCRONIZACIÓN DE UI Y BUCLE DE ANIMACIÓN
+    // =========================================================================
+    function updateAll(theta) {
+      currentTheta = Math.max(0, Math.min(TWO_PI, theta));
+      slider.value = currentTheta;
+
+      const deg = (currentTheta * 180) / Math.PI;
+      const piRatio = currentTheta / Math.PI;
+      thetaDisplayTop.textContent = `${currentTheta.toFixed(2)} rad (${deg.toFixed(0)}°) · ${piRatio.toFixed(2)}π`;
+
+      const rMin = Math.sin(currentTheta);
+      const innerVal = getInnerIntegral(currentTheta);
+      const totalVal = getAccumulatedIntegral(currentTheta);
+
+      valRmin.textContent = rMin.toFixed(3);
+      valInner.textContent = innerVal.toFixed(3);
+      valTotal.textContent = totalVal.toFixed(4);
+      valPiFraction.textContent = `(${(totalVal / Math.PI).toFixed(3)} π)`;
+
+      if (rMin >= 0.001) {
+        descRmin.textContent = `Círculo interior naranja a distancia ${rMin.toFixed(2)}.`;
+        signBadge2D.innerHTML = `<span class="text-emerald-400 font-bold">Tramo superior (0 a π):</span> r va desde <strong class="text-orange-400">${rMin.toFixed(2)}</strong> hasta <strong class="text-sky-400">1.00</strong>.`;
+      } else if (rMin <= -0.001) {
+        descRmin.textContent = `Valor negativo (${rMin.toFixed(2)}); al elevar al cuadrado suma positivo.`;
+        signBadge2D.innerHTML = `<span class="text-purple-400 font-bold">Tramo inferior (π a 2π):</span> sen(θ) = <strong class="text-orange-400">${rMin.toFixed(2)}</strong> (negativo): la cuenta resta lo que va de sen(θ) a 0.`;
+      } else {
+        descRmin.textContent = `En este ángulo sen(θ) = 0; el segmento va de 0 a 1.`;
+        signBadge2D.innerHTML = `<span class="text-amber-300 font-bold">sen(θ) = 0:</span> el segmento va de 0 a 1 → la rebanada vale <strong class="text-emerald-400">0,500</strong>.`;
+      }
+
+      draw2D();
+      build3DVolume(currentTheta);
+    }
+
+    // Eventos del Slider y Botones
+    slider.addEventListener('input', (e) => {
+      if (isPlaying) togglePlay();
+      updateAll(parseFloat(e.target.value));
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isPlaying) togglePlay();
+        updateAll(parseFloat(btn.dataset.theta));
+      });
+    });
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        if (currentTheta >= TWO_PI - 0.02) currentTheta = 0;
+        playIcon.textContent = '⏸';
+        playText.textContent = 'Pausar';
+        playPauseBtn.classList.replace('bg-emerald-500', 'bg-amber-400');
+      } else {
+        playIcon.textContent = '▶';
+        playText.textContent = 'Animar barrido';
+        playPauseBtn.classList.replace('bg-amber-400', 'bg-emerald-500');
+      }
+    }
+
+    playPauseBtn.addEventListener('click', togglePlay);
+
+    // Bucle principal de renderizado
+    function animate(timestamp) {
+      requestAnimationFrame(animate);
+
+      if (isPlaying) {
+        const dt = (timestamp - lastTimestamp) / 1000 || 0.016;
+        let nextTheta = currentTheta + dt * 1.1; // Velocidad suave
+        if (nextTheta >= TWO_PI) {
+          nextTheta = TWO_PI;
+          updateAll(nextTheta);
+          togglePlay();
+        } else {
+          updateAll(nextTheta);
+        }
+      }
+      lastTimestamp = timestamp;
+
+      renderer.render(scene, camera);
+    }
+
+    // Inicialización al cargar ventana
+    window.addEventListener('resize', () => {
+      resizeCanvas2D();
+      resizeCanvas3D();
+    });
+
+    window.onload = function () {
+      resizeCanvas2D();
+      resizeCanvas3D();
+      updateCameraPosition();
+      updateAll(currentTheta);
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
