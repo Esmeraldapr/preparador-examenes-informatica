@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="img/favicon-64.png" />
+  <title>Límites en dos variables con la Casio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #f8fafc; overflow-x: hidden; }
+    .font-casio { font-family: 'JetBrains Mono', monospace; }
+    .casio-lcd { background: linear-gradient(165deg, #c5d1ba 0%, #b3c2a6 100%); color: #131c11; box-shadow: inset 0 3px 10px rgba(0,0,0,.35); border: 3px solid #334155; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #f43f5e 100%); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; background: #fff; border: 4px solid #3b82f6; margin-top: -7px; }
+    .canvas-container { position: relative; width: 100%; height: 400px; border-radius: 1rem; overflow: hidden; background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%); border: 1px solid rgba(148,163,184,.2); }
+    @media (min-width: 1024px) { .canvas-container { height: 470px; } }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.15; }
+    .frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="text-xs text-slate-400 font-medium">UD5 · Límites en dos variables · Test no evaluable de la UD5, preguntas 9 y 10</div>
+        <h1 id="titulo" class="text-lg sm:text-xl font-extrabold text-white mt-1"></h1>
+      </div>
+      <div class="grid grid-cols-2 gap-2" id="tabs">
+        <button data-f="A" class="tab px-3 py-2 rounded-xl text-left border-2 text-xs font-bold">Pregunta 9<br><span class="font-normal">((x+y)² + (x−y)²) ÷ (x·y)</span></button>
+        <button data-f="B" class="tab px-3 py-2 rounded-xl text-left border-2 text-xs font-bold">Pregunta 10<br><span class="font-normal">sin(x·y) ÷ y</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 sm:px-6 space-y-5 flex-grow">
+
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-white">1. Elige por qué camino te acercas a (0, 0)</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Cada camino es una prueba con la Casio. Si todos dan lo mismo, ese es el límite. Si dos dan distinto, el límite no existe.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="caminos"></div>
+      <div class="pt-2 border-t border-slate-800 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-bold text-slate-200">2. Acerca el punto a (0, 0): <span id="tBadge" class="font-casio text-sky-300"></span></span>
+          <div class="flex gap-2">
+            <button id="snap" class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">Poner t = 0,01</button>
+            <button id="anim" class="px-3.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">▶ Acercar poco a poco</button>
+          </div>
+        </div>
+        <input id="slider" type="range" min="0.01" max="0.5" step="0.005" value="0.01" class="w-full" />
+        <div class="flex justify-between text-[11px] text-slate-400"><span>← pegado a (0, 0)</span><span>lejos →</span></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">La superficie en 3D</h2>
+            <p id="sub3d" class="text-xs text-slate-400"></p>
+          </div>
+          <button id="reset" class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 shrink-0">Centrar 3D</button>
+        </div>
+        <div class="canvas-container flex-grow" id="box3d">
+          <canvas id="c3d"></canvas>
+          <div class="absolute bottom-3 left-3 bg-slate-950/80 border border-slate-800 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 pointer-events-none">Arrastra para girar · rueda o pellizco para acercar</div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-extrabold tracking-widest text-slate-300">CASIO <span class="text-sky-400 tracking-normal font-semibold">fx-570SP X II · CALC</span></span>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-800 text-amber-300 border border-slate-700">RADIANES</span>
+          </div>
+          <div class="casio-lcd rounded-xl p-3.5 font-casio space-y-2.5">
+            <div class="flex justify-between text-[11px] border-b border-black/20 pb-1 font-bold"><span>R Math</span><span id="lcdCamino"></span></div>
+            <div id="lcdFormula" class="text-sm font-bold"></div>
+            <div class="grid grid-cols-2 gap-2 bg-black/10 rounded-lg p-2 text-xs">
+              <div>X = <b id="lcdX"></b></div><div>Y = <b id="lcdY"></b></div>
+            </div>
+            <div class="flex items-baseline justify-between pt-1 border-t border-black/20">
+              <span class="text-xs font-bold">Resultado =</span>
+              <span id="lcdRes" class="text-2xl sm:text-3xl font-extrabold"></span>
+            </div>
+          </div>
+          <div id="lcdExp" class="mt-3 p-3 rounded-xl text-xs leading-relaxed"></div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex-grow">
+          <h3 class="text-sm font-bold text-white mb-2">📋 Las pruebas con la Casio <span class="text-[11px] font-normal text-slate-400">(pulsa una fila)</span></h3>
+          <table class="w-full text-left text-xs border border-slate-800 rounded-xl overflow-hidden">
+            <thead><tr class="bg-slate-800 text-slate-300"><th class="py-2 px-2.5">Prueba</th><th class="py-2 px-2.5">X, Y</th><th class="py-2 px-2.5 text-right">Casio</th></tr></thead>
+            <tbody id="tabla" class="font-casio divide-y divide-slate-800"></tbody>
+          </table>
+          <div class="mt-3 text-xs text-slate-300 flex items-center justify-between gap-2"><span>Conclusión:</span><span id="veredicto" class="px-2.5 py-1 rounded-lg font-bold"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 text-sm text-slate-300">
+      <h3 class="font-bold text-white text-base mb-3">✍️ Las cuentas, paso a paso</h3>
+      <div id="cuentas" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <script>
+  {
+    const F = {
+      A: {
+        titulo: 'Límite en (0, 0) de ((x+y)² + (x−y)²) ÷ (x·y)',
+        lcd: '((X+Y)²+(X−Y)²)÷(X×Y)',
+        f: (x, y) => ((x + y) ** 2 + (x - y) ** 2) / (x * y),
+        zs: 0.26, clamp: 9,
+        sub: 'Por la diagonal y = x hay una cresta a altura 4. Por la diagonal y = −x hay un valle a altura −4.',
+        caminos: [
+          { n: 'Camino 1: y = x', c: 'emerald', tag: 'da 4', xy: (t, s) => [s * t, s * t] },
+          { n: 'Camino 2: y = −x', c: 'rose', tag: 'da −4', xy: (t, s) => [s * t, -s * t] },
+          { n: 'Camino 3: y = x²', c: 'amber', tag: 'se dispara', xy: (t) => [t, t * t] }
+        ],
+        pruebas: [[0, 1, '1ª, los dos positivos'], [1, 1, '2ª, Y negativo'], [1, -1, '3ª, X negativo'], [0, -1, '4ª, los dos negativos'], [2, 1, '5ª, Y con dos ceros más']],
+        exp: [
+          'Por y = x, por mucho que acerques el punto, la Casio da siempre 4.',
+          'Por y = −x da siempre −4. Como 4 y −4 no son iguales, el límite NO EXISTE.',
+          'Por la parábola y = x² el número crece sin parar (con 0,01 da 200,02). Otra prueba de que no existe.'
+        ],
+        veredicto: ['4 ≠ −4 → No existe', 'rose'],
+        cuentas: [
+          ['Arriba (el numerador)', ['(x+y)² = x² + 2xy + y²', '(x−y)² = x² − 2xy + y²', 'Sumados: 2x² + 2y²', 'Queda: (2x² + 2y²) ÷ (x·y)']],
+          ['Camino y = x', ['Pon y = x:', '(2x² + 2x²) ÷ (x·x)', '= 4x² ÷ x²', '= 4']],
+          ['Camino y = −x', ['Pon y = −x:', '(2x² + 2x²) ÷ (x·(−x))', '= 4x² ÷ (−x²)', '= −4']],
+          ['Conclusión', ['Un camino da 4 y otro da −4.', 'Si dos caminos dan distinto, el límite no existe.', 'Respuesta: No existe.', 'Dónde falla mucha gente: probar solo y = x, ver 4 y elegir 4.']]
+        ]
+      },
+      B: {
+        titulo: 'Límite en (0, 0) de sin(x·y) ÷ y',
+        lcd: 'sin(X×Y)÷Y',
+        f: (x, y) => Math.abs(y) < 1e-9 ? x : Math.sin(x * y) / y,
+        zs: 2.6, clamp: 1,
+        sub: 'La superficie es casi un plano inclinado (se parece a z = x). En (0, 0) la altura es 0.',
+        caminos: [
+          { n: 'Camino 1: y = x', c: 'emerald', tag: 'va a 0', xy: (t, s) => [s * t, s * t] },
+          { n: 'Camino 2: y = −x', c: 'sky', tag: 'va a 0', xy: (t, s) => [s * t, -s * t] },
+          { n: 'Camino 3: y = x²', c: 'amber', tag: 'va a 0', xy: (t) => [t, t * t] }
+        ],
+        pruebas: [[0, 1, '1ª, los dos positivos'], [1, 1, '2ª, Y negativo'], [1, -1, '3ª, X negativo'], [0, -1, '4ª, los dos negativos'], [2, 1, '5ª, Y con dos ceros más']],
+        exp: [
+          'Por y = x, con 0,01 la Casio da 0,01 (y −0,01 si los dos son negativos). Si acercas más el punto, con 0,001 da 0,001: cada vez más cerca de 0.',
+          'Por y = −x pasa lo mismo: un número que se acerca a 0.',
+          'Por la parábola y = x² también se acerca a 0. Todos los caminos van a 0: el límite vale 0.'
+        ],
+        veredicto: ['Todos van a 0 → vale 0', 'emerald'],
+        cuentas: [
+          ['El truco', ['Multiplica y divide por x:', 'sin(x·y) ÷ y = x · [sin(x·y) ÷ (x·y)]', 'Llama u = x·y.', 'Cuando (x, y) va a (0, 0), u va a 0.']],
+          ['El límite famoso', ['sin(u) ÷ u va a 1 cuando u va a 0.', 'Con la Casio: sin(0,01) ÷ 0,01', '= 0,99998…', '≈ 1']],
+          ['Juntarlo', ['x va a 0.', 'sin(x·y) ÷ (x·y) va a 1.', '0 · 1', '= 0']],
+          ['Conclusión', ['Respuesta: 0.', 'Dónde falla mucha gente: elegir 1, porque se acuerda de sin(u) ÷ u = 1.', 'Aquí abajo solo hay y, no x·y: falta la x, y esa x va a 0.']]
+        ]
+      }
+    };
+    const COL = { emerald: ['#10b981', 'emerald'], rose: ['#f43f5e', 'rose'], amber: ['#f59e0b', 'amber'], sky: ['#38bdf8', 'sky'] };
+    let modo = 'A', camino = 0, signo = 1, t = 0.01, anim = false, last = 0;
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v) => { if (!isFinite(v)) return 'Error'; const r = Math.abs(v) < 1e-12 ? 0 : v; return Number(r.toPrecision(6)).toString().replace('.', ','); };
+    const fmtc = (v) => Number(v.toPrecision(4)).toString().replace('.', ',');
+
+    // ---------- 3D ----------
+    const box = $('box3d'), canvas = $('c3d');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const l1 = new THREE.DirectionalLight(0xffffff, 0.85); l1.position.set(5, 8, 5); scene.add(l1);
+    const l2 = new THREE.DirectionalLight(0x38bdf8, 0.45); l2.position.set(-5, -4, -5); scene.add(l2);
+    const world = new THREE.Group(); scene.add(world);
+    world.add(new THREE.GridHelper(4.6, 12, 0x475569, 0x1e293b));
+    const XY = 4;
+    let superficie = new THREE.Group(); world.add(superficie);
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.7 }));
+    const sombra = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const espejo = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xa855f7, emissiveIntensity: 0.5 }));
+    const palo = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.08, gapSize: 0.05 }));
+    world.add(bola, sombra, espejo, palo);
+
+    function malla(m, x0, x1, y0, y1) {
+      const S = 40, pos = [], col = [], idx = [];
+      const cLow = new THREE.Color(0xf43f5e), cMid = new THREE.Color(0x10b981), cHigh = new THREE.Color(0xfbbf24);
+      for (let i = 0; i <= S; i++) for (let j = 0; j <= S; j++) {
+        const x = x0 + (x1 - x0) * i / S, y = y0 + (y1 - y0) * j / S;
+        const z = Math.max(-m.clamp, Math.min(m.clamp, m.f(x, y)));
+        pos.push(x * XY, z * m.zs, -y * XY);
+        const k = z / m.clamp, c = new THREE.Color();
+        if (k >= 0) c.copy(cMid).lerp(cHigh, k); else c.copy(cMid).lerp(cLow, -k);
+        col.push(c.r, c.g, c.b);
+      }
+      for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.75, roughness: 0.4 }));
+    }
+    function construir() {
+      world.remove(superficie); superficie = new THREE.Group();
+      const m = F[modo], a = 0.035, b = 0.55;
+      if (modo === 'A') [[1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([sx, sy]) => superficie.add(malla(m, sx * a, sx * b, sy * a, sy * b)));
+      else superficie.add(malla(m, -b, b, -b, b));
+      m.caminos.forEach((cm) => {
+        const pts = [];
+        for (let k = 0; k <= 60; k++) { const tt = 0.02 + 0.5 * k / 60; const [x, y] = cm.xy(tt, 1); const z = Math.max(-m.clamp, Math.min(m.clamp, m.f(x, y))); pts.push(new THREE.Vector3(x * XY, z * m.zs + 0.01, -y * XY)); }
+        superficie.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COL[cm.c][0] })));
+      });
+      world.add(superficie);
+    }
+    let yaw = 0.72, pitch = 0.48, dist = 6.2, drag = false, prev = { x: 0, y: 0 };
+    function cam() { pitch = Math.max(-1.2, Math.min(1.4, pitch)); dist = Math.max(3, Math.min(11, dist)); camera.position.set(dist * Math.cos(pitch) * Math.sin(yaw), dist * Math.sin(pitch), dist * Math.cos(pitch) * Math.cos(yaw)); camera.lookAt(0, 0, 0); }
+    canvas.addEventListener('pointerdown', (e) => { drag = true; prev = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => { if (!drag) return; yaw -= (e.clientX - prev.x) * 0.008; pitch += (e.clientY - prev.y) * 0.008; prev = { x: e.clientX, y: e.clientY }; cam(); });
+    canvas.addEventListener('pointerup', () => { drag = false; });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); dist += e.deltaY * 0.003; cam(); }, { passive: false });
+    $('reset').addEventListener('click', () => { yaw = 0.72; pitch = 0.48; dist = 6.2; cam(); });
+    function tam() { const r = box.getBoundingClientRect(); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); renderer.setSize(r.width, r.height, false); }
+
+    // ---------- interfaz ----------
+    function pintaModo() {
+      const m = F[modo];
+      $('titulo').textContent = m.titulo;
+      $('sub3d').textContent = m.sub;
+      $('lcdFormula').textContent = m.lcd;
+      document.querySelectorAll('.tab').forEach((b) => { const on = b.dataset.f === modo; b.className = 'tab px-3 py-2 rounded-xl text-left border-2 text-xs font-bold ' + (on ? 'border-sky-400 bg-sky-950/60 text-white' : 'border-slate-700 bg-slate-800/80 text-slate-300'); });
+      $('caminos').innerHTML = m.caminos.map((cm, i) => `<button data-i="${i}" class="cam text-left px-3.5 py-2.5 rounded-xl border-2 transition"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-${cm.c}-300">${cm.n}</span><span class="px-1.5 py-0.5 text-[11px] font-bold rounded bg-${cm.c}-500 text-slate-950">${cm.tag}</span></div></button>`).join('');
+      document.querySelectorAll('.cam').forEach((b) => b.addEventListener('click', () => { camino = +b.dataset.i; signo = 1; pinta(); }));
+      $('tabla').innerHTML = m.pruebas.map(([ci, s, txt], k) => { const [x, y] = m.caminos[ci].xy(0.01, s); return `<tr data-k="${k}" class="fila cursor-pointer hover:bg-slate-800/70"><td class="py-2 px-2.5 font-sans text-slate-200">${txt}</td><td class="py-2 px-2.5 text-slate-300">${fmtc(x)}; ${fmtc(y)}</td><td class="py-2 px-2.5 text-right font-extrabold text-${m.caminos[ci].c}-400">${fmt(m.f(x, y))}</td></tr>`; }).join('');
+      document.querySelectorAll('.fila').forEach((r) => r.addEventListener('click', () => { const [ci, s] = m.pruebas[+r.dataset.k]; camino = ci; signo = s; t = 0.01; pinta(); }));
+      $('veredicto').textContent = m.veredicto[0];
+      $('veredicto').className = `px-2.5 py-1 rounded-lg font-bold bg-${m.veredicto[1]}-500/20 border border-${m.veredicto[1]}-500/40 text-${m.veredicto[1]}-300`;
+      $('cuentas').innerHTML = m.cuentas.map(([h, ls]) => `<div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 leading-relaxed"><p class="font-semibold text-emerald-400 mb-1">${h}</p>${ls.map((l) => `<p>${l}</p>`).join('')}</div>`).join('');
+      construir();
+    }
+    function pinta() {
+      const m = F[modo], cm = m.caminos[camino];
+      $('slider').value = t;
+      $('tBadge').textContent = 't = ' + fmtc(t);
+      const [x, y] = cm.xy(t, signo), z = m.f(x, y), zv = Math.max(-m.clamp, Math.min(m.clamp, z));
+      const px = x * XY, py = zv * m.zs, pz = -y * XY;
+      bola.position.set(px, py, pz); sombra.position.set(px, 0, pz);
+      palo.geometry.setFromPoints([new THREE.Vector3(px, 0, pz), new THREE.Vector3(px, py, pz)]); palo.computeLineDistances();
+      espejo.visible = camino < 2; if (camino < 2) { const [x2, y2] = cm.xy(t, -signo); const z2 = Math.max(-m.clamp, Math.min(m.clamp, m.f(x2, y2))); espejo.position.set(x2 * XY, z2 * m.zs, -y2 * XY); }
+      bola.material.emissive.set(COL[cm.c][0]);
+      $('lcdCamino').textContent = cm.n.toUpperCase();
+      $('lcdX').textContent = fmtc(x); $('lcdY').textContent = fmtc(y); $('lcdRes').textContent = fmt(z);
+      const k = COL[cm.c][1];
+      $('lcdExp').className = `mt-3 p-3 rounded-xl text-xs leading-relaxed bg-${k}-950/60 border border-${k}-500/30 text-${k}-200`;
+      $('lcdExp').textContent = m.exp[camino];
+      document.querySelectorAll('.cam').forEach((b) => { const on = +b.dataset.i === camino, c = m.caminos[+b.dataset.i].c; b.className = 'cam text-left px-3.5 py-2.5 rounded-xl border-2 transition ' + (on ? `border-${c}-400 bg-${c}-950/60` : 'border-slate-700 bg-slate-800/80'); });
+    }
+    document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { modo = b.dataset.f; camino = 0; signo = 1; t = 0.01; pintaModo(); pinta(); }));
+    $('slider').addEventListener('input', (e) => { anim = false; $('anim').textContent = '▶ Acercar poco a poco'; t = parseFloat(e.target.value); pinta(); });
+    $('snap').addEventListener('click', () => { anim = false; t = 0.01; pinta(); });
+    $('anim').addEventListener('click', () => { anim = !anim; if (anim && t <= 0.015) t = 0.5; $('anim').textContent = anim ? '⏸ Parar' : '▶ Acercar poco a poco'; });
+    function bucle(now) { requestAnimationFrame(bucle); if (anim) { const dt = (now - last) / 1000 || 0.016; t -= dt * 0.22; if (t <= 0.01) { t = 0.01; anim = false; $('anim').textContent = '▶ Acercar poco a poco'; } pinta(); } last = now; renderer.render(scene, camera); }
+    window.addEventListener('resize', tam);
+    const inicio = new URLSearchParams(location.search).get('f');
+    if (inicio === 'B' || location.hash === '#p10') modo = 'B';
+    window.addEventListener('load', () => { tam(); cam(); pintaModo(); pinta(); requestAnimationFrame(bucle); });
+  }
+  </script>
+</body>
+</html>
