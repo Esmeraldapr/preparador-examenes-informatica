@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="img/favicon-64.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulación Dinámica: Punto Flotante Normalizado (Mantisa y Exponente)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Animaciones suaves para las cajitas de memoria */
+    .memory-box {
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .memory-box:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+    }
+
+    .overflow-alert {
+      animation: pulseRed 1.8s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- Barra Superior -->
+  <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            Cálculo UD6 · Punto flotante
+          </span>
+          <span class="text-xs text-slate-400 font-medium">Test evaluable de la UD5 y UD6, pregunta 12 · base 10, forma 0,XXXX</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-white mt-1 tracking-tight">
+          Anatomía del Punto Flotante: <span class="text-sky-400">4 Cajitas de Mantisa</span> + <span class="text-amber-400">2 Cajitas de Exponente</span>
+        </h1>
+      </div>
+
+      <!-- Leyenda de Partes -->
+      <div class="flex flex-wrap items-center gap-2.5 text-xs bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/70">
+        <span class="flex items-center gap-1.5 text-slate-300">
+          <span class="w-2.5 h-2.5 rounded-sm bg-slate-500 inline-block"></span> Ceros izq. (No ocupan)
+        </span>
+        <span class="flex items-center gap-1.5 text-sky-300 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span> Mantisa (Máx. 4)
+        </span>
+        <span class="flex items-center gap-1.5 text-rose-300 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Sobra (Se recorta)
+        </span>
+        <span class="flex items-center gap-1.5 text-amber-300 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Exponente (Máx. 2)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6 flex-grow">
+
+    <!-- ===================================================================== -->
+    <!-- SECCIÓN 1: LABORATORIO INTERACTIVO DE CAJITAS DE MEMORIA              -->
+    <!-- ===================================================================== -->
+    <section class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-black">1</span>
+            Laboratorio de Cajitas de Memoria (¡Prueba tus números!)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Escribe un número o pulsa uno de los ejemplos para ver exactamente qué dígitos entran en las <strong>4 cajitas</strong> y cuáles sobran.
+          </p>
+        </div>
+
+        <!-- Botones de Ejemplos Rápidos -->
+        <div class="flex flex-wrap gap-2">
+          <button data-mant="0.1002" data-exp="3" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 transition">
+            0,1002 × 10³
+            <span class="block text-[10px] font-normal text-emerald-400/80">La buena (4 dígitos)</span>
+          </button>
+          <button data-mant="1.0015" data-exp="3" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-500/40 transition">
+            1,0015 × 10³
+            <span class="block text-[10px] font-normal text-rose-400/80">Opción trampa (5 dígitos, sobra 1)</span>
+          </button>
+          <button data-mant="1.567" data-exp="0" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-sky-950/70 hover:bg-sky-900 text-sky-300 border border-sky-500/40 transition">
+            1,567 × 10⁰
+            <span class="block text-[10px] font-normal text-sky-400/80">El 1 SÍ cuenta (4 dígitos)</span>
+          </button>
+          <button data-mant="0.0045" data-exp="-1" class="preset-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+            0,0045 × 10⁻¹
+            <span class="block text-[10px] font-normal text-slate-400">Sin normalizar (ceros izq.)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Controles de Entrada Manual + Botón Mágico Normalizar -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-slate-950/60 p-4 rounded-xl border border-slate-800/90">
+        <div class="md:col-span-5 space-y-1.5">
+          <label for="inputNumber" class="block text-xs font-bold uppercase tracking-wider text-sky-300">
+            Número decimal (parte izquierda):
+          </label>
+          <input id="inputNumber" type="text" value="1,0015" placeholder="Ej: 0,1002 o 1,567"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-sky-400 focus:outline-none font-mono-tech text-lg font-bold text-white" />
+        </div>
+
+        <div class="md:col-span-3 space-y-1.5">
+          <label for="inputExp" class="block text-xs font-bold uppercase tracking-wider text-amber-300">
+            Exponente (de 10^e):
+          </label>
+          <input id="inputExp" type="number" min="-99" max="99" value="3"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none font-mono-tech text-lg font-bold text-amber-300" />
+        </div>
+
+        <div class="md:col-span-4 flex flex-col sm:flex-row gap-2">
+          <button id="normalizeBtn" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-sm bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-95 text-white shadow-lg shadow-sky-500/25 transition flex items-center justify-center gap-2">
+            <span>✨ Normalizar a 0,XXXX</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VISUALIZADOR GRÁFICO DE LAS CAJITAS DE MEMORIA -->
+      <div class="bg-gradient-to-b from-slate-950 to-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Interior de la memoria del ordenador (4 dígitos mantisa + 2 dígitos exponente):
+          </span>
+          <span id="statusPill" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+            ⚠️ No cabe: hay 5 dígitos para la mantisa
+          </span>
+        </div>
+
+        <!-- Contenedor Central de Cajitas Físicas -->
+        <div id="boxesStage" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 py-3 min-h-[130px]">
+          <!-- Se rellena dinámicamente con JavaScript -->
+        </div>
+
+        <!-- Explicación Dinámica en Lenguaje Claro -->
+        <div id="labExplanation" class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          Cargando análisis...
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECCIÓN 2: SIMULADOR PASO A PASO DE LA SUMA DEL EXAMEN                -->
+    <!-- ===================================================================== -->
+    <section class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-emerald-400 text-slate-950 text-xs font-black">2</span>
+            La suma de la pregunta, paso a paso
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Operación: <span class="font-mono-tech text-white font-bold">9,999 × 10¹ + 1,610 × 10⁻¹</span> (con 4 cajitas de mantisa y 2 de exponente).
+          </p>
+        </div>
+
+        <!-- Selector de Pasos 1 al 4 -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+          <button data-step="1" class="step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950">
+            Paso 1: Inicio
+          </button>
+          <button data-step="2" class="step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800">
+            Paso 2: Igualar 10¹
+          </button>
+          <button data-step="3" class="step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800">
+            Paso 3: Sumar
+          </button>
+          <button data-step="4" class="step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800">
+            Paso 4: Normalizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Escenario Visual del Paso Activo -->
+      <div id="stepContent" class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+        <!-- Se renderiza dinámicamente -->
+      </div>
+
+      <!-- Botones Anterior / Siguiente -->
+      <div class="flex items-center justify-between pt-1">
+        <button id="prevStepBtn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 transition">
+          ← Paso anterior
+        </button>
+        <div class="flex items-center gap-1.5" id="stepDots">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+        </div>
+        <button id="nextStepBtn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 transition shadow-lg shadow-emerald-500/20">
+          Siguiente paso →
+        </button>
+      </div>
+    </section>
+
+    <!-- Chuleta Visual Resumida -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3.5">
+        <div class="p-2.5 rounded-xl bg-slate-800 text-sky-400 font-mono-tech font-extrabold text-base shrink-0">
+          0,XXXX
+        </div>
+        <div class="text-xs sm:text-sm text-slate-300 space-y-1">
+          <h3 class="font-bold text-white">¿Por qué el 0 de <code>0,1002</code> NO cuenta?</h3>
+          <p class="text-slate-400 leading-relaxed">
+            Porque en notación normalizada el <strong class="text-slate-200"><code>0,</code> es el marco fijo</strong> de la ventana. Las 4 cajitas empiezan a llenarse a partir del primer número distinto de cero (<code class="text-sky-300">1-0-0-2</code>).
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3.5">
+        <div class="p-2.5 rounded-xl bg-slate-800 text-amber-400 font-mono-tech font-extrabold text-base shrink-0">
+          1,567
+        </div>
+        <div class="text-xs sm:text-sm text-slate-300 space-y-1">
+          <h3 class="font-bold text-white">¿Por qué en <code>1,567</code> el 1 SÍ cuenta?</h3>
+          <p class="text-slate-400 leading-relaxed">
+            Porque el <strong class="text-amber-300"><code>1</code> ya es un dato real</strong> (no es un cero a la izquierda). Si hubiera un 5º dígito como en <code class="text-rose-300">1,0015</code>, ya no cabe en las 4 cajitas.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-800/80 mt-4">
+    Simulador Interactivo de Punto Flotante Normalizado · 4 dígitos de mantisa y 2 de exponente
+  </footer>
+
+  <!-- Script Principal -->
+  <script>
+    // =========================================================================
+    // 1. LÓGICA DEL LABORATORIO DE CAJITAS DE MEMORIA
+    // =========================================================================
+    const inputNumber = document.getElementById('inputNumber');
+    const inputExp = document.getElementById('inputExp');
+    const boxesStage = document.getElementById('boxesStage');
+    const statusPill = document.getElementById('statusPill');
+    const labExplanation = document.getElementById('labExplanation');
+    const normalizeBtn = document.getElementById('normalizeBtn');
+
+    function analyzeMantissa(rawStr, expVal) {
+      // Limpiamos espacios y unificamos coma/punto
+      let clean = rawStr.trim().replace(/\s+/g, '').replace('.', ',');
+      let sign = '+';
+      if (clean.startsWith('-')) {
+        sign = '-';
+        clean = clean.slice(1);
+      } else if (clean.startsWith('+')) {
+        clean = clean.slice(1);
+      }
+
+      // Validación básica
+      if (!/^\d+(,\d*)?$/.test(clean) && !/^,\d+$/.test(clean)) {
+        return null;
+      }
+
+      if (clean.startsWith(',')) clean = '0' + clean;
+      if (clean.endsWith(',')) clean = clean.slice(0, -1);
+
+      const parts = clean.split(',');
+      const intPart = parts[0];
+      const fracPart = parts[1] || '';
+
+      // Construimos la secuencia de tokens visuales (dígitos y coma)
+      // Regla: los ceros antes del primer dígito no nulo son "leadingZeros" (no ocupan cajita)
+      let foundNonZero = false;
+      let sigCount = 0;
+      const tokens = [];
+
+      // Procesar parte entera
+      for (let i = 0; i < intPart.length; i++) {
+        const ch = intPart[i];
+        if (!foundNonZero && ch === '0') {
+          // Si es el único 0 antes de la coma (ej. "0,1002"), es prefijo fijo
+          tokens.push({ char: ch, type: 'leading-zero', sigIndex: null });
+        } else {
+          foundNonZero = true;
+          sigCount++;
+          tokens.push({
+            char: ch,
+            type: sigCount <= 4 ? 'mantissa-ok' : 'mantissa-overflow',
+            sigIndex: sigCount
+          });
+        }
+      }
+
+      // Si hay parte decimal, añadimos la coma visual
+      if (fracPart.length > 0) {
+        tokens.push({ char: ',', type: 'comma', sigIndex: null });
+        for (let i = 0; i < fracPart.length; i++) {
+          const ch = fracPart[i];
+          if (!foundNonZero && ch === '0') {
+            tokens.push({ char: ch, type: 'leading-zero', sigIndex: null });
+          } else {
+            foundNonZero = true;
+            sigCount++;
+            tokens.push({
+              char: ch,
+              type: sigCount <= 4 ? 'mantissa-ok' : 'mantissa-overflow',
+              sigIndex: sigCount
+            });
+          }
+        }
+      }
+
+      // Caso especial: número igual a 0
+      if (sigCount === 0) {
+        return {
+          sign,
+          tokens: [
+            { char: '0', type: 'leading-zero', sigIndex: null },
+            { char: ',', type: 'comma', sigIndex: null },
+            { char: '0', type: 'mantissa-ok', sigIndex: 1 },
+            { char: '0', type: 'mantissa-ok', sigIndex: 2 },
+            { char: '0', type: 'mantissa-ok', sigIndex: 3 },
+            { char: '0', type: 'mantissa-ok', sigIndex: 4 }
+          ],
+          sigCount: 4,
+          isNormalizedForm: true,
+          expVal: 0
+        };
+      }
+
+      // Comprobar si está en forma normalizada estándar 0,XXXX (parte entera === '0' y primer decimal !== '0')
+      const isNormalizedForm = (intPart === '0' && fracPart.length > 0 && fracPart[0] !== '0');
+
+      return {
+        sign,
+        tokens,
+        sigCount,
+        isNormalizedForm,
+        expVal: parseInt(expVal, 10) || 0,
+        numericValue: parseFloat((sign === '-' ? '-' : '') + intPart + '.' + fracPart)
+      };
+    }
+
+    function renderBoxesLab() {
+      const data = analyzeMantissa(inputNumber.value, inputExp.value);
+      if (!data) {
+        boxesStage.innerHTML = `<div class="text-rose-400 text-sm font-semibold">Escribe un número válido (ej: 0,1002 o 1,567)</div>`;
+        return;
+      }
+
+      let html = '';
+
+      // Signo si es negativo
+      if (data.sign === '-') {
+        html += `
+          <div class="flex flex-col items-center">
+            <div class="memory-box w-10 h-14 rounded-xl bg-purple-950/80 border-2 border-purple-400 flex items-center justify-center font-mono-tech text-2xl font-extrabold text-purple-300">
+              -
+            </div>
+            <span class="text-[10px] font-bold text-purple-300 mt-1.5">Signo</span>
+          </div>
+        `;
+      }
+
+      // Renderizamos cada token de la mantisa
+      data.tokens.forEach(tok => {
+        if (tok.type === 'comma') {
+          html += `
+            <div class="flex flex-col items-center self-center pb-5">
+              <span class="font-mono-tech text-3xl font-black text-slate-400">,</span>
+            </div>
+          `;
+        } else if (tok.type === 'leading-zero') {
+          html += `
+            <div class="flex flex-col items-center">
+              <div class="memory-box w-11 h-14 rounded-xl bg-slate-800/70 border border-dashed border-slate-600 flex items-center justify-center font-mono-tech text-2xl font-bold text-slate-400">
+                ${tok.char}
+              </div>
+              <span class="text-[10px] font-semibold text-slate-400 mt-1.5">No ocupa</span>
+            </div>
+          `;
+        } else if (tok.type === 'mantissa-ok') {
+          html += `
+            <div class="flex flex-col items-center">
+              <div class="memory-box w-12 h-14 rounded-xl bg-sky-950/90 border-2 border-sky-400 shadow-lg shadow-sky-500/15 flex items-center justify-center font-mono-tech text-2xl font-extrabold text-white">
+                ${tok.char}
+              </div>
+              <span class="text-[10px] font-extrabold text-sky-300 mt-1.5">Cajita ${tok.sigIndex}</span>
+            </div>
+          `;
+        } else if (tok.type === 'mantissa-overflow') {
+          html += `
+            <div class="flex flex-col items-center">
+              <div class="memory-box overflow-alert w-12 h-14 rounded-xl bg-rose-950/90 border-2 border-rose-500 flex items-center justify-center font-mono-tech text-2xl font-extrabold text-rose-300 relative">
+                ${tok.char}
+                <span class="absolute -top-2 -right-2 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">✕</span>
+              </div>
+              <span class="text-[10px] font-extrabold text-rose-400 mt-1.5">¡Sobra (${tok.sigIndex}º)!</span>
+            </div>
+          `;
+        }
+      });
+
+      // Si tiene menos de 4 dígitos significativos, dibujamos cajitas vacías rellenables con 0
+      for (let emptyIdx = data.sigCount + 1; emptyIdx <= 4; emptyIdx++) {
+        html += `
+          <div class="flex flex-col items-center">
+            <div class="memory-box w-12 h-14 rounded-xl bg-sky-950/30 border-2 border-dashed border-sky-500/40 flex items-center justify-center font-mono-tech text-2xl font-bold text-sky-500/50">
+              0
+            </div>
+            <span class="text-[10px] font-semibold text-sky-400/60 mt-1.5">Cajita ${emptyIdx}</span>
+          </div>
+        `;
+      }
+
+      // Base × 10
+      html += `
+        <div class="flex flex-col items-center px-1 pb-5">
+          <span class="font-mono-tech text-xl sm:text-2xl font-extrabold text-slate-300">× 10</span>
+        </div>
+      `;
+
+      // 2 Cajitas del Exponente
+      const expAbs = Math.min(99, Math.abs(data.expVal));
+      const expStr = String(expAbs).padStart(2, '0');
+      const expSign = data.expVal < 0 ? '-' : '+';
+
+      html += `
+        <div class="flex items-start gap-1.5 bg-amber-950/30 p-2.5 rounded-2xl border border-amber-500/30 -mt-3">
+          <div class="flex flex-col items-center">
+            <div class="w-8 h-11 rounded-lg bg-amber-950/80 border border-amber-500/50 flex items-center justify-center font-mono-tech text-lg font-extrabold text-amber-300">
+              ${expSign}
+            </div>
+            <span class="text-[9px] font-bold text-amber-400/80 mt-1">Signo</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="w-10 h-11 rounded-lg bg-amber-950/90 border-2 border-amber-400 flex items-center justify-center font-mono-tech text-xl font-extrabold text-white">
+              ${expStr[0]}
+            </div>
+            <span class="text-[9px] font-bold text-amber-300 mt-1">Exp 1</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="w-10 h-11 rounded-lg bg-amber-950/90 border-2 border-amber-400 flex items-center justify-center font-mono-tech text-xl font-extrabold text-white">
+              ${expStr[1]}
+            </div>
+            <span class="text-[9px] font-bold text-amber-300 mt-1">Exp 2</span>
+          </div>
+        </div>
+      `;
+
+      boxesStage.innerHTML = html;
+
+      // Actualizar píldora de estado y explicación
+      if (data.sigCount > 4) {
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        statusPill.textContent = `⚠️ No cabe: hay ${data.sigCount} dígitos y solo caben 4`;
+        labExplanation.innerHTML = `
+          <strong class="text-rose-300">¿Por qué no cabe así?</strong> Porque empiezan a contar desde la primera cifra distinta de cero. Aquí hay <strong>${data.sigCount} dígitos para la mantisa</strong>, así que el último dígito marcado en rojo se sale de las 4 cajitas de memoria. Pulsa <strong class="text-sky-300">"✨ Normalizar a 0,XXXX"</strong> para ver cómo el ordenador lo redondea y ajusta.
+        `;
+      } else if (!data.isNormalizedForm) {
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        statusPill.textContent = `⚡ Cabe en las 4 cajitas, pero falta normalizar a 0,XXXX`;
+        labExplanation.innerHTML = `
+          <strong class="text-amber-300">¡Caben los ${data.sigCount} dígitos!</strong> Fíjate en qué cajitas ocupan: si hay un <code>0,</code> delante no ocupa cajita, pero si empieza por un número distinto de cero (como <code>1,567</code>), ese primer número sí ocupa la <strong>Cajita 1</strong>. Pulsa <strong class="text-sky-300">"✨ Normalizar a 0,XXXX"</strong> para pasarlo al formato estándar del examen.
+        `;
+      } else {
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        statusPill.textContent = `✅ ¡Perfecto! Normalizado y encajado en las 4 cajitas`;
+        labExplanation.innerHTML = `
+          <strong class="text-emerald-300">¡Formato exacto del examen!</strong> El <code>0,</code> inicial es fijo y <strong>no gasta memoria</strong>. Justo detrás empieza el primer dígito distinto de cero llenando las <strong>4 cajitas azules</strong> de la mantisa, y el exponente cabe en sus <strong>2 cajitas ámbar</strong>.
+        `;
+      }
+    }
+
+    // Función mágica de Normalización + Redondeo a 4 dígitos significativos
+    function normalizeCurrentNumber() {
+      const data = analyzeMantissa(inputNumber.value, inputExp.value);
+      if (!data) return;
+
+      if (data.numericValue === 0) {
+        inputNumber.value = '0,0000';
+        inputExp.value = 0;
+        renderBoxesLab();
+        return;
+      }
+
+      let val = Math.abs(data.numericValue);
+      let exp = data.expVal;
+
+      // Desplazar coma hasta que 0.1 <= val < 1
+      while (val >= 1) {
+        val /= 10;
+        exp += 1;
+      }
+      while (val < 0.1) {
+        val *= 10;
+        exp -= 1;
+      }
+
+      // Redondear a 4 cifras decimales (ej: 0.10015 -> 0.1002)
+      const rounded = Math.round(val * 10000) / 10000;
+      // Si al redondear 0.99996 pasa a 1.0000, reajustamos
+      let finalVal = rounded;
+      if (finalVal >= 1) {
+        finalVal /= 10;
+        exp += 1;
+      }
+
+      const formatted = (data.sign === '-' ? '-' : '') + finalVal.toFixed(4).replace('.', ',');
+      inputNumber.value = formatted;
+      inputExp.value = exp;
+      renderBoxesLab();
+    }
+
+    inputNumber.addEventListener('input', renderBoxesLab);
+    inputExp.addEventListener('input', renderBoxesLab);
+    normalizeBtn.addEventListener('click', normalizeCurrentNumber);
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        inputNumber.value = btn.dataset.mant.replace('.', ',');
+        inputExp.value = btn.dataset.exp;
+        renderBoxesLab();
+      });
+    });
+
+    // =========================================================================
+    // 2. SIMULADOR PASO A PASO DE LA SUMA DEL EXAMEN
+    // =========================================================================
+    let currentStep = 1;
+    const stepContent = document.getElementById('stepContent');
+    const prevStepBtn = document.getElementById('prevStepBtn');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+
+    const stepsData = {
+      1: {
+        title: 'Paso 1: Leemos los dos números del enunciado',
+        badge: 'Estado Inicial',
+        badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        body: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-2">
+              <div class="text-xs font-bold uppercase text-sky-400">Primer sumando (Exponente mayor: 10¹)</div>
+              <div class="font-mono-tech text-2xl font-extrabold text-white">
+                <span class="px-2 py-1 rounded bg-sky-950 border border-sky-400 text-sky-200">9,999</span> × 10<sup class="text-amber-300 font-bold">1</sup>
+              </div>
+              <p class="text-xs text-slate-400">Tiene 4 dígitos (<code>9-9-9-9</code>) y exponente <code>1</code>.</p>
+            </div>
+            <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-2">
+              <div class="text-xs font-bold uppercase text-purple-400">Segundo sumando (Exponente menor: 10⁻¹)</div>
+              <div class="font-mono-tech text-2xl font-extrabold text-white">
+                <span class="px-2 py-1 rounded bg-purple-950 border border-purple-400 text-purple-200">1,610</span> × 10<sup class="text-amber-300 font-bold">-1</sup>
+              </div>
+              <p class="text-xs text-slate-400">Tiene 4 dígitos (<code>1-6-1-0</code>) y exponente <code>-1</code>.</p>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+            💡 <strong>Regla de la suma:</strong> No podemos sumar directamente porque tienen distinto exponente (<code>10¹</code> vs <code>10⁻¹</code>). Hay que igualar el pequeño al grande (<code>10¹</code>).
+          </p>
+        `
+      },
+      2: {
+        title: 'Paso 2: Igualamos los exponentes a 10¹ (y recortamos a 4 dígitos)',
+        badge: 'Alineación de Coma',
+        badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        body: `
+          <div class="bg-slate-900 p-4 rounded-xl border border-amber-500/30 space-y-3">
+            <div class="text-xs font-bold uppercase text-amber-300">Subimos el exponente de 10⁻¹ a 10¹ (+2 posiciones)</div>
+            <div class="flex flex-wrap items-center gap-3 font-mono-tech text-lg sm:text-xl font-bold">
+              <span class="text-slate-300">1,610 × 10⁻¹</span>
+              <span class="text-amber-400">→ movemos coma 2 izq. →</span>
+              <span class="text-white">0,<span class="text-sky-300 underline decoration-2">016</span><span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-400 line-through">1</span> × 10¹</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Al mover la coma dos puestos a la izquierda aparece <code>0,0161</code>. El otro número, <code>9,999</code>, tiene 3 decimales. Para sumarlos alineados, este también se queda con 3 decimales: el último <strong class="text-rose-400"><code>1</code> se cae fuera</strong> y nos quedamos con <strong class="text-sky-300"><code>0,016 × 10¹</code></strong>. (Aunque no se cayera, el resultado final sería el mismo.)</p>
+          </div>
+        `
+      },
+      3: {
+        title: 'Paso 3: Sumamos las dos mantisas alineadas por la coma',
+        badge: 'Suma Vertical',
+        badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        body: `
+          <div class="flex justify-center">
+            <div class="bg-slate-900 px-6 py-4 rounded-2xl border border-slate-700 font-mono-tech text-xl sm:text-2xl font-extrabold space-y-1 text-right">
+              <div class="text-sky-300">&nbsp;&nbsp;9,999 × 10¹</div>
+              <div class="text-purple-300 border-b-2 border-slate-600 pb-2">+ 0,016 × 10¹</div>
+              <div class="text-amber-300 pt-1">= 10,015 × 10¹</div>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+            ⚠️ <strong>¡Ojo!</strong> El resultado <code>10,015 × 10¹</code> tiene <strong>5 dígitos</strong> (<code>1-0-0-1-5</code>) y la coma está después del <code>10</code>, no en formato normalizado <code>0,XXXX</code>. Por eso la opción <code>1,0015 × 10³</code> es una trampa: sigue teniendo 5 dígitos, y además vale 1001,5, cuando la suma vale unos 100,15.
+          </p>
+        `
+      },
+      4: {
+        title: 'Paso 4: Normalizamos a 0,XXXX y redondeamos a 4 cajitas',
+        badge: 'Resultado final',
+        badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        body: `
+          <div class="bg-emerald-950/30 p-4 rounded-xl border border-emerald-500/40 space-y-3">
+            <div class="flex flex-wrap items-center justify-center gap-3 font-mono-tech text-lg sm:text-2xl font-extrabold">
+              <span class="text-amber-300">10,015 × 10¹</span>
+              <span class="text-slate-400">→ coma 2 izq. →</span>
+              <span class="text-slate-200">0,1001<span class="text-rose-400 underline">5</span> × 10³</span>
+              <span class="text-emerald-400">→ redondeo →</span>
+              <span class="px-3 py-1 rounded-xl bg-emerald-500 text-slate-950 shadow-lg">0,1002 × 10³</span>
+            </div>
+            <div class="text-xs sm:text-sm text-emerald-100 leading-relaxed space-y-1.5 pt-1">
+              <p>1. Al desplazar la coma 2 lugares a la izquierda para dejar el <code>0,</code> fijo delante, el exponente sube de <code>10¹</code> a <strong><code>10³</code></strong>.</p>
+              <p>2. Las 4 cajitas se llenan con <strong><code>1 - 0 - 0 - 2</code></strong> (el quinto dígito era un <code>5</code>, así que redondea el <code>1</code> hacia arriba a <code>2</code>).</p>
+              <p class="font-bold text-emerald-300">✔ Por eso la respuesta correcta es <code>0,1002 × 10³</code>.</p>
+              <p class="pt-2 font-semibold text-white">Compruébalo con la calculadora:</p>
+              <p>9,999 × 10 = 99,99</p>
+              <p>1,610 ÷ 10 = 0,161</p>
+              <p>99,99 + 0,161 = 100,151</p>
+              <p>100,151 = 0,100151 × 10³</p>
+              <p>Con 4 dígitos y redondeando: 0,1002 × 10³ ✔</p>
+              <p class="pt-2 font-semibold text-white">Por qué fallan las otras:</p>
+              <p>• <code>10,015</code>: sin exponente y con 5 dígitos; no está normalizado.</p>
+              <p>• <code>1,0015 × 10³</code>: 5 dígitos, y vale 1001,5 (diez veces más).</p>
+              <p>• <code>9,999 × 10¹</code>: es solo el primer número, como si el segundo no sumara nada.</p>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    function renderStep(stepNum) {
+      currentStep = stepNum;
+      const info = stepsData[stepNum];
+
+      stepContent.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white">${info.title}</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${info.badgeColor}">${info.badge}</span>
+        </div>
+        ${info.body}
+      `;
+
+      // Actualizar pestañas
+      document.querySelectorAll('.step-tab').forEach(tab => {
+        const s = parseInt(tab.dataset.step, 10);
+        if (s === currentStep) {
+          tab.className = 'step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950 shadow';
+        } else {
+          tab.className = 'step-tab px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:bg-slate-800';
+        }
+      });
+
+      // Actualizar puntitos
+      const dots = document.getElementById('stepDots').children;
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].className = (i + 1 === currentStep)
+          ? 'w-3 h-3 rounded-full bg-sky-400 transition-all'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-700 transition-all';
+      }
+
+      prevStepBtn.disabled = (currentStep === 1);
+      nextStepBtn.disabled = (currentStep === 4);
+    }
+
+    document.querySelectorAll('.step-tab').forEach(tab => {
+      tab.addEventListener('click', () => renderStep(parseInt(tab.dataset.step, 10)));
+    });
+
+    prevStepBtn.addEventListener('click', () => {
+      if (currentStep > 1) renderStep(currentStep - 1);
+    });
+
+    nextStepBtn.addEventListener('click', () => {
+      if (currentStep < 4) renderStep(currentStep + 1);
+    });
+
+    // Inicialización al cargar
+    window.onload = function () {
+      renderBoxesLab();
+      renderStep(1);
+    };
+  </script>
+</body>
+</html>
