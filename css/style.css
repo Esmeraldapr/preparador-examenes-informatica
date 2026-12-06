@@ -755,3 +755,8 @@ body .hi-celda{border-radius:12px;}
   body.con-lateral::after{width:calc((100vw - var(--lat-ancho) - 1180px) / 2);}
   body.con-lateral.lateral-mini::after{width:calc((100vw - var(--lat-mini) - 1180px) / 2);}
 }
+
+/* Móvil: el navegador pone 40 px a cada lado de un <figure>; con width:100% se salía por la derecha. */
+figure{margin-inline:0; max-width:100%; box-sizing:border-box;}
+figure img, figure svg{max-width:100%; height:auto; margin-inline:auto;}
+.expl-dibujo figure, .rc-fig figure{text-align:center;}
