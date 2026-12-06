@@ -381,7 +381,9 @@ function leerProgresoGuardado() {
   // Mi plan (3-dic, ella): una pregunta que ya has hecho HOY no vuelve a salir en otro bloque
   // del plan el mismo día (ni su gemela con el mismo enunciado). Mañana vuelve a salir si toca.
   let quitadasHoy = 0;
-  if (params.get("desde") === "plan" && modo !== "fallos" && preguntas.length) {
+  // Los simulacros (exámenes oficiales enteros con reloj) salen SIEMPRE con sus 30 preguntas (6-dic, ella).
+  const esSimulacro = /(^|:)sim:/.test(params.get("claveplan") || "");
+  if (params.get("desde") === "plan" && modo !== "fallos" && !esSimulacro && preguntas.length) {
     try {
       const ahora = new Date();
       const madrid = new Date(ahora.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
