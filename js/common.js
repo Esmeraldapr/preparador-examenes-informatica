@@ -929,7 +929,17 @@ const ASIGNATURAS_CON_FRACCIONES = [1, 8]; // 1 = Cálculo, 8 = Matemática Disc
       if (soloLetras.test(num) && num.length <= 3 && /[0-9]\s?$/.test(todo.slice(0, pos + previo.length))) return m;
       // un paréntesis seguido de una cifra o letra pegada, como (3/4)1/4, viene mal escrito: se deja tal cual
       if (/\)[0-9A-Za-zπ]/.test(num) || /\)[0-9A-Za-zπ]/.test(den)) return m;
-      const n = convertir(quitarParentesis(num));
+      // √(x² − 4)/x: la raíz es SOLO del numerador. Se mete dentro, arriba, y se dejan sus paréntesis
+      // (antes la √ quedaba delante de toda la fracción y parecía la raíz de todo; 9-dic, ella).
+      let n;
+      const antes = todo.slice(0, pos) + previo;
+      if (/√\s?$/.test(antes) && esUnSoloGrupo(num)) {
+        previo = previo.replace(/√\s?$/, "");
+        if (previo === "" && /√\s?$/.test(todo.slice(0, pos))) return m; // caso raro: se deja tal cual
+        n = "√(" + convertir(quitarParentesis(num)) + ")";
+      } else {
+        n = convertir(quitarParentesis(num));
+      }
       const d = convertir(quitarParentesis(den));
       return (
         previo +
