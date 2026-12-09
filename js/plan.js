@@ -118,7 +118,15 @@ let PLAN_AYER_REP = new Set();
 // archivo: el plan del día salía hecho con reglas antiguas (pasó el 26-nov). Antes de
 // generar el plan se compara con la versión más nueva que se ha visto (en Supabase,
 // plan_config) y, si esta copia es vieja, se espera a que la web despierte y se recarga.
-const PLAN_VERSION = "2026-12-05b";
+// 📅 Días de examen (9-dic, ella): hasta el examen de Cálculo, las tres asignaturas; el 12 (después de Cálculo),
+// solo FFE e Interfaces; el 13 (después de FFE), solo Interfaces.
+function planAsigPermitida(t, fecha) {
+  const id = +t.asigId || (/c[áa]lculo/i.test(t.asig || "") ? 1 : /fundamentos|ffe/i.test(t.asig || "") ? 6 : /interfaces/i.test(t.asig || "") ? 24 : 0);
+  if (fecha === "2026-12-12") return id !== 1 && id !== 0;
+  if (fecha === "2026-12-13") return id === 24;
+  return true;
+}
+const PLAN_VERSION = "2026-12-09a";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -851,7 +859,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     if (pos >= 0) tareas.splice(pos + 1, 0, t); else tareas.push(t);
     usado += min;
   });
-  return tareas.concat(tareasVideo).filter((t) => !vistas.has(t.clave) && vistas.add(t.clave));
+  return tareas.concat(tareasVideo).filter((t) => planAsigPermitida(t, hoy) && !vistas.has(t.clave) && vistas.add(t.clave));
 }
 
 
@@ -1082,7 +1090,7 @@ function planTiempoTxt(seg) {
       // (Se salta los días en que solo se apuntaron trabajos durante una pausa.)
       const anterior = (dia || []).find((d) => d.fecha < hoy && d.tareas.some((t) => t.sub !== "trabajo"));
       const arrastre = anterior
-        ? anterior.tareas.filter((t) => !hechos.has(t.clave) && !/^(exa|sim|cae|trab|func):/.test(t.clave) && !/^(rep:)?clase:1:/.test(t.clave)).map((t) => ({ ...t, arrastrada: true }))
+        ? anterior.tareas.filter((t) => !hechos.has(t.clave) && !/^(exa|sim|cae|trab|func):/.test(t.clave) && !/^(rep:)?clase:1:/.test(t.clave)).filter((t) => planAsigPermitida(t, hoy)).map((t) => ({ ...t, arrastrada: true }))
         : [];
       PLAN_AYER_REP = new Set((anterior?.tareas || []).filter((t) => t.tipo === "repaso" && t.sub === "repaso" && t.asigId && t.unidadNum).map((t) => `${t.asigId}:${t.unidadNum}`));
       const nuevas = planGenerar(hoy, catalogos, hechosSinHoy, arrastre).filter((t) => !previas.some((p) => p.clave === t.clave));
