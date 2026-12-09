@@ -933,10 +933,11 @@ const ASIGNATURAS_CON_FRACCIONES = [1, 8]; // 1 = Cálculo, 8 = Matemática Disc
       // (antes la √ quedaba delante de toda la fracción y parecía la raíz de todo; 9-dic, ella).
       let n;
       const antes = todo.slice(0, pos) + previo;
-      if (/√\s?$/.test(antes) && esUnSoloGrupo(num)) {
+      if (/√\s?$/.test(antes)) {
+        // √3/2 es (√3) entre 2, no la raíz de 3/2: la √ sube al numerador
         previo = previo.replace(/√\s?$/, "");
         if (previo === "" && /√\s?$/.test(todo.slice(0, pos))) return m; // caso raro: se deja tal cual
-        n = "√(" + convertir(quitarParentesis(num)) + ")";
+        n = esUnSoloGrupo(num) ? "√(" + convertir(quitarParentesis(num)) + ")" : "√" + convertir(num);
       } else {
         n = convertir(quitarParentesis(num));
       }
