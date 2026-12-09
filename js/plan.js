@@ -48,7 +48,8 @@ const PLAN_OCHO_HORAS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10",
 const PLAN_FOCO_CALCULO = {
   "2026-12-03": { ud: 1 }, "2026-12-04": { ud: 2 }, "2026-12-05": { ud: 3 }, "2026-12-06": { ud: 4 },
   "2026-12-07": { ud: 5 }, "2026-12-08": { ud: 6 },
-  "2026-12-09": { sims: [1] }, "2026-12-10": { sims: [2, 3] }, "2026-12-11": { fallos: true },
+  "2026-12-09": { sims: [1] }, "2026-12-10": { sims: [2, 3], clase: 10, ids: { tit: "Lo que dijo el profe en la última clase: rectángulos, trapecio, propagación con derivadas y derivada numérica", ids: [3460, 3461, 3462, 3463, 3464, 3465, 3466, 3467, 3468, 3469, 3470] } },
+  "2026-12-11": { fallos: true, ids: { tit: "Tema 6 que dijo el profe: bisección, Newton, rectángulos, trapecio y errores (cuadernillo y clase 9)", ids: [3084, 3085, 3086, 3088, 3089, 3090, 3099, 3281, 3282, 3283, 3284, 3286, 3287, 3288, 3289, 3292, 3299, 3306, 3308, 3309, 3315, 3316] } },
 };
 // 🏖️ Semana de vacaciones (2-dic, ella): cada día simulacros completos de las 3 asignaturas (oficiales),
 // tests de la universidad enteros de FFE e Interfaces, y las 12 y las 20 funciones del profe de Cálculo.
@@ -126,7 +127,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2026-12-09a";
+const PLAN_VERSION = "2026-12-09b";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -366,6 +367,16 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
         const tit = `${ico} UD${u} de Cálculo · ${txt} (${fila.ids.length})`;
         pon(c, "test", `🎯 ${tit}`, Math.round(fila.ids.length * PLAN_MIN_PREGUNTA), quizIds(fila.ids, tit, c), u);
       });
+    }
+    if (foco && foco.clase) {
+      const c = `clase:1:${foco.clase}`;
+      pon(c, "repaso", `🎓 Clase ${foco.clase} del profe de Cálculo (la última): qué puede caer en el examen, propagación de errores y el trapecio`, 30,
+        `clase.html?asignatura=1&clase=${foco.clase}&claveplan=${encodeURIComponent(c)}`, 6);
+    }
+    if (foco && foco.ids) {
+      const c = `foco:ids:1:${hoy}`;
+      const tit = `🧪 ${foco.ids.tit} (${foco.ids.ids.length})`;
+      pon(c, "test", `🎯 ${tit}`, Math.round(foco.ids.ids.length * PLAN_MIN_PREGUNTA), quizIds(foco.ids.ids, tit, c), 6);
     }
     if (foco && foco.sims) foco.sims.forEach((id) => {
       const ex = (cat1.oficiales || []).find((e) => e.id === id);
