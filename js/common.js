@@ -1037,3 +1037,6 @@ setInterval(() => {
 }, 15000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") cronoEnviar(); });
 window.addEventListener("pagehide", () => { cronoEnviar(); });
+
+// 🎄 Navidad hasta el 6-ene-2027 (ver js/navidad.js).
+(function () { const s = document.createElement("script"); s.src = "js/navidad.js"; document.head.appendChild(s); })();

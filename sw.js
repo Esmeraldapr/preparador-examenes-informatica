@@ -11,7 +11,7 @@
 // - Nunca se guarda nada de inicio de sesión ni las escrituras.
 // ============================================================
 
-const VERSION = "v1-2026-10-16";
+const VERSION = "v2-2026-12-11";
 const CACHE_WEB = "web-" + VERSION;
 const CACHE_IMG = "img-" + VERSION;
 const CACHE_DATOS = "datos-" + VERSION;
@@ -30,7 +30,7 @@ const PRECARGA = [
   "js/clase.js", "js/formulas.js", "js/graficas.js", "js/trucos.js", "js/aula0.js",
   "js/aula0-unidad.js", "js/racha.js", "js/repaso.js", "js/plan.js", "js/historial.js",
   "js/entregables.js",
-  "img/logo.png", "img/favicon-64.png", "img/circuito-lateral.svg", "img/login-fondo.svg",
+  "img/logo.png", "img/navidad-logo.gif", "img/navidad-portada.png", "js/navidad.js", "img/favicon-64.png", "img/circuito-lateral.svg", "img/login-fondo.svg",
 ];
 
 self.addEventListener("install", (e) => {
