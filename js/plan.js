@@ -127,7 +127,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2026-12-09b";
+const PLAN_VERSION = "2026-12-12a";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -289,6 +289,28 @@ function planUrlRepaso(base, clave) {
 }
 
 function planGenerar(hoy, catalogos, hechos, arrastre = []) {
+  // 🎯 12-dic (ella, 14:34, tras el examen de Cálculo): solo Fundamentos (examen a las 19:30) y un poquito de Interfaces.
+  if (hoy === "2026-12-12") {
+    const q = (a, ids, tit, c) => `quiz.html?asignatura=${a}&modo=ids&ids=${ids.join(",")}&titulo=${encodeURIComponent(tit)}&desde=plan&claveplan=${encodeURIComponent(c)}`;
+    const fijo = [
+      { clave: "d12:ffe:fallos-ex", tipo: "test", sub: "test", asig: "Fundamentos Físicos", asigId: 6, min: 12,
+        titulo: "⚡ Fundamentos: tus fallos de exámenes oficiales y tests de la universidad (8)",
+        ids: [1677, 3170, 3360, 3361, 243, 338, 398, 405] },
+      { clave: "d12:ffe:sim:12", tipo: "test", sub: "simulacro", asig: "Fundamentos Físicos", asigId: 6, min: 60,
+        titulo: "⚡ Fundamentos: simulacro completo con reloj (oficial 2415630, el que hace más que no ves)",
+        url: `quiz.html?asignatura=6&modo=examen&examen_id=12&desde=plan&claveplan=${encodeURIComponent("d12:ffe:sim:12")}` },
+      { clave: "d12:ffe:fallos-prac", tipo: "test", sub: "test", asig: "Fundamentos Físicos", asigId: 6, min: 40,
+        titulo: "⚡ Fundamentos: tus fallos de las preguntas de práctica (29)",
+        ids: [1377, 1388, 1392, 1517, 1519, 1520, 1702, 1703, 1727, 1735, 1737, 1744, 1765, 1768, 1769, 1772, 1774, 1776, 1778, 1779, 1780, 1781, 1784, 1785, 2358, 2361, 2431, 2792, 3377] },
+      { clave: "d12:iu:fallos", tipo: "test", sub: "test", asig: "Interfaces de Usuario", asigId: 24, min: 10,
+        titulo: "🖥️ Interfaces (poquito): tus fallos (7)",
+        ids: [2796, 3234, 3384, 3389, 537, 587, 3204] },
+    ];
+    return fijo.filter((t) => !hechos.has(t.clave)).map((t) => {
+      const { ids, ...r } = t;
+      return ids ? { ...r, url: q(t.asigId, ids, t.titulo, t.clave) } : r;
+    });
+  }
   const finde = planEsFinde(hoy);
   const tele = planEsTele(hoy) || PLAN_VACACIONES.includes(hoy);
   const presupuesto = planMetaMin(hoy);
