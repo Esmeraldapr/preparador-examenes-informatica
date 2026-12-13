@@ -64,3 +64,7 @@ body .hi-celda.hi-suma .hi-num{color:#7c3aed;}
   .hi-dia-semana{font-size:.68rem;}
   .hi-leyenda{font-size:.75rem; gap:4px 10px;}
 }
+
+/* 🟧 Días señalados: exámenes y plantillas (13-dic-2026) */
+body .hi-celda.hi-especial{background:#fed7aa; border-color:#f97316; color:#9a3412;}
+body .hi-celda.hi-especial.hi-seleccionada{background:#fdba74;}

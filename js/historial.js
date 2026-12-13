@@ -68,8 +68,16 @@ function hiSumarDias(f, n) {
     sb.from("plan_tiempo").select("fecha, segundos"),
   ]);
   // ⏸ Días en pausa (trabajos): solo cuenta lo que se hizo; lo demás pasó al siguiente día sin pausa.
-  const { data: pausas } = await sb.from("plan_pausa").select("desde, hasta");
+  const { data: pausas } = await sb.from("plan_pausa").select("desde, hasta, motivo");
   const enPausa = (f) => (pausas || []).some((p) => f >= p.desde && f <= p.hasta);
+  // 🏖️ Vacaciones (13-dic): pausa cuyo motivo empieza por «Vacaciones».
+  const enVacaciones = (f) => (pausas || []).some((p) => f >= p.desde && f <= p.hasta && /^vacaciones/i.test(p.motivo || ""));
+  // 🟧 Días señalados (13-dic, ella): exámenes y plantillas, en naranja.
+  const HI_ESPECIALES = {
+    "2026-12-12": "📝 Exámenes: Cálculo (11:00) y Fundamentos (19:30)",
+    "2026-12-13": "📝 Examen: Interfaces (11:00)",
+    "2026-12-15": "📋 Salen las plantillas de respuestas",
+  };
   const tiempoDe = new Map((tiempos || []).map((x) => [x.fecha, x.segundos]));
   // Primer día con plan: desde ahí, un día sin nada sale en rojo.
   const inicioPlan = (dias || []).length ? dias[0].fecha : null;
@@ -129,13 +137,18 @@ function hiSumarDias(f, n) {
       const esSel = fecha === seleccionada;
       let punto = "";
       const color = colorDe(fecha);
-      if (enPausa(fecha) && (tareas || tiempoDe.get(fecha))) {
+      const esp = HI_ESPECIALES[fecha];
+      if (esp) {
+        punto = `<span style="display:block;font-size:.9rem;line-height:1">${esp.slice(0, 2)}</span>`;
+      } else if (enVacaciones(fecha)) {
+        punto = `<span style="display:block;font-size:.8rem;line-height:1">🏖️</span>`;
+      } else if (enPausa(fecha) && (tareas || tiempoDe.get(fecha))) {
         punto = `<span style="display:block;font-size:.75rem">⏸</span>`;
       } else if (color) {
         punto = `<span class="hi-punto ${color}"></span>`;
       }
       celdas.push(
-        `<div class="hi-celda ${tareas ? "hi-con-plan" : ""} ${esHoy ? "hi-hoy" : ""} ${esSel ? "hi-seleccionada" : ""}" ${tareas ? `data-fecha="${fecha}"` : ""}>
+        `<div class="hi-celda ${tareas || esp ? "hi-con-plan" : ""} ${esp ? "hi-especial" : ""} ${esHoy ? "hi-hoy" : ""} ${esSel ? "hi-seleccionada" : ""}" ${tareas || esp ? `data-fecha="${fecha}"` : ""}>
           <span class="hi-num">${d}</span>${punto}${tiempoDe.get(fecha) >= 60 ? `<span style="display:block;font-size:.7rem;color:#16a34a;font-weight:700">⏱${hiTiempo(tiempoDe.get(fecha), true)}</span>` : ""}
         </div>`
       );
@@ -165,6 +178,8 @@ function hiSumarDias(f, n) {
         <span><span class="hi-punto hi-verde"></span> llegaste</span>
         <span><span class="hi-punto hi-azul"></span> más de 6 h</span>
         <span>⏸ pausa por trabajos</span>
+        <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fed7aa;border:1px solid #f97316;vertical-align:middle"></span> exámenes y plantillas</span>
+        <span>🏖️ vacaciones (hasta el 8 de enero)</span>
       </div>
       <div id="hi-detalle" class="hi-dia-detalle"></div>
     `;
@@ -195,15 +210,16 @@ function hiSumarDias(f, n) {
     if (!det) return;
     const tareas = porFecha.get(seleccionada);
     const fechaTxt = new Date(seleccionada + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    const espTxt = HI_ESPECIALES[seleccionada] ? `<p style="background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;margin:4px 0 10px;color:#9a3412;font-weight:700">${hiEsc(HI_ESPECIALES[seleccionada])}</p>` : "";
     if (!tareas) {
       const s0 = tiempoDe.get(seleccionada);
-      det.innerHTML = `<h3>${hiEsc(fechaTxt)}</h3><p class="pl-mini">Ese día no había plan generado.${s0 ? ` Tiempo de estudio: ${hiTiempo(s0)}.` : ""}</p>`;
+      det.innerHTML = `<h3>${hiEsc(fechaTxt)}</h3>${espTxt}<p class="pl-mini">${enVacaciones(seleccionada) ? "🏖️ Vacaciones: no hay plan." : "Ese día no había plan generado."}${s0 ? ` Tiempo de estudio: ${hiTiempo(s0)}.` : ""}</p>`;
       return;
     }
     const hechas = tareas.filter((t) => hechos.has(t.clave));
     const minHechos = hechas.reduce((s, t) => s + (t.min || 0), 0);
     det.innerHTML = `
-      <h3>${hiEsc(fechaTxt)}</h3>
+      <h3>${hiEsc(fechaTxt)}</h3>${espTxt}
       ${enPausa(seleccionada) ? `<p class="pl-mini">⏸ Plan en pausa por trabajos. Lo que tocaba este día pasó al siguiente día sin pausa.</p>` : `<p class="pl-mini">${hechas.length} de ${tareas.length} tareas hechas · ${minHechos} min previstos</p>`}
       <p style="font-size:1.05rem;margin:4px 0 10px">⏱ Tiempo de estudio: <b>${tiempoDe.get(seleccionada) ? hiTiempo(tiempoDe.get(seleccionada)) : "sin registrar"}</b>${enPausa(seleccionada) ? "" : (() => { const s = tiempoDe.get(seleccionada) || 0; const meta = hiMetaMin(seleccionada) * 60; return s > meta + 59 ? ` · te pasaste ${hiTiempo(s - meta)} 💪` : s ? ` · faltó ${hiTiempo(meta - s)}` : ""; })()}</p>
       ${
