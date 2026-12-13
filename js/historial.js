@@ -70,7 +70,7 @@ function hiSumarDias(f, n) {
   // ⏸ Días en pausa (trabajos): solo cuenta lo que se hizo; lo demás pasó al siguiente día sin pausa.
   const { data: pausas } = await sb.from("plan_pausa").select("desde, hasta, motivo");
   const enPausa = (f) => (pausas || []).some((p) => f >= p.desde && f <= p.hasta);
-  // 🏖️ Vacaciones (13-dic): pausa cuyo motivo empieza por «Vacaciones».
+  // 🎄 Vacaciones (13-dic): pausa cuyo motivo empieza por «Vacaciones».
   const enVacaciones = (f) => (pausas || []).some((p) => f >= p.desde && f <= p.hasta && /^vacaciones/i.test(p.motivo || ""));
   // 🟧 Días señalados (13-dic, ella): exámenes y plantillas, en naranja.
   const HI_ESPECIALES = {
@@ -141,7 +141,7 @@ function hiSumarDias(f, n) {
       if (esp) {
         punto = `<span style="display:block;font-size:.9rem;line-height:1">${esp.slice(0, 2)}</span>`;
       } else if (enVacaciones(fecha)) {
-        punto = `<span style="display:block;font-size:.8rem;line-height:1">🏖️</span>`;
+        punto = `<span style="display:block;font-size:.8rem;line-height:1">🎄</span>`;
       } else if (enPausa(fecha) && (tareas || tiempoDe.get(fecha))) {
         punto = `<span style="display:block;font-size:.75rem">⏸</span>`;
       } else if (color) {
@@ -179,7 +179,7 @@ function hiSumarDias(f, n) {
         <span><span class="hi-punto hi-azul"></span> más de 6 h</span>
         <span>⏸ pausa por trabajos</span>
         <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fed7aa;border:1px solid #f97316;vertical-align:middle"></span> exámenes y plantillas</span>
-        <span>🏖️ vacaciones (hasta el 8 de enero)</span>
+        <span>🎄 vacaciones (hasta el 8 de enero)</span>
       </div>
       <div id="hi-detalle" class="hi-dia-detalle"></div>
     `;
@@ -213,7 +213,7 @@ function hiSumarDias(f, n) {
     const espTxt = HI_ESPECIALES[seleccionada] ? `<p style="background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;margin:4px 0 10px;color:#9a3412;font-weight:700">${hiEsc(HI_ESPECIALES[seleccionada])}</p>` : "";
     if (!tareas) {
       const s0 = tiempoDe.get(seleccionada);
-      det.innerHTML = `<h3>${hiEsc(fechaTxt)}</h3>${espTxt}<p class="pl-mini">${enVacaciones(seleccionada) ? "🏖️ Vacaciones: no hay plan." : "Ese día no había plan generado."}${s0 ? ` Tiempo de estudio: ${hiTiempo(s0)}.` : ""}</p>`;
+      det.innerHTML = `<h3>${hiEsc(fechaTxt)}</h3>${espTxt}<p class="pl-mini">${enVacaciones(seleccionada) ? "🎄 Vacaciones: no hay plan." : "Ese día no había plan generado."}${s0 ? ` Tiempo de estudio: ${hiTiempo(s0)}.` : ""}</p>`;
       return;
     }
     const hechas = tareas.filter((t) => hechos.has(t.clave));

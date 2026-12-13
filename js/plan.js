@@ -51,7 +51,7 @@ const PLAN_FOCO_CALCULO = {
   "2026-12-09": { sims: [1] }, "2026-12-10": { sims: [2, 3], clase: 10, ids: { tit: "Lo que dijo el profe en la última clase: rectángulos, trapecio, propagación con derivadas y derivada numérica", ids: [3460, 3461, 3462, 3463, 3464, 3465, 3466, 3467, 3468, 3469, 3470] } },
   "2026-12-11": { fallos: true, ids: { tit: "Tema 6 que dijo el profe: bisección, Newton, rectángulos, trapecio y errores (cuadernillo y clase 9)", ids: [3084, 3085, 3086, 3088, 3089, 3090, 3099, 3281, 3282, 3283, 3284, 3286, 3287, 3288, 3289, 3292, 3299, 3306, 3308, 3309, 3315, 3316] } },
 };
-// 🏖️ Semana de vacaciones (2-dic, ella): cada día simulacros completos de las 3 asignaturas (oficiales),
+// 🎄 Semana de vacaciones (2-dic, ella): cada día simulacros completos de las 3 asignaturas (oficiales),
 // tests de la universidad enteros de FFE e Interfaces, y las 12 y las 20 funciones del profe de Cálculo.
 // Ids de examenes: Cálculo oficiales 1-5 y 8; FFE oficiales 9-15; Interfaces oficiales 17-21.
 const PLAN_VAC = {
@@ -497,7 +497,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
     });
   }
 
-  // 🏖️ Semana de vacaciones: simulacros completos, tests de la universidad enteros y funciones del profe.
+  // 🎄 Semana de vacaciones: simulacros completos, tests de la universidad enteros y funciones del profe.
   const vac = PLAN_VAC[hoy];
   if (vac) {
     const nombreAs = (a) => (catalogos[a] || [])[0]?.asig || ({ 1: "Cálculo", 6: "Fundamentos Físicos", 24: "Interfaces" })[a];
@@ -771,7 +771,7 @@ function planGenerar(hoy, catalogos, hechos, arrastre = []) {
   const doceHechas = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].every((i) => hechos.has(`f12:${i}`));
   const f20Pend = F20.find((g) => !hechos.has(`f20:${g.num}`));
   if (vac) {
-    // En vacaciones las funciones van en el bloque 🏖️.
+    // En vacaciones las funciones van en el bloque 🎄.
   } else if (doceHechas && f20Pend && !arrastre.some((t) => /^f(12|20):/.test(t.clave))) {
     const clave = `f20:${f20Pend.num}`;
     tareas.push({ clave, tipo: "test", sub: "calc", asig: "Cálculo", asigId: 1, unidadNum: 1,
@@ -1186,8 +1186,8 @@ function planTiempoTxt(seg) {
       ${pausa ? (() => {
         const fTxt = (f) => new Date(f + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
         const vuelta = planSiguienteActivo(planSumarDias(pausa.hasta, 1));
-        if (/^vacaciones/i.test(pausa.motivo || "")) return `<div class="pl-aviso" style="text-align:center;font-size:1.05rem"><b>🏖️ ¡Vacaciones! Plan en pausa hasta el ${planEsc(fTxt(pausa.hasta))}</b>
-          <br>Exámenes terminados. A descansar 🎄
+        if (/^vacaciones/i.test(pausa.motivo || "")) return `<div class="pl-aviso" style="text-align:center;font-size:1.05rem"><b>🎄 ¡Vacaciones! Plan en pausa hasta el ${planEsc(fTxt(pausa.hasta))}</b>
+          <br>Exámenes terminados. ¡A descansar! ⛄
           <br>Cuando se sepa cuándo empiezan las clases, se vuelve a poner el plan.</div>`;
         return `<div class="pl-aviso" style="text-align:center;font-size:1.05rem"><b>⏸ Plan en pausa hasta el ${planEsc(fTxt(pausa.hasta))}</b>
           <br>Los trabajos van primero.
@@ -1239,7 +1239,7 @@ function planTiempoTxt(seg) {
       </div>
 
       <div class="pl-resumen">
-        <h2>${pausa ? (/^vacaciones/i.test(pausa.motivo || "") ? "Hoy, vacaciones 🏖️" : "Hoy solo trabajos 💼") : !pendientes.length && tareas.length ? "Hoy está hecho" : `Hoy te quedan ${pendientes.length} tarea${pendientes.length === 1 ? "" : "s"}`}</h2>
+        <h2>${pausa ? (/^vacaciones/i.test(pausa.motivo || "") ? "Hoy, vacaciones 🎄" : "Hoy solo trabajos 💼") : !pendientes.length && tareas.length ? "Hoy está hecho" : `Hoy te quedan ${pendientes.length} tarea${pendientes.length === 1 ? "" : "s"}`}</h2>
         <p class="pl-mini">${minHechos} de ${minTot} minutos · ${hechas.length} de ${tareas.length} tareas</p>
         <div class="pl-barra"><span style="width:${pct}%"></span></div>
         ${pausa ? `<p style="margin:12px 0 4px;font-size:1.05rem">⏱ Hoy llevas <b>${planTiempoTxt(segHoy)}</b> con los trabajos.</p>` : `<p style="margin:12px 0 4px;font-size:1.05rem">⏱ Hoy llevas <b>${planTiempoTxt(segHoy)}</b> de ${metaMin / 60} h${faltaSeg ? ` · te falta${faltaSeg >= 7200 ? "n" : ""} ${planTiempoTxt(faltaSeg)}` : ` · ✅ ¡cumplido!${segHoy - metaMin * 60 >= 60 ? ` Te has pasado ${planTiempoTxt(segHoy - metaMin * 60)} 💪` : ""}`}</p>
@@ -1264,7 +1264,7 @@ function planTiempoTxt(seg) {
             ${planEtiquetaExamen(t, pesoMap)}
             <a class="btn btn-secundario" href="${planEsc(t.url)}" data-min="${t.sinDuracion ? 120 : t.min}" ${t.externo ? 'data-ext="1" target="_blank" rel="noopener"' : ""}>Abrir</a>
           </div></div>`;
-      }).join("") || (pausa ? (/^vacaciones/i.test(pausa.motivo || "") ? '<div class="vacio">🏖️ Vacaciones: hoy no hay tareas. ¡A descansar!</div>' : '<div class="vacio">Hoy no hay tareas del plan. Lo que hagas de los trabajos, díselo a Claude y lo apunta aquí.</div>') : '<div class="vacio">Hoy no hay tareas.</div>')}
+      }).join("") || (pausa ? (/^vacaciones/i.test(pausa.motivo || "") ? '<div class="vacio">🎄 Vacaciones: hoy no hay tareas. ¡A descansar!</div>' : '<div class="vacio">Hoy no hay tareas del plan. Lo que hagas de los trabajos, díselo a Claude y lo apunta aquí.</div>') : '<div class="vacio">Hoy no hay tareas.</div>')}
       </div>
 
       <p class="pl-mini">Lo que no termines pasa solo a mañana. Los repasos siguen la curva del olvido: salen a los 1, 3, 7, 14 y 30 días de acabar algo, y después cada 3 semanas hasta el examen. Los sábados hay simulacro de examen, y en las 3 últimas semanas, todos los días menos los de oficina. Cada día salen 5 repasos de leer (3 los días de oficina); de una misma unidad, solo uno al día y nunca dos días seguidos.</p>
