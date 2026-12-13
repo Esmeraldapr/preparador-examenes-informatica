@@ -21,7 +21,7 @@
         d.id = "nav-felicitacion";
         d.style.cssText = "display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 14px;border-radius:16px;background:#fff5f5;border:1.5px solid #fecaca;";
         d.innerHTML = '<img src="img/navidad-ui1.png" alt="" width="105" height="70" style="flex:none;border-radius:10px">' +
-          '<div><strong style="color:#b91c1c">¡Felices fiestas! 🎄</strong><br><span style="color:#7f1d1d;font-size:.92rem">Mucho ánimo con los exámenes.</span></div>';
+          '<div><strong style="color:#b91c1c">¡Felices fiestas! 🎄</strong><br><span style="color:#7f1d1d;font-size:.92rem">' + (hoy >= "2026-12-14" ? "¡Exámenes terminados! Disfruta de las vacaciones." : hoy === "2026-12-13" ? "¡Exámenes terminados! A disfrutar." : "Mucho ánimo con los exámenes.") + '</span></div>';
         h1.parentNode.insertBefore(d, h1);
       }
     }

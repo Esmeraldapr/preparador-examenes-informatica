@@ -31,10 +31,13 @@ function imagenAsignatura(a) {
   if (usuario?.email === "esmeraldaparaiso7@gmail.com") {
     try {
       const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
-      const [{ data: dia }, { data: hh }] = await Promise.all([
+      const [{ data: dia }, { data: hh }, { data: pausas }] = await Promise.all([
         sb.from("plan_dia").select("tareas").eq("fecha", hoy).maybeSingle(),
         todosLosHechos("clave"),
+        sb.from("plan_pausa").select("desde, hasta, motivo"),
       ]);
+      // 🎄 Vacaciones (13-dic): durante la pausa no se enseñan tareas.
+      const vac = (pausas || []).find((p) => hoy >= p.desde && hoy <= p.hasta && /^vacaciones/i.test(p.motivo || ""));
       const hechas = new Set((hh || []).map((x) => x.clave));
       const tareas = dia?.tareas || [];
       const quedan = tareas.filter((t) => !hechas.has(t.clave));
@@ -42,7 +45,10 @@ function imagenAsignatura(a) {
       caja.href = "plan.html";
       caja.className = "panel";
       caja.style.cssText = "display:block;text-decoration:none;color:inherit;margin-bottom:16px;border-left:8px solid #36ECDE";
-      caja.innerHTML = !dia
+      const fVac = vac ? new Date(vac.hasta + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : "";
+      caja.innerHTML = vac
+        ? `<b>🎄 ¡Vacaciones!</b><br>No hay tareas hasta el ${fVac}. A descansar.`
+        : !dia
         ? `<b>📅 Hoy toca…</b><br>Pulsa para ver tu plan de hoy.`
         : quedan.length
         ? `<b>📅 Hoy te quedan ${quedan.length} tarea${quedan.length === 1 ? "" : "s"}</b><br>Siguiente: ${quedan[0].titulo.replace(/[<>&]/g, "")}`
