@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: la inversa de una matriz 2×2, paso a paso</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
+header{background:#7c3aed;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:.9rem;opacity:.9}header h1{margin:4px 0 0;font-size:1.15rem}
+main{max-width:920px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}
+.pasos div{padding:4px 0;font-size:1.02rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:8px}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}.az{color:#3b82f6;font-weight:700}
+.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem}
+input[type=number]{width:64px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
+svg text{font-family:system-ui,sans-serif}
+</style></head>
+<body><header><a href="javascript:history.back()">← Volver</a><h1>Simulador: la inversa de una matriz 2×2, paso a paso</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Matriz inversa</div></header>
+<main><div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerTodo()">🔊 Escuchar todo</button></div>
+<div class="fila"><b>Ejemplos de examen:</b>
+<button class="btn" onclick="pon(3,4,2,3)">(3 4; 2 3)</button><button class="btn" onclick="pon(1,-2,1,1)">(1 −2; 1 1)</button>
+<button class="btn" onclick="pon(1,1,0,1)">(1 1; 0 1)</button><button class="btn" onclick="pon(1,-2,0,1)">(1 −2; 0 1)</button>
+<button class="btn" onclick="pon(3,0,1,3)">(3 0; 1 3)</button><button class="btn" onclick="pon(2,3,4,6)">(2 3; 4 6)</button></div>
+<div class="fila">A = ( <input type="number" id="a"><input type="number" id="b"> ; <input type="number" id="c"><input type="number" id="d"> )</div></div>
+<div class="panel"><svg id="g" viewBox="0 0 560 170" style="width:100%;display:block"></svg>
+<div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div></div>
+<div class="panel pasos" id="pasos"></div>
+<div class="examen">🎯 En el examen: la inversa de una matriz 2×2 ha caído en 5 de los 7 exámenes registrados y 1 vez en el test no evaluable (el elemento m₁₁). Truco: multiplica A por cada opción; la buena da la identidad (1 0; 0 1).</div></main><script>function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+
+
+function g(i){return Number(document.getElementById(i).value)||0}
+["a","b","c","d"].forEach(i=>document.getElementById(i).addEventListener("input",()=>{paso=0;pinta()}));
+function pon(a,b,c,d){Object.entries({a,b,c,d}).forEach(([k,v])=>document.getElementById(k).value=v);paso=0;pinta()}
+function mcd(x,y){x=Math.abs(x);y=Math.abs(y);while(y){[x,y]=[y,x%y]}return x||1}
+function fr(n,d){if(d<0){n=-n;d=-d}const m=mcd(n,d);n/=m;d/=m;const s=n<0?"−":"";return d===1?s+Math.abs(n):s+Math.abs(n)+"/"+d}
+const N=x=>String(x).replace("-","−");const NP=x=>(typeof x==="number"&&x<0)||String(x).startsWith("-")||String(x).startsWith("−")?"("+N(x)+")":N(x);let paso=0,P=[];
+function mat(x,y,v,cols,tit){let o=`<text x="${x+45}" y="${y-30}" text-anchor="middle" font-size="13" fill="#555">${tit}</text><path d="M${x},${y-22} q-10,34 0,68" fill="none" stroke="#333" stroke-width="2"/><path d="M${x+90},${y-22} q10,34 0,68" fill="none" stroke="#333" stroke-width="2"/>`;
+ v.forEach((t,k)=>{o+=`<text x="${x+22+(k%2)*46}" y="${y+Math.floor(k/2)*30}" text-anchor="middle" font-size="${String(t).length>4?14:19}" font-weight="700" fill="${cols[k]}">${t}</text>`});return o}
+function pinta(){const a=g("a"),b=g("b"),c=g("c"),d=g("d"),det=a*d-b*c;const M="#7c3aed",A="#3b82f6",K="#333",V="#16a34a",R="#ef4444";
+ P=[{t:"Paso 1. El determinante",l:[`|A| = a·d − b·c`,`|A| = ${NP(a)}·${NP(d)} − ${NP(b)}·${NP(c)}`,`|A| = ${N(a*d)} − ${NP(b*c)}`,`|A| = ${N(det)}`],
+   s:mat(40,70,[a,b,c,d],[M,A,A,M],"A")+`<text x="330" y="95" text-anchor="middle" font-size="22" font-weight="700" fill="${R}">|A| = ${N(a)}·${N(d)} − ${N(b)}·${N(c)} = ${N(det)}</text>`}];
+ if(det===0){P.push({t:"El determinante vale 0",l:["No se puede dividir entre 0.","Esta matriz NO tiene inversa."],s:mat(40,70,[a,b,c,d],[K,K,K,K],"A")+`<text x="330" y="95" text-anchor="middle" font-size="24" font-weight="800" fill="${R}">|A| = 0 → no hay inversa</text>`})}
+ else{P.push({t:"Paso 2. Cambio de sitio la diagonal principal (morados)",l:[`El ${N(a)} se va abajo a la derecha.`,`El ${N(d)} se va arriba a la izquierda.`],s:mat(40,70,[a,b,c,d],[M,K,K,M],"A")+`<text x="280" y="95" font-size="30" fill="#555">→</text>`+mat(360,70,[d,b,c,a],[M,K,K,M],"cambio de sitio")});
+  P.push({t:"Paso 3. Cambio el signo a la otra diagonal (azules)",l:[`${N(b)} pasa a ser ${N(-b)}.`,`${N(c)} pasa a ser ${N(-c)}.`],s:mat(40,70,[d,b,c,a],[K,A,A,K],"antes")+`<text x="280" y="95" font-size="30" fill="#555">→</text>`+mat(360,70,[d,-b,-c,a].map(N),[K,A,A,K],"cambio de signo")});
+  const I=[fr(d,det),fr(-b,det),fr(-c,det),fr(a,det)];
+  P.push({t:"Paso 4. Divido todo entre el determinante",l:[`${N(d)} / ${NP(det)} = ${I[0]}`,`${N(-b)} / ${NP(det)} = ${I[1]}`,`${N(-c)} / ${NP(det)} = ${I[2]}`,`${N(a)} / ${NP(det)} = ${I[3]}`],s:`<text x="150" y="95" text-anchor="middle" font-size="20" fill="#555">1 / ${N(det)} ·</text>`+mat(210,70,[d,-b,-c,a].map(N),[K,K,K,K],"")+`<text x="345" y="95" font-size="26" fill="#555">=</text>`+mat(410,70,I,[V,V,V,V],"A⁻¹")});
+  P.push({t:"Paso 5. Compruebo: A · A⁻¹ tiene que dar la identidad",l:[`Fila 1 por columna 1: ${NP(a)}·${NP(I[0])} + ${NP(b)}·${NP(I[2])} = 1`,`Fila 1 por columna 2: ${NP(a)}·${NP(I[1])} + ${NP(b)}·${NP(I[3])} = 0`,`Fila 2 por columna 1: ${NP(c)}·${NP(I[0])} + ${NP(d)}·${NP(I[2])} = 0`,`Fila 2 por columna 2: ${NP(c)}·${NP(I[1])} + ${NP(d)}·${NP(I[3])} = 1`,"Sale (1 0; 0 1): está bien."],s:mat(30,70,[a,b,c,d],[K,K,K,K],"A")+`<text x="150" y="95" font-size="24">·</text>`+mat(190,70,I,[V,V,V,V],"A⁻¹")+`<text x="320" y="95" font-size="24">=</text>`+mat(380,70,[1,0,0,1],[V,V,V,V],"identidad")});}
+ if(paso>=P.length)paso=P.length-1;const p=P[paso];document.getElementById("g").innerHTML=p.s;
+ document.getElementById("pasos").innerHTML=`<div class="t">${p.t}</div>`+p.l.map(x=>`<div>${x}</div>`).join("");
+ document.getElementById("np").textContent=`Paso ${paso+1} de ${P.length}`;document.getElementById("ant").disabled=paso===0;document.getElementById("sig").disabled=paso===P.length-1;}
+function ir(k){paso+=k;pinta();leerPaso()}
+function leerPaso(){const p=P[paso];hablar(p.t+". "+p.l.join(". "))}
+function leerTodo(){hablar(P.map(p=>p.t+". "+p.l.join(". ")).join(". "))}
+pon(3,4,2,3);</script></body></html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: Von Neumann contra Harvard</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
+header{background:#7c3aed;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:.9rem;opacity:.9}header h1{margin:4px 0 0;font-size:1.15rem}
+main{max-width:920px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}
+.pasos div{padding:4px 0;font-size:1.02rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:8px}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}.az{color:#3b82f6;font-weight:700}
+.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem}
+input[type=number]{width:64px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
+svg text{font-family:system-ui,sans-serif}
+</style></head>
+<body><header><a href="javascript:history.back()">← Volver</a><h1>Simulador: Von Neumann contra Harvard</h1><div class="mini" style="color:#ede9fe">Estructura y Tecnología de Computadores I · UD1</div></header>
+<main><div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerIdea()">🔊 Escuchar la idea</button></div>
+<div class="fila"><b>Arquitectura:</b><button class="btn p" id="bvn" onclick="modo('vn')">Von Neumann</button><button class="btn" id="bh" onclick="modo('h')">Harvard</button></div>
+<div class="mini">El programa es muy corto: <b>1)</b> leer el dato A, <b>2)</b> leer el dato B, <b>3)</b> sumar A + B. Pulsa «Siguiente ciclo» y mira por dónde viaja cada cosa.</div></div>
+<div class="panel"><svg id="g" viewBox="0 0 600 300" style="width:100%;display:block"></svg>
+<div class="fila" style="justify-content:center"><button class="btn" onclick="reset()">↺ Empezar</button><button class="btn p" id="sig" onclick="ciclo()">Siguiente ciclo ▶</button></div>
+<div id="cont" style="text-align:center;font-size:1.1rem;font-weight:800"></div></div>
+<div class="panel pasos" id="pasos"></div>
+<div class="examen">🎯 En el examen: la diferencia entre Von Neumann y Harvard ha caído en 9 de las 25 preguntas de la UD1 registradas. La que más se repite: «¿en qué se diferencian?» → en la memoria (Von Neumann: una sola memoria para datos e instrucciones; Harvard: dos memorias separadas).</div></main><script>function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+
+
+let M="vn",c=0;
+const PV=[["Busca la instrucción 1","instr","El procesador pide la instrucción «leer A» a la memoria por el único bus."],["Lee el dato A","dato","Ahora el mismo bus lleva el dato A. Mientras, no puede traer la siguiente instrucción."],["Busca la instrucción 2","instr","Vuelve a usar el bus para traer «leer B»."],["Lee el dato B","dato","El bus vuelve a llevar un dato: el B."],["Busca la instrucción 3","instr","Trae «sumar»."],["La ALU suma A + B","alu","La ALU hace la cuenta. Fin: 5 ciclos, porque datos e instrucciones esperan turno en el mismo bus."]];
+const PH=[["Busca la instrucción 1","instr","Pide «leer A» a la memoria de instrucciones, por su propio bus."],["Lee A y, a la vez, busca la instrucción 2","ambos","Cada memoria tiene su bus: el dato A y la instrucción «leer B» viajan a la vez."],["Lee B y, a la vez, busca la instrucción 3","ambos","Otra vez a la vez: el dato B por un bus y «sumar» por el otro."],["La ALU suma A + B","alu","La ALU hace la cuenta. Fin: 4 ciclos, porque datos e instrucciones no tienen que esperar turno."]];
+function P(){return M==="vn"?PV:PH}
+function caja(x,y,w,h,t,s,col,on){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${col}" fill-opacity="${on?.35:.1}" stroke="${col}" stroke-width="${on?4:2}"/><text x="${x+w/2}" y="${y+h/2-2}" text-anchor="middle" font-size="15" font-weight="800" fill="${col}">${t}</text><text x="${x+w/2}" y="${y+h/2+16}" text-anchor="middle" font-size="11" fill="#444">${s}</text>`}
+function bus(x1,y1,x2,y2,col,on,lab){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?col:"#ccc"}" stroke-width="${on?9:6}" stroke-linecap="round"/>`+(lab?`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-16}" text-anchor="middle" font-size="12" fill="#555">${lab}</text>`:"")+(on?`<circle r="9" fill="${col}"><animate attributeName="cx" values="${x2};${x1}" dur="1s" repeatCount="indefinite"/><animate attributeName="cy" values="${y2};${y1}" dur="1s" repeatCount="indefinite"/></circle>`:"")}
+function pinta(){const p=c>0?P()[c-1]:null,k=p?p[1]:"";let s="";
+ s+=caja(30,100,170,110,"CPU","control + ALU + registros","#7c3aed",k==="alu");
+ if(M==="vn"){s+=caja(400,100,170,110,"MEMORIA","datos e instrucciones","#16a34a",k==="instr"||k==="dato");
+  const col=k==="dato"?"#ef4444":"#3b82f6";s+=bus(200,155,400,155,col,k==="instr"||k==="dato","un solo bus");
+  s+=`<text x="300" y="250" text-anchor="middle" font-size="13" fill="#555">Azul = viaja una instrucción · Rojo = viaja un dato</text>`;}
+ else{s+=caja(400,30,170,100,"MEMORIA 1","solo instrucciones","#3b82f6",k==="instr"||k==="ambos");s+=caja(400,180,170,100,"MEMORIA 2","solo datos","#ef4444",k==="ambos");
+  s+=bus(200,130,400,80,"#3b82f6",k==="instr"||k==="ambos","bus de instrucciones");s+=bus(200,180,400,230,"#ef4444",k==="ambos","bus de datos");}
+ document.getElementById("g").innerHTML=s;
+ document.getElementById("cont").innerHTML=c===0?"Pulsa «Siguiente ciclo»":`Ciclo ${c} de ${P().length}`+(c===P().length?` · <span class="ok">¡Terminado en ${P().length} ciclos!</span>`:"");
+ document.getElementById("pasos").innerHTML=p?`<div class="t">${p[0]}</div><div>${p[2]}</div>`:`<div class="t">${M==="vn"?"Von Neumann":"Harvard"}</div><div>${M==="vn"?"Una sola memoria guarda datos e instrucciones, y se comunica con la CPU por un solo sistema de buses.":"Hay dos memorias: una para instrucciones y otra para datos, cada una con su propio bus."}</div>`;
+ document.getElementById("sig").disabled=c===P().length;}
+function modo(m){M=m;c=0;document.getElementById("bvn").className="btn"+(m==="vn"?" p":"");document.getElementById("bh").className="btn"+(m==="h"?" p":"");pinta()}
+function reset(){c=0;pinta()}
+function ciclo(){if(c<P().length){c++;pinta();leerPaso()}}
+function leerPaso(){const p=c>0?P()[c-1]:null;hablar(p?p[0]+". "+p[2]:document.getElementById("pasos").innerText)}
+function leerIdea(){hablar("Von Neumann tiene una sola memoria para datos e instrucciones y un solo sistema de buses: por eso datos e instrucciones esperan turno. Harvard tiene dos memorias separadas, cada una con su bus: puede leer un dato y la siguiente instrucción a la vez. La diferencia está en la memoria.")}
+pinta();</script></body></html>
