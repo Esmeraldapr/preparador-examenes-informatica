@@ -5,7 +5,7 @@
 const PLAN_EMAIL = "esmeraldaparaiso7@gmail.com";
 // 🗓️ 2.º trimestre (1-ene-2027, ella): desde el 2-ene, ETC I (4) y Mat. Discreta (8) con la UD1 del año pasado,
 // 2 h al día como mucho. Laboratorio de Programación (7) entrará cuando haya material.
-const PLAN_T2_DESDE = "2027-01-02";
+const PLAN_T2_DESDE = "2027-01-01";
 const PLAN_T2_ASIGS = [4, 8, 7];
 const PLAN_T2_MIN = 120;
 function planEsT2(f) { return f >= PLAN_T2_DESDE; }
@@ -134,7 +134,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2027-01-02b";
+const PLAN_VERSION = "2027-01-01c";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });

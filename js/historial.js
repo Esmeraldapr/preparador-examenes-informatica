@@ -33,7 +33,7 @@ const HI_FESTIVOS = ["2026-11-09", "2026-12-08", "2026-12-25", "2027-01-01", "20
 const HI_OFICINA = ["2026-11-23", "2026-11-26", "2026-11-27"];
 const HI_VACACIONES = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
 function hiMetaMin(f) {
-  if (f >= "2027-01-02") return 120; // 2.º trimestre: 2 h como mucho
+  if (f >= "2027-01-01") return 120; // 2.º trimestre: 2 h como mucho
   const d = new Date(f + "T12:00:00Z").getUTCDay();
   if (HI_VACACIONES.includes(f)) return 360;
   if (HI_OFICINA.includes(f) && ![0, 6].includes(d)) return 180;
