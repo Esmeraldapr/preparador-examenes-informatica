@@ -78,6 +78,12 @@ function hiSumarDias(f, n) {
     "2026-12-12": "📝 Exámenes: Cálculo (11:00) y Fundamentos (19:30)",
     "2026-12-13": "📝 Examen: Interfaces (11:00)",
     "2026-12-15": "📋 Salen las plantillas de respuestas",
+    // 2.º trimestre (calendario oficial 2026/27; la hora aún no está publicada)
+    "2027-02-09": "📄 Sale el enunciado de la PEC en el aula",
+    "2027-04-05": "📤 Último día para entregar la PEC",
+    "2027-04-09": "📝 Exámenes del 2.º trimestre (día 1 de 3; hora sin publicar)",
+    "2027-04-10": "📝 Exámenes del 2.º trimestre (día 2 de 3; hora sin publicar)",
+    "2027-04-11": "📝 Exámenes del 2.º trimestre (día 3 de 3; hora sin publicar)",
   };
   const tiempoDe = new Map((tiempos || []).map((x) => [x.fecha, x.segundos]));
   // Primer día con plan: desde ahí, un día sin nada sale en rojo.
