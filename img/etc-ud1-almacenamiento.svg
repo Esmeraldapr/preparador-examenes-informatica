@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 290" font-family="sans-serif">
+<defs><marker id="alm-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ef4444"/></marker></defs>
+<text x="400" y="22" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Cómo se guardan los datos: 4 formas</text>
+<!-- 1 Tarjeta perforada -->
+<rect x="10" y="38" width="185" height="240" rx="10" fill="#f9fafb" stroke="#ddd"/>
+<text x="102" y="60" text-anchor="middle" font-size="13" font-weight="bold" fill="#999">Tarjeta perforada</text>
+<text x="102" y="74" text-anchor="middle" font-size="10" fill="#999">(muy antigua)</text>
+<rect x="30" y="95" width="145" height="80" rx="4" fill="#fef3c7" stroke="#d6b25e"/>
+<rect x="42" y="105" width="6" height="12" fill="#333"/><rect x="62" y="125" width="6" height="12" fill="#333"/><rect x="82" y="105" width="6" height="12" fill="#333"/><rect x="102" y="145" width="6" height="12" fill="#333"/><rect x="122" y="125" width="6" height="12" fill="#333"/><rect x="142" y="105" width="6" height="12" fill="#333"/><rect x="152" y="145" width="6" height="12" fill="#333"/>
+<text x="102" y="200" text-anchor="middle" font-size="11" fill="#444">agujero = 1</text>
+<text x="102" y="214" text-anchor="middle" font-size="11" fill="#444">sin agujero = 0</text>
+<text x="102" y="250" text-anchor="middle" font-size="10" fill="#999">papel con agujeros</text>
+<!-- 2 Magnético -->
+<rect x="205" y="38" width="190" height="240" rx="10" fill="#f5f3ff" stroke="#7c3aed"/>
+<text x="300" y="60" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c3aed">Magnético</text>
+<text x="300" y="74" text-anchor="middle" font-size="10" fill="#7c3aed">disco duro, disquete, cinta</text>
+<circle cx="300" cy="140" r="58" fill="#e5e7eb" stroke="#999" stroke-width="2"/>
+<circle cx="300" cy="140" r="8" fill="#999"/>
+<line x1="365" y1="95" x2="318" y2="128" stroke="#555" stroke-width="5" stroke-linecap="round"/>
+<circle cx="365" cy="95" r="6" fill="#555"/>
+<text x="248" y="115" font-size="11" font-weight="bold" fill="#ef4444">N</text><text x="262" y="115" font-size="11" font-weight="bold" fill="#3b82f6">S</text>
+<text x="270" y="182" font-size="11" font-weight="bold" fill="#3b82f6">S</text><text x="284" y="182" font-size="11" font-weight="bold" fill="#ef4444">N</text>
+<text x="322" y="175" font-size="11" font-weight="bold" fill="#ef4444">N</text><text x="336" y="175" font-size="11" font-weight="bold" fill="#3b82f6">S</text>
+<text x="300" y="222" text-anchor="middle" font-size="11" fill="#444">un cabezal IMANTA</text>
+<text x="300" y="236" text-anchor="middle" font-size="11" fill="#444">trocitos del disco</text>
+<text x="300" y="262" text-anchor="middle" font-size="10" fill="#7c3aed">cada zona imantada guarda un bit</text>
+<!-- 3 Óptico -->
+<rect x="405" y="38" width="190" height="240" rx="10" fill="#f0fdf4" stroke="#16a34a"/>
+<text x="500" y="60" text-anchor="middle" font-size="13" font-weight="bold" fill="#16a34a">Óptico</text>
+<text x="500" y="74" text-anchor="middle" font-size="10" fill="#16a34a">CD, DVD, Blu-ray</text>
+<rect x="425" y="125" width="150" height="14" fill="#cbd5e1"/>
+<rect x="445" y="133" width="14" height="6" fill="#fff"/><rect x="485" y="133" width="14" height="6" fill="#fff"/><rect x="525" y="133" width="14" height="6" fill="#fff"/>
+<text x="500" y="118" text-anchor="middle" font-size="10" fill="#444">muescas (hoyitos)</text>
+<rect x="470" y="185" width="28" height="16" rx="3" fill="#333"/>
+<text x="484" y="216" text-anchor="middle" font-size="10" fill="#444">láser</text>
+<line x1="480" y1="185" x2="492" y2="141" stroke="#ef4444" stroke-width="2" marker-end="url(#alm-fl)"/>
+<line x1="496" y1="141" x2="512" y2="180" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#alm-fl)"/>
+<text x="540" y="172" font-size="10" fill="#ef4444">luz que</text>
+<text x="540" y="184" font-size="10" fill="#ef4444">rebota</text>
+<text x="500" y="240" text-anchor="middle" font-size="11" fill="#444">el láser hace hoyitos</text>
+<text x="500" y="254" text-anchor="middle" font-size="11" fill="#444">y lee la luz reflejada</text>
+<!-- 4 Flash -->
+<rect x="605" y="38" width="185" height="240" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+<text x="697" y="60" text-anchor="middle" font-size="13" font-weight="bold" fill="#3b82f6">Memoria flash</text>
+<text x="697" y="74" text-anchor="middle" font-size="10" fill="#3b82f6">pendrive, tarjeta, SSD</text>
+<rect x="640" y="100" width="115" height="80" rx="6" fill="#1f2937"/>
+<circle cx="662" cy="122" r="7" fill="#facc15"/><circle cx="687" cy="122" r="7" fill="#4b5563"/><circle cx="712" cy="122" r="7" fill="#facc15"/><circle cx="737" cy="122" r="7" fill="#facc15"/>
+<circle cx="662" cy="155" r="7" fill="#4b5563"/><circle cx="687" cy="155" r="7" fill="#facc15"/><circle cx="712" cy="155" r="7" fill="#4b5563"/><circle cx="737" cy="155" r="7" fill="#facc15"/>
+<text x="697" y="200" text-anchor="middle" font-size="11" fill="#444">cargas eléctricas</text>
+<text x="697" y="214" text-anchor="middle" font-size="11" fill="#444">en transistores</text>
+<text x="697" y="240" text-anchor="middle" font-size="10" fill="#3b82f6">sin piezas que se muevan</text>
+<text x="697" y="262" text-anchor="middle" font-size="10" fill="#ef4444">⚠ el SSD es flash, no magnético</text>
+</svg>
