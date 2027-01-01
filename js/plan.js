@@ -8,6 +8,9 @@ const PLAN_EMAIL = "esmeraldaparaiso7@gmail.com";
 const PLAN_T2_DESDE = "2027-01-01";
 const PLAN_T2_ASIGS = [4, 8, 7];
 const PLAN_T2_MIN = 120;
+// 📝 Exámenes del 2.º trimestre: entre el 9 y el 11 de abril de 2027 (hora y reparto por asignatura sin publicar). PEC: entrega 5-abr.
+const PLAN_T2_EXAMEN = "2027-04-09";
+const PLAN_T2_PEC = "2027-04-05";
 function planEsT2(f) { return f >= PLAN_T2_DESDE; }
 const PLAN_ASIGNATURAS = planEsT2(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" })) ? PLAN_T2_ASIGS : [1, 6, 24]; // T1: Cálculo, FFE, Interfaces
 const PLAN_INTERFACES = 24;
@@ -134,7 +137,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2027-01-01c";
+const PLAN_VERSION = "2027-01-01d";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -1264,13 +1267,16 @@ function planTiempoTxt(seg) {
         <div class="pl-respuesta" id="pl-resp" hidden></div>
       </div>
 
-      <div class="pl-aviso" style="text-align:center"><b>📅 Faltan ${Math.max(0, planDiasHasta(hoy, PLAN_EXAMEN))} días para los exámenes</b>
-        ${PLAN_EXAMENES.map((e) => {
+      <div class="pl-aviso" style="text-align:center">${planEsT2(hoy)
+          ? `<b>⏳ Quedan ${Math.max(0, planDiasHasta(hoy, PLAN_T2_EXAMEN))} días para los exámenes</b><br><span class="pl-mini">Serán entre el viernes 9 y el domingo 11 de abril. La hora y qué asignatura cae cada día aún no están publicadas.</span><br><span class="pl-mini">📤 Entrega de la PEC: 5 de abril (${(() => { const d = planDiasHasta(hoy, PLAN_T2_PEC); return d < 0 ? "ya pasó" : d === 0 ? "hoy" : "en " + d + " días"; })()}).</span>`
+          : `<b>📅 Faltan ${Math.max(0, planDiasHasta(hoy, PLAN_EXAMEN))} días para los exámenes</b>`}
+        ${(planEsT2(hoy) ? [] : PLAN_EXAMENES).map((e) => {
           const fecha = new Date(e.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
           const d = planDiasHasta(hoy, e.fecha);
           return `<br><span class="pl-mini">${planEsc(e.nombre)}: ${fecha}, ${e.hora} (${d < 0 ? "ya pasó" : d === 0 ? "hoy" : d === 1 ? "mañana" : "en " + d + " días"})</span>`;
         }).join("")}
         ${(() => {
+          if (planEsT2(hoy)) return "";
           const sig = PLAN_UNIDADES_FECHAS.find(([, f]) => f >= hoy);
           if (!sig) return `<br><span class="pl-mini">Ya están las 6 unidades: ahora toca repasar y hacer simulacros.</span>`;
           const d = planDiasHasta(hoy, sig[1]);

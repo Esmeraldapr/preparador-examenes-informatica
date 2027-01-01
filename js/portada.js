@@ -53,6 +53,9 @@ function imagenAsignatura(a) {
         : quedan.length
         ? `<b>📅 Hoy te quedan ${quedan.length} tarea${quedan.length === 1 ? "" : "s"}</b><br>Siguiente: ${quedan[0].titulo.replace(/[<>&]/g, "")}`
         : `<b>🎉 Hoy está hecho</b><br>Buen trabajo.`;
+      // ⏳ Cuenta atrás de los exámenes del 2.º trimestre (9-11 abril 2027).
+      const dEx = Math.round((new Date("2027-04-09T12:00:00Z") - new Date(hoy + "T12:00:00Z")) / 86400000);
+      if (!vac && dEx >= 0) caja.innerHTML += `<br><span style="font-size:.9rem">⏳ ${dEx === 0 ? "¡Hoy empiezan los exámenes!" : `Quedan ${dEx} días para los exámenes (entre el 9 y el 11 de abril)`}</span>`;
       document.querySelector(".contenedor h1")?.insertAdjacentElement("afterend", caja);
     } catch (e) {}
   }
