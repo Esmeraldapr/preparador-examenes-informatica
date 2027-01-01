@@ -6,7 +6,7 @@ const PLAN_EMAIL = "esmeraldaparaiso7@gmail.com";
 // 🗓️ 2.º trimestre (1-ene-2027, ella): desde el 2-ene, ETC I (4) y Mat. Discreta (8) con la UD1 del año pasado,
 // 2 h al día como mucho. Laboratorio de Programación (7) entrará cuando haya material.
 const PLAN_T2_DESDE = "2027-01-02";
-const PLAN_T2_ASIGS = [4, 8];
+const PLAN_T2_ASIGS = [4, 8, 7];
 const PLAN_T2_MIN = 120;
 function planEsT2(f) { return f >= PLAN_T2_DESDE; }
 const PLAN_ASIGNATURAS = planEsT2(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" })) ? PLAN_T2_ASIGS : [1, 6, 24]; // T1: Cálculo, FFE, Interfaces
@@ -134,7 +134,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2027-01-02a";
+const PLAN_VERSION = "2027-01-02b";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -320,8 +320,13 @@ function planGenerarT2(hoy, catalogos, hechos) {
       tareas.push({ clave: ct, tipo: "test", sub: "test", asig: NOMBRES[a], asigId: a, unidadNum: u, titulo: `${NOMBRES[a]} · ✍️ Test de la UD${u} (${n} preguntas: exámenes, tests de la universidad y prácticas)`, min: Math.round(n * PLAN_MIN_PREGUNTA), url: `quiz.html?asignatura=${a}&modo=plan&ud=${u}&n=${n}&desde=plan&claveplan=${encodeURIComponent(ct)}` });
     });
   });
+  // Primero los temas completos de las 3 asignaturas; luego repasos y tests. Se mete lo que quepa en 2 h.
+  const peso = (t) => (t.sub === "tema" ? 0 : t.sub === "repaso" ? 1 : 2);
   let suma = 0;
-  return tareas.filter((t) => !hechos.has(t.clave)).filter((t) => (suma += t.min || 0) <= PLAN_T2_MIN + 5);
+  return tareas
+    .filter((t) => !hechos.has(t.clave))
+    .sort((x, y) => peso(x) - peso(y))
+    .filter((t) => (suma + (t.min || 0) <= PLAN_T2_MIN + 5 ? ((suma += t.min || 0), true) : false));
 }
 
 function planGenerar(hoy, catalogos, hechos, arrastre = []) {
