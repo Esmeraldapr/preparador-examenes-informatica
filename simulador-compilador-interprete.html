@@ -10,7 +10,7 @@ input[type=number]{width:64px;font-size:1.05rem;padding:5px;border:1.5px solid #
 .fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
 svg text{font-family:system-ui,sans-serif}
 </style></head>
-<body><header><a href="javascript:history.back()">← Volver</a><h1>Simulador: compilador contra intérprete</h1><div class="mini" style="color:#ede9fe">Laboratorio de Programación · UD1</div></header>
+<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: compilador contra intérprete</h1><div class="mini" style="color:#ede9fe">Laboratorio de Programación · UD1</div></header>
 <main><div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerIdea()">🔊 Escuchar la idea</button></div>
 <div class="fila"><b>Traductor:</b><button class="btn p" id="bc" onclick="modo('c')">Compilador</button><button class="btn" id="bi" onclick="modo('i')">Intérprete</button>
 <label class="fila" style="margin-left:10px"><input type="checkbox" id="err" onchange="reset()"> Meter un error (quitar un «;» en la línea 8)</label></div></div>
@@ -20,7 +20,8 @@ svg text{font-family:system-ui,sans-serif}
 <div class="panel"><svg id="g" viewBox="0 0 600 90" style="width:100%;display:block"></svg>
 <div class="fila" style="justify-content:center"><button class="btn" onclick="reset()">↺ Empezar</button><button class="btn p" id="sig" onclick="paso()">Siguiente ▶</button></div></div>
 <div class="panel pasos" id="pasos"></div>
-<div class="examen">🎯 En el examen: «La función del compilador es traducir un programa…» de lenguaje de alto nivel a lenguaje máquina (1 vez en el examen 13502). Recuerda: el compilador traduce todo y avisa de los errores antes de ejecutar; el intérprete traduce y ejecuta línea a línea.</div></main><script>function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+<div class="examen">🎯 En el examen: «La función del compilador es traducir un programa…» de lenguaje de alto nivel a lenguaje máquina (1 vez en el examen 13502). Recuerda: el compilador traduce todo y avisa de los errores antes de ejecutar; el intérprete traduce y ejecuta línea a línea.</div></main><script>function volver(){try{speechSynthesis.cancel()}catch(e){}if(window.opener&&!window.opener.closed){window.close();setTimeout(()=>{location.href="index.html"},300)}else if(history.length>1){history.back()}else{location.href="index.html"}}
+function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
 
 
 const L0=['#include <stdio.h>','#define PI 3.1415','/* área de un círculo */','int main ( )','{','float radio, area;','printf("Radio: ");','scanf("%f", &radio);','area=PI*radio*radio;','printf("Área: %f", area);','return 0;','}'];

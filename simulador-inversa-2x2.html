@@ -10,7 +10,7 @@ input[type=number]{width:64px;font-size:1.05rem;padding:5px;border:1.5px solid #
 .fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
 svg text{font-family:system-ui,sans-serif}
 </style></head>
-<body><header><a href="javascript:history.back()">← Volver</a><h1>Simulador: la inversa de una matriz 2×2, paso a paso</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Matriz inversa</div></header>
+<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: la inversa de una matriz 2×2, paso a paso</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Matriz inversa</div></header>
 <main><div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerTodo()">🔊 Escuchar todo</button></div>
 <div class="fila"><b>Ejemplos de examen:</b>
 <button class="btn" onclick="pon(3,4,2,3)">(3 4; 2 3)</button><button class="btn" onclick="pon(1,-2,1,1)">(1 −2; 1 1)</button>
@@ -20,7 +20,8 @@ svg text{font-family:system-ui,sans-serif}
 <div class="panel"><svg id="g" viewBox="0 0 560 170" style="width:100%;display:block"></svg>
 <div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div></div>
 <div class="panel pasos" id="pasos"></div>
-<div class="examen">🎯 En el examen: la inversa de una matriz 2×2 ha caído en 5 de los 7 exámenes registrados y 1 vez en el test no evaluable (el elemento m₁₁). Truco: multiplica A por cada opción; la buena da la identidad (1 0; 0 1).</div></main><script>function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+<div class="examen">🎯 En el examen: la inversa de una matriz 2×2 ha caído en 5 de los 7 exámenes registrados y 1 vez en el test no evaluable (el elemento m₁₁). Truco: multiplica A por cada opción; la buena da la identidad (1 0; 0 1).</div></main><script>function volver(){try{speechSynthesis.cancel()}catch(e){}if(window.opener&&!window.opener.closed){window.close();setTimeout(()=>{location.href="index.html"},300)}else if(history.length>1){history.back()}else{location.href="index.html"}}
+function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
 
 
 function g(i){return Number(document.getElementById(i).value)||0}
