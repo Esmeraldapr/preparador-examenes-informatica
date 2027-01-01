@@ -3,7 +3,13 @@
 // Tareas: 🎓 clase · 🎬 vídeo del profe · 📖 tema · ✍️ test · 🔁 repaso (curva del olvido) · 📝 simulacro
 // ============================================================
 const PLAN_EMAIL = "esmeraldaparaiso7@gmail.com";
-const PLAN_ASIGNATURAS = [1, 6, 24]; // Cálculo, FFE, Interfaces (Interfaces: 1 de cada 3 días)
+// 🗓️ 2.º trimestre (1-ene-2027, ella): desde el 2-ene, ETC I (4) y Mat. Discreta (8) con la UD1 del año pasado,
+// 2 h al día como mucho. Laboratorio de Programación (7) entrará cuando haya material.
+const PLAN_T2_DESDE = "2027-01-02";
+const PLAN_T2_ASIGS = [4, 8];
+const PLAN_T2_MIN = 120;
+function planEsT2(f) { return f >= PLAN_T2_DESDE; }
+const PLAN_ASIGNATURAS = planEsT2(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" })) ? PLAN_T2_ASIGS : [1, 6, 24]; // T1: Cálculo, FFE, Interfaces
 const PLAN_INTERFACES = 24;
 const PLAN_REPASOS = [1, 3, 7, 14, 30]; // curva del olvido; después, cada 21 días hasta el examen
 const PLAN_REPASO_LUEGO = 21;
@@ -80,6 +86,7 @@ const PLAN_FOCO_IU = {
   "2026-12-05": { tests: [97, 106], sims: [21] }, "2026-12-06": { tests: [120, 130, 132], sims: [17], clase: 9 },
 };
 function planMetaMin(f) {
+  if (planEsT2(f)) return PLAN_T2_MIN;
   if (PLAN_OCHO_HORAS.includes(f)) return 480;
   if (PLAN_VACACIONES.includes(f)) return 360;
   return planEsFinde(f) ? 300 : planEsTele(f) ? 240 : 180;
@@ -127,7 +134,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2026-12-12c";
+const PLAN_VERSION = "2027-01-02a";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -288,7 +295,37 @@ function planUrlRepaso(base, clave) {
   return `${limpia}&desde=plan&claveplan=${encodeURIComponent(clave)}`;
 }
 
+// 🗓️ 2.º trimestre: plan sencillo por asignatura (tema → test de la UD), tope de 2 h.
+function planGenerarT2(hoy, catalogos, hechos) {
+  const NOMBRES = { 4: "💻 ETC I", 7: "⌨️ Laboratorio de Programación", 8: "➗ Mat. Discreta" };
+  const tareas = [];
+  const dia = planDiaDelAnio(hoy);
+  PLAN_T2_ASIGS.forEach((a) => {
+    const cat = catalogos[a] || [];
+    const uds = [...new Set(cat.filter((i) => i.sub === "tema").map((i) => i.unidadNum))].sort((x, y) => x - y);
+    const lista = uds.length ? uds : [1];
+    lista.forEach((u) => {
+      const tema = cat.find((i) => i.sub === "tema" && i.unidadNum === u);
+      if (tema && !hechos.has(tema.clave)) {
+        tareas.push({ ...tema, asig: NOMBRES[a], titulo: `${NOMBRES[a]} · ${tema.titulo}`, min: 35 });
+      } else if (!tema) {
+        const c = `t2:repaso:${a}:UD${u}`;
+        if (!hechos.has(c)) tareas.push({ clave: c, tipo: "repaso", sub: "repaso", asig: NOMBRES[a], asigId: a, unidadNum: u, titulo: `${NOMBRES[a]} · 🌱 Repaso de la UD${u}`, min: 20, url: `repaso.html?asignatura=${a}&tema=UD${u}&claveplan=${encodeURIComponent(c)}` });
+      } else if ((dia + a) % 3 === 0) {
+        const c = `t2:reptema:${a}:UD${u}:${hoy}`;
+        tareas.push({ clave: c, tipo: "repaso", sub: "repaso", asig: NOMBRES[a], asigId: a, unidadNum: u, titulo: `${NOMBRES[a]} · 🔁 Repaso del tema UD${u}`, min: 15, url: planUrlRepaso(tema.repasoUrl, c) });
+      }
+      const n = tema && hechos.has(tema.clave) ? 20 : 15;
+      const ct = `t2:test:${a}:UD${u}:${hoy}`;
+      tareas.push({ clave: ct, tipo: "test", sub: "test", asig: NOMBRES[a], asigId: a, unidadNum: u, titulo: `${NOMBRES[a]} · ✍️ Test de la UD${u} (${n} preguntas: exámenes, tests de la universidad y prácticas)`, min: Math.round(n * PLAN_MIN_PREGUNTA), url: `quiz.html?asignatura=${a}&modo=plan&ud=${u}&n=${n}&desde=plan&claveplan=${encodeURIComponent(ct)}` });
+    });
+  });
+  let suma = 0;
+  return tareas.filter((t) => !hechos.has(t.clave)).filter((t) => (suma += t.min || 0) <= PLAN_T2_MIN + 5);
+}
+
 function planGenerar(hoy, catalogos, hechos, arrastre = []) {
+  if (planEsT2(hoy)) return planGenerarT2(hoy, catalogos, hechos);
   // 🎯 12-dic (ella, 14:34, tras el examen de Cálculo): solo Fundamentos (examen a las 19:30) y un poquito de Interfaces.
   if (hoy === "2026-12-12") {
     const q = (a, ids, tit, c) => `quiz.html?asignatura=${a}&modo=ids&ids=${ids.join(",")}&titulo=${encodeURIComponent(tit)}&desde=plan&claveplan=${encodeURIComponent(c)}`;
