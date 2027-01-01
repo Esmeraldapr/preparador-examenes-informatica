@@ -8,6 +8,9 @@ const PLAN_EMAIL = "esmeraldaparaiso7@gmail.com";
 const PLAN_T2_DESDE = "2027-01-01";
 const PLAN_T2_ASIGS = [4, 8, 7];
 const PLAN_T2_MIN = 120;
+// 1-ene-2027 (ella): cuando empiecen las clases (11-ene), 5 h los días de teletrabajo, 4 h los de oficina y 6 h findes y festivos.
+const PLAN_T2_CLASES = "2027-01-11";
+function planT2Min(f) { return f < PLAN_T2_CLASES ? PLAN_T2_MIN : planEsFinde(f) ? 360 : planEsTele(f) ? 300 : 240; }
 // 📝 Exámenes del 2.º trimestre: entre el 9 y el 11 de abril de 2027 (hora y reparto por asignatura sin publicar).
 const PLAN_T2_EXAMEN = "2027-04-09";
 function planEsT2(f) { return f >= PLAN_T2_DESDE; }
@@ -88,7 +91,7 @@ const PLAN_FOCO_IU = {
   "2026-12-05": { tests: [97, 106], sims: [21] }, "2026-12-06": { tests: [120, 130, 132], sims: [17], clase: 9 },
 };
 function planMetaMin(f) {
-  if (planEsT2(f)) return PLAN_T2_MIN;
+  if (planEsT2(f)) return planT2Min(f);
   if (PLAN_OCHO_HORAS.includes(f)) return 480;
   if (PLAN_VACACIONES.includes(f)) return 360;
   return planEsFinde(f) ? 300 : planEsTele(f) ? 240 : 180;
@@ -136,7 +139,7 @@ function planAsigPermitida(t, fecha) {
   if (fecha === "2026-12-13") return id === 24;
   return true;
 }
-const PLAN_VERSION = "2027-01-01g";
+const PLAN_VERSION = "2027-01-01h";
 async function planCodigoAlDia(cont) {
   try {
     const { data, error } = await sb.rpc("plan_version_subir", { p_version: PLAN_VERSION });
@@ -327,13 +330,13 @@ function planGenerarT2(hoy, catalogos, hechos) {
     });
   });
   // 📝 Los tests (sobre todo preguntas de examen oficial) van SIEMPRE: se reservan primero.
-  // Con el tiempo que queda: temas completos, luego vídeos y repasos. Tope: 2 h.
+  // Con el tiempo que queda: temas completos, luego vídeos y repasos. Tope: planT2Min (2 h hasta el 10-ene; luego 5/4/6 h).
   const peso = (t) => (t.sub === "tema" ? 0 : t.sub === "video" || t.sub === "repaso" ? 1 : 2);
   const pend = tareas.filter((t) => !hechos.has(t.clave));
   const tests = pend.filter((t) => t.sub === "test");
   let suma = tests.reduce((s, t) => s + (t.min || 0), 0);
   const resto = pend.filter((t) => t.sub !== "test").sort((x, y) => peso(x) - peso(y))
-    .filter((t) => (suma + (t.min || 0) <= PLAN_T2_MIN + 5 ? ((suma += t.min || 0), true) : false));
+    .filter((t) => (suma + (t.min || 0) <= planT2Min(hoy) + 5 ? ((suma += t.min || 0), true) : false));
   return [...resto, ...tests];
 }
 
