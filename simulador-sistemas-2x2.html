@@ -23,7 +23,7 @@ svg text{font-family:system-ui,sans-serif}
 <div class="panel"><svg id="g" viewBox="0 0 320 320" style="width:100%;max-width:420px;display:block;margin:auto;background:#fff"></svg>
 <div id="res" style="text-align:center;font-size:1.25rem;margin-top:6px"></div></div>
 <div class="panel pasos" id="pasos"></div>
-<div class="examen">🎯 En el examen: decir de qué tipo es un sistema de 2 ecuaciones ha caído en los 7 de 7 exámenes registrados, y la definición de los 3 tipos también en 7 de 7. Recuerda: un sistema con exactamente 2 soluciones no existe.</div></main><script>function volver(){try{speechSynthesis.cancel()}catch(e){}if(window.opener&&!window.opener.closed){window.close();setTimeout(()=>{location.href="index.html"},300)}else if(history.length>1){history.back()}else{location.href="index.html"}}
+<div class="examen">🎯 En el examen: decir de qué tipo es un sistema de 2 ecuaciones ha caído en los 7 de 7 exámenes registrados, y la definición de los 3 tipos también en 7 de 7. Recuerda: un sistema con exactamente 2 soluciones no existe.</div></main><script>function volver(){try{speechSynthesis.cancel()}catch(e){}if(history.length>1){history.back()}else{window.close();setTimeout(()=>{location.href="index.html"},300)}}
 function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
 
 
