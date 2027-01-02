@@ -11,7 +11,6 @@ input[type=number]{width:60px;font-size:1.05rem;padding:5px;border:1.5px solid #
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.tab{border:2px solid #ddd6fe;background:#faf5ff;border-radius:12px;padding:8px;font-weight:800;color:#5b21b6;cursor:pointer;text-align:center;font-size:.95rem}.tab small{display:block;font-weight:600;color:#888;font-size:.78rem}.tab.on{background:#7c3aed;color:#fff;border-color:#7c3aed}.tab.on small{color:#ede9fe}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.dos{grid-template-columns:1fr}}
 .veredicto{border-radius:12px;padding:10px 12px;font-weight:800;font-size:1.15rem;text-align:center;margin-top:8px}
-.casio{background:#1f2937;color:#f3f4f6;border-radius:14px;padding:14px;margin-bottom:14px}.casio .k{display:inline-block;background:#374151;border:1px solid #4b5563;border-radius:6px;padding:2px 8px;font-family:ui-monospace,monospace;font-weight:700;color:#fcd34d;margin:2px}
 @keyframes trazo{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}.trazo{stroke-dasharray:520;animation:trazo 1.1s ease-out}@keyframes lat{0%,100%{r:7}50%{r:11}}.latir{animation:lat 1.2s infinite}
 svg text{font-family:system-ui,sans-serif}
 </style><script src="js/voz-velocidad.js"></script>
@@ -36,10 +35,7 @@ svg text{font-family:system-ui,sans-serif}
 <svg id="g" viewBox="0 0 320 320" style="width:100%;max-width:400px;display:block;margin:6px auto;background:#fff;border-radius:10px"></svg>
 <div id="res" class="veredicto"></div>
 <div class="mini" style="margin-top:8px">🟢 Se cortan en un punto → SCD (1 solución) · 🟠 Son la misma recta → SCI (infinitas) · 🔴 Paralelas → SI (ninguna)</div></div></div>
-<div class="casio"><b>🧮 Para comprobar en casa con la Casio fx-570SP X II</b><br>
-<span class="k">MENU</span> → <span class="k">A</span> Ecuación/Func → <span class="k">1</span> Sistema de ecuaciones → <span class="k">2</span> incógnitas → metes los 6 números → <span class="k">=</span><br>
-<span style="font-size:.9rem">Si te da x e y: SCD. Si te dice que hay infinitas soluciones: SCI. Si te dice que no hay solución: SI.</span><br>
-<span style="color:#fca5a5;font-weight:700;font-size:.9rem">⚠️ En el examen de Matemática Discreta NO se permite calculadora (lo pone en la portada: «Calculadora NO permitida»). Úsala solo para comprobar cuando estudias.</span></div>
+<div class="examen" style="background:#fef2f2;border-color:#ef4444;color:#991b1b">✋ En el examen de Matemática Discreta NO se permite calculadora. Todo se hace a mano, con las 3 formas de arriba. La más rápida sin calculadora: ⚡ Fracciones.</div>
 <div class="examen">🎯 En el examen: decir de qué tipo es un sistema de 2 ecuaciones ha caído en los 7 de 7 exámenes registrados, y la definición de los 3 tipos también en 7 de 7. Un sistema con exactamente 2 soluciones no existe: o 0, o 1, o infinitas.</div>
 </main>
 <script>
