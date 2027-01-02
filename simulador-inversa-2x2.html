@@ -1,51 +1,123 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: la inversa de una matriz 2×2, paso a paso</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
+<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: la inversa de una matriz 2×2</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
 header{background:#7c3aed;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:.9rem;opacity:.9}header h1{margin:4px 0 0;font-size:1.15rem}
-main{max-width:920px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
-.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}
-.pasos div{padding:4px 0;font-size:1.02rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:8px}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}.az{color:#3b82f6;font-weight:700}
-.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem}
-input[type=number]{width:64px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}
+main{max-width:1000px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}.btn.on{outline:3px solid #7c3aed}
+.pasos div{padding:3px 0;font-size:1.08rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:4px;font-size:1.1rem}.pasos .c{font-family:ui-monospace,Consolas,monospace;font-size:1.08rem;background:#faf5ff;border-radius:6px;padding:3px 8px;margin:2px 0}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}
+.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem;margin-bottom:10px}
 .fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
+input[type=number]{width:60px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}@media(max-width:620px){.tabs{grid-template-columns:repeat(2,1fr)}}.tab{border:2px solid #ddd6fe;background:#faf5ff;border-radius:12px;padding:7px;font-weight:800;color:#5b21b6;cursor:pointer;text-align:center;font-size:.92rem}.tab small{display:block;font-weight:600;color:#888;font-size:.76rem}.tab.on{background:#7c3aed;color:#fff;border-color:#7c3aed}.tab.on small{color:#ede9fe}.tab.no{opacity:.4;pointer-events:none}
+.x{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}@media(max-width:760px){.x{grid-template-columns:1fr}}
+.aviso{background:#fef2f2;border:1.5px solid #ef4444;color:#991b1b;border-radius:10px;padding:8px 12px;font-size:.93rem;margin-bottom:10px}
+@keyframes trazo{from{stroke-dashoffset:520}to{stroke-dashoffset:0}}.trazo{stroke-dasharray:520;animation:trazo 1.1s ease-out}@keyframes lat{0%,100%{r:7}50%{r:11}}.latir{animation:lat 1.2s infinite}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.entra{animation:entra .35s ease-out}
 svg text{font-family:system-ui,sans-serif}
-</style><script src="js/voz-velocidad.js"></script>
+.mov{transition:transform 1.3s ease-in-out}@keyframes pul{0%{opacity:.2}100%{opacity:1}}.pul{animation:pul .8s ease-out}.regla{background:#f5f3ff;border:1.5px dashed #7c3aed;border-radius:10px;padding:8px 12px;font-size:.95rem;margin:8px 0}.tabs3{grid-template-columns:repeat(3,1fr)}</style><script src="js/voz-velocidad.js"></script>
 </head>
-<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: la inversa de una matriz 2×2, paso a paso</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Matriz inversa</div></header>
-<main><div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerTodo()">🔊 Escuchar todo</button></div>
-<div class="fila"><b>Ejemplos de examen:</b>
-<button class="btn" onclick="pon(3,4,2,3)">(3 4; 2 3)</button><button class="btn" onclick="pon(1,-2,1,1)">(1 −2; 1 1)</button>
-<button class="btn" onclick="pon(1,1,0,1)">(1 1; 0 1)</button><button class="btn" onclick="pon(1,-2,0,1)">(1 −2; 0 1)</button>
-<button class="btn" onclick="pon(3,0,1,3)">(3 0; 1 3)</button><button class="btn" onclick="pon(2,3,4,6)">(2 3; 4 6)</button></div>
-<div class="fila">A = ( <input type="number" id="a"><input type="number" id="b"> ; <input type="number" id="c"><input type="number" id="d"> )</div></div>
-<div class="panel"><svg id="g" viewBox="0 0 560 170" style="width:100%;display:block"></svg>
-<div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div></div>
-<div class="panel pasos" id="pasos"></div>
-<div class="examen">🎯 En el examen: la inversa de una matriz 2×2 ha caído en 5 de los 7 exámenes registrados y 1 vez en el test no evaluable (el elemento m₁₁). Truco: multiplica A por cada opción; la buena da la identidad (1 0; 0 1).</div></main><script>function volver(){try{speechSynthesis.cancel()}catch(e){}if(history.length>1){history.back()}else{window.close();setTimeout(()=>{location.href="index.html"},300)}}
-function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/≠/g," distinto de ").replace(/⁻¹/g," inversa"));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
-
-
-function g(i){return Number(document.getElementById(i).value)||0}
-["a","b","c","d"].forEach(i=>document.getElementById(i).addEventListener("input",()=>{paso=0;pinta()}));
-function pon(a,b,c,d){Object.entries({a,b,c,d}).forEach(([k,v])=>document.getElementById(k).value=v);paso=0;pinta()}
+<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: la inversa de una matriz 2×2</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Probar las opciones, la fórmula paso a paso y las trampas</div></header>
+<main>
+<div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerIdea()">🔊 Escuchar la idea</button></div>
+<div class="fila"><b>Ejemplos:</b><span id="ejs"></span></div>
+<div class="fila">A = ( <span style="color:#3b82f6;font-weight:800">a</span><input type="number" id="a"> <span style="color:#ef4444;font-weight:800">b</span><input type="number" id="b"> ; <span style="color:#16a34a;font-weight:800">c</span><input type="number" id="c"> <span style="color:#f97316;font-weight:800">d</span><input type="number" id="d"> )</div>
+<div id="ops" class="mini"></div></div>
+<div class="panel"><div class="tabs tabs3"><div class="tab" id="t0" onclick="metodo(0)">🎯 Probar opciones<small>lo más rápido en el test</small></div><div class="tab" id="t1" onclick="metodo(1)">✍️ La fórmula<small>paso a paso</small></div><div class="tab" id="t2" onclick="metodo(2)">🪤 Las trampas<small>por qué fallan las otras</small></div></div>
+<svg id="g" viewBox="0 0 620 190" style="width:100%;display:block;background:#fff"></svg>
+<div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div>
+<div class="pasos" id="pasos"></div></div>
+<div class="regla"><b>La regla en 4 líneas</b><br>1. |A| = a·d − b·c. Si da 0, no hay inversa.<br>2. <span style="color:#3b82f6">a</span> y <span style="color:#f97316">d</span> cambian de sitio.<br>3. <span style="color:#ef4444">b</span> y <span style="color:#16a34a">c</span> se quedan en su sitio y cambian de signo.<br>4. Todo se divide entre |A|.</div>
+<div class="aviso">✋ Sin calculadora: en el examen de Matemática Discreta no se permite. Son multiplicaciones pequeñas: se hacen a mano.</div>
+<div class="examen">🎯 En el examen: la inversa de una matriz 2×2 ha caído en 5 de los 7 exámenes oficiales registrados, siempre como pregunta 5 (2303270, 2315940, 2403070, 2504000 y 2513280).<br>• En 4 de los 5 el determinante vale 1: no hay que dividir.<br>• En 3 la matriz es (1 b; 0 1): la inversa es (1 −b; 0 1), solo cambia el signo de b.<br>• La trampa de la traspuesta (b y c cambiados de sitio) sale en los 5.</div>
+</main>
+<script>
+function volver(){try{speechSynthesis.cancel()}catch(e){}if(history.length>1){history.back()}else{window.close();setTimeout(()=>{location.href="index.html"},300)}}
+function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/\|A\|/g,"determinante de A").replace(/A⁻¹/g,"A inversa").replace(/·/g," por ").replace(/−/g," menos ").replace(/→/g,", ").replace(/[✔✘✋🎯🪤]/g,"").replace(/(\d)\/(\d)/g,"$1 entre $2").replace(/\(/g," ").replace(/\)/g," ").replace(/;/g,", "));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+const IDEA="Para la inversa de una matriz 2 por 2. Primero el determinante: a por d menos b por c. Si da cero, no hay inversa. Si no: a y d cambian de sitio. b y c se quedan en su sitio y cambian de signo. Y todo se divide entre el determinante. En el test lo más rápido es multiplicar A por cada opción: la buena da la identidad, uno cero, cero uno. La trampa que más sale es la traspuesta: b y c cambiados de sitio.";
+const EJ=[
+{n:"Examen 2315940 (pregunta 5)",A:[1,-2,0,1],op:["[[1, 0], [2, 1]]","[[1, -2], [0, 1]]","[[1, 0], [-2, 1]]","[[1, 2], [0, 1]]"]},
+{n:"Examen 2303270 (pregunta 5)",A:[3,4,2,3],op:["[[3, -2], [-4, 3]]","[[3, 2], [4, 3]]","[[3, 4], [2, 3]]","[[3, -4], [-2, 3]]"]},
+{n:"Exámenes 2403070 y 2504000 (pregunta 5)",A:[1,1,0,1],op:["[[1, -1], [0, 1]]","[[1, 1], [0, 1]]","[[1, 0], [-1, 1]]","[[1, 0], [1, 1]]"]},
+{n:"Examen 2513280 (pregunta 5)",A:[1,-2,1,1],op:["[[1/3, 2/3], [1/3, 1/3]]","[[1/3, 1/3], [-2/3, 1/3]]","[[1/3, -1/3], [2/3, 1/3]]","[[1/3, 2/3], [-1/3, 1/3]]"]},
+{n:"Práctica (2 1; 1 1)",A:[2,1,1,1],op:["(1 −1; −1 2)","(1 1; 1 2)","(2 −1; −1 1)","(−1 1; 1 −2)"]},
+{n:"Sin inversa (2 3; 4 6)",A:[2,3,4,6],op:["No tiene inversa.","(6 −3; −4 2)","(1/2 1/3; 1/4 1/6)","(−6 3; 4 −2)"]}];
+document.getElementById("ejs").innerHTML=EJ.map((e,i)=>`<button class="btn" id="x${i}" onclick="ejemplo(${i})">${e.n}</button>`).join("");
 function mcd(x,y){x=Math.abs(x);y=Math.abs(y);while(y){[x,y]=[y,x%y]}return x||1}
-function fr(n,d){if(d<0){n=-n;d=-d}const m=mcd(n,d);n/=m;d/=m;const s=n<0?"−":"";return d===1?s+Math.abs(n):s+Math.abs(n)+"/"+d}
-const N=x=>String(x).replace("-","−");const NP=x=>(typeof x==="number"&&x<0)||String(x).startsWith("-")||String(x).startsWith("−")?"("+N(x)+")":N(x);let paso=0,P=[];
-function mat(x,y,v,cols,tit){let o=`<text x="${x+45}" y="${y-30}" text-anchor="middle" font-size="13" fill="#555">${tit}</text><path d="M${x},${y-22} q-10,34 0,68" fill="none" stroke="#333" stroke-width="2"/><path d="M${x+90},${y-22} q10,34 0,68" fill="none" stroke="#333" stroke-width="2"/>`;
- v.forEach((t,k)=>{o+=`<text x="${x+22+(k%2)*46}" y="${y+Math.floor(k/2)*30}" text-anchor="middle" font-size="${String(t).length>4?14:19}" font-weight="700" fill="${cols[k]}">${t}</text>`});return o}
-function pinta(){const a=g("a"),b=g("b"),c=g("c"),d=g("d"),det=a*d-b*c;const M="#7c3aed",A="#3b82f6",K="#333",V="#16a34a",R="#ef4444";
- P=[{t:"Paso 1. El determinante",l:[`|A| = a·d − b·c`,`|A| = ${NP(a)}·${NP(d)} − ${NP(b)}·${NP(c)}`,`|A| = ${N(a*d)} − ${NP(b*c)}`,`|A| = ${N(det)}`],
-   s:mat(40,70,[a,b,c,d],[M,A,A,M],"A")+`<text x="330" y="95" text-anchor="middle" font-size="22" font-weight="700" fill="${R}">|A| = ${N(a)}·${N(d)} − ${N(b)}·${N(c)} = ${N(det)}</text>`}];
- if(det===0){P.push({t:"El determinante vale 0",l:["No se puede dividir entre 0.","Esta matriz NO tiene inversa."],s:mat(40,70,[a,b,c,d],[K,K,K,K],"A")+`<text x="330" y="95" text-anchor="middle" font-size="24" font-weight="800" fill="${R}">|A| = 0 → no hay inversa</text>`})}
- else{P.push({t:"Paso 2. Cambio de sitio la diagonal principal (morados)",l:[`El ${N(a)} se va abajo a la derecha.`,`El ${N(d)} se va arriba a la izquierda.`],s:mat(40,70,[a,b,c,d],[M,K,K,M],"A")+`<text x="280" y="95" font-size="30" fill="#555">→</text>`+mat(360,70,[d,b,c,a],[M,K,K,M],"cambio de sitio")});
-  P.push({t:"Paso 3. Cambio el signo a la otra diagonal (azules)",l:[`${N(b)} pasa a ser ${N(-b)}.`,`${N(c)} pasa a ser ${N(-c)}.`],s:mat(40,70,[d,b,c,a],[K,A,A,K],"antes")+`<text x="280" y="95" font-size="30" fill="#555">→</text>`+mat(360,70,[d,-b,-c,a].map(N),[K,A,A,K],"cambio de signo")});
-  const I=[fr(d,det),fr(-b,det),fr(-c,det),fr(a,det)];
-  P.push({t:"Paso 4. Divido todo entre el determinante",l:[`${N(d)} / ${NP(det)} = ${I[0]}`,`${N(-b)} / ${NP(det)} = ${I[1]}`,`${N(-c)} / ${NP(det)} = ${I[2]}`,`${N(a)} / ${NP(det)} = ${I[3]}`],s:`<text x="150" y="95" text-anchor="middle" font-size="20" fill="#555">1 / ${N(det)} ·</text>`+mat(210,70,[d,-b,-c,a].map(N),[K,K,K,K],"")+`<text x="345" y="95" font-size="26" fill="#555">=</text>`+mat(410,70,I,[V,V,V,V],"A⁻¹")});
-  P.push({t:"Paso 5. Compruebo: A · A⁻¹ tiene que dar la identidad",l:[`Fila 1 por columna 1: ${NP(a)}·${NP(I[0])} + ${NP(b)}·${NP(I[2])} = 1`,`Fila 1 por columna 2: ${NP(a)}·${NP(I[1])} + ${NP(b)}·${NP(I[3])} = 0`,`Fila 2 por columna 1: ${NP(c)}·${NP(I[0])} + ${NP(d)}·${NP(I[2])} = 0`,`Fila 2 por columna 2: ${NP(c)}·${NP(I[1])} + ${NP(d)}·${NP(I[3])} = 1`,"Sale (1 0; 0 1): está bien."],s:mat(30,70,[a,b,c,d],[K,K,K,K],"A")+`<text x="150" y="95" font-size="24">·</text>`+mat(190,70,I,[V,V,V,V],"A⁻¹")+`<text x="320" y="95" font-size="24">=</text>`+mat(380,70,[1,0,0,1],[V,V,V,V],"identidad")});}
- if(paso>=P.length)paso=P.length-1;const p=P[paso];document.getElementById("g").innerHTML=p.s;
- document.getElementById("pasos").innerHTML=`<div class="t">${p.t}</div>`+p.l.map(x=>`<div>${x}</div>`).join("");
- document.getElementById("np").textContent=`Paso ${paso+1} de ${P.length}`;document.getElementById("ant").disabled=paso===0;document.getElementById("sig").disabled=paso===P.length-1;}
-function ir(k){paso+=k;pinta();leerPaso()}
-function leerPaso(){const p=P[paso];hablar(p.t+". "+p.l.join(". "))}
-function leerTodo(){hablar(P.map(p=>p.t+". "+p.l.join(". ")).join(". "))}
-pon(3,4,2,3);</script></body></html>
+const Q=(n,d=1)=>{if(d<0){n=-n;d=-d}const m=mcd(n,d);return{n:n/m,d:d/m}};
+const add=(p,q)=>Q(p.n*q.d+q.n*p.d,p.d*q.d),mul=(p,q)=>Q(p.n*q.n,p.d*q.d),eq=(p,q)=>p.n===q.n&&p.d===q.d,neg=p=>Q(-p.n,p.d),dv=(p,q)=>Q(p.n*q.d,p.d*q.n);
+const S=q=>(q.n<0?"−":"")+Math.abs(q.n)+(q.d===1?"":"/"+q.d),SP=q=>q.n<0||q.d!==1?"("+S(q)+")":S(q);
+const C=t=>`<div class="c">${t}</div>`,T=t=>`<div>${t}</div>`;
+function parse(s){const m=String(s).replace(/−/g,"-").match(/-?\d+(?:\/\d+)?/g);if(!m||m.length!==4)return null;return m.map(x=>{const[p,q]=x.split("/");return Q(+p,q?+q:1)})}
+const MS=x=>"("+S(x[0])+"  "+S(x[1])+" ; "+S(x[2])+"  "+S(x[3])+")";
+const COL=["#3b82f6","#ef4444","#16a34a","#f97316"],V="#16a34a",R="#ef4444",K="#333",MO="#7c3aed";
+let E=0,M=0,paso=0,P=[],OP=null,tok=0;
+function v(i){return Number(document.getElementById(i).value)||0}
+["a","b","c","d"].forEach(i=>document.getElementById(i).addEventListener("input",()=>{OP=null;E=-1;if(M!==1)M=1;paso=0;marca();todo()}));
+function ejemplo(i){E=i;const e=EJ[i];["a","b","c","d"].forEach((k,j)=>document.getElementById(k).value=e.A[j]);OP=e.op;M=OP?0:1;paso=0;marca();todo()}
+function metodo(m){M=m;paso=0;todo();leerPaso()}
+function marca(){EJ.forEach((e,i)=>document.getElementById("x"+i).classList.toggle("on",i===E));[0,1,2].forEach(i=>{const t=document.getElementById("t"+i);t.classList.toggle("on",i===M);t.classList.toggle("no",i!==1&&!OP)});
+ document.getElementById("ops").innerHTML=OP?"Opciones: "+OP.map(o=>{const x=parse(o);return x?MS(x):o}).join(" · "):"Sin opciones: solo la fórmula."}
+// dibujo de una matriz: celdas con id para animar
+function mat(x,y,vals,cols,tit,ids,ini){let o=tit?`<text x="${x+60}" y="${y-38}" text-anchor="middle" font-size="13" fill="#555">${tit}</text>`:"";
+ o+=`<path d="M${x},${y-30} q-12,45 0,90" fill="none" stroke="#333" stroke-width="2.2"/><path d="M${x+120},${y-30} q12,45 0,90" fill="none" stroke="#333" stroke-width="2.2"/>`;
+ vals.forEach((t,k)=>{const s=typeof t==="object"?S(t):String(t);const tr=ini&&ini[k]?`style="transform:translate(${ini[k][0]}px,${ini[k][1]}px)" class="mov"`:"";
+  o+=`<g ${ids&&ids[k]?`id="${ids[k]}"`:""} ${tr}><text x="${x+32+(k%2)*56}" y="${y+6+Math.floor(k/2)*40}" text-anchor="middle" font-size="${s.length>3?16:21}" font-weight="800" fill="${cols[k]}">${s}</text></g>`});return o}
+const txt=(x,y,t,c="#555",f=26,w=700)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${f}" font-weight="${w}" fill="${c}">${t}</text>`;
+function todo(){const a=v("a"),b=v("b"),c=v("c"),d=v("d");const AQ=[a,b,c,d].map(x=>Q(x));const det=a*d-b*c,DQ=Q(det);P=[];tok++;
+ const inv=det?[Q(d,det),Q(-b,det),Q(-c,det),Q(a,det)]:null;
+ const detL=[C(`|A| = a·d − b·c`),C(`|A| = ${SP(AQ[0])}·${SP(AQ[3])} − ${SP(AQ[1])}·${SP(AQ[2])}`),C(`|A| = ${S(Q(a*d))} − ${SP(Q(b*c))}`),C(`|A| = ${S(DQ)}`)];
+ const ent=(X,i,j)=>{const r=[AQ[2*i],AQ[2*i+1]],cl=[X[j],X[2+j]];const p1=mul(r[0],cl[0]),p2=mul(r[1],cl[1]);return{r,cl,p1,p2,s:add(p1,p2),o:i===j?Q(1):Q(0)}};
+ const NOMB=["Fila 1 de A por columna 1","Fila 1 de A por columna 2","Fila 2 de A por columna 1","Fila 2 de A por columna 2"];
+ if(M===0&&OP){OP.forEach((o,k)=>{const X=parse(o);const let_="Opción "+(k+1);
+  if(!X){const ok=det===0;P.push({t:`${let_}: «${o}»`,l:[T("Miro si el determinante da 0:"),...detL,ok?T(`<span class="ok">✔ Da 0: no tiene inversa. ¡Esta es la buena!</span>`):T(`<span class="mal">✘ Da ${S(DQ)}, no 0: sí tiene inversa. Esta no es.</span>`)],
+    s:mat(40,85,AQ,COL,"A")+txt(400,100,ok?"|A| = 0 → no hay inversa ✔":"|A| = "+S(DQ)+" → sí hay inversa ✘",ok?V:R,22)});return}
+  const l=[T(`Opción: ${MS(X)}`),T("Multiplico A por la opción. Tiene que salir (1 0; 0 1).")];const Rv=["?","?","?","?"],Rc=[K,K,K,K];let bien=true;
+  for(let q=0;q<4;q++){const i=q>>1,j=q&1,e=ent(X,i,j);l.push(T(`${NOMB[q]}:`),C(`${SP(e.r[0])}·${SP(e.cl[0])} + ${SP(e.r[1])}·${SP(e.cl[1])}`),C(`= ${S(e.p1)} + ${SP(e.p2)}`));
+   const okq=eq(e.s,e.o);Rv[q]=S(e.s);Rc[q]=okq?V:R;l.push(C(`= ${S(e.s)} ${okq?"✔":"✘ tenía que dar "+S(e.o)}`));if(!okq){bien=false;l.push(T("Ya falla: no hace falta seguir."),T(`<span class="mal">✘ Esta no es.</span>`));break}}
+  if(bien)l.push(T(`<span class="ok">✔ Sale (1 0; 0 1). ¡Esta es la buena!</span>`));
+  P.push({t:`${let_}: pruebo ${MS(X)}`,l,s:mat(20,85,AQ,COL,"A")+txt(170,100,"·")+mat(210,85,X,[K,K,K,K],"opción")+txt(375,100,"=")+mat(420,85,Rv,Rc,bien?"¡identidad! ✔":"tiene que ser (1 0; 0 1)")+(bien?"":"")})})}
+ else if(M===2&&OP){const buena=inv;
+  const cand=det?[[[a,b,c,d].map(x=>Q(x)),"Es la misma matriz A: no se ha hecho nada."],
+   [[d,-c,-b,a].map(x=>Q(x,det)),"Cambia b y c de sitio. Eso NO se hace: b y c se quedan donde están y solo cambian de signo."],
+   [[a,c,b,d].map(x=>Q(x)),"Es la traspuesta de A: cambia b y c de sitio y no cambia ningún signo. Es la trampa más típica."],
+   [[a,c,b,d].map(x=>Q(x,det)),"Es la traspuesta de A dividida entre |A|: cambia b y c de sitio y no cambia ningún signo."],
+   [[d,b,c,a].map(x=>Q(x,det)),"Cambia a y d de sitio, pero se olvida de cambiar el signo de b y c."],
+   [[a,-b,-c,d].map(x=>Q(x,det)),"Cambia el signo de b y c, pero se olvida de cambiar a y d de sitio."],
+   [[d,-b,-c,a].map(x=>Q(x)),"Se olvida de dividir entre el determinante."],
+   [[d,-b,c,a].map(x=>Q(x,det)),"Cambia el signo de b, pero se olvida del de c."],
+   [[d,b,-c,a].map(x=>Q(x,det)),"Cambia el signo de c, pero se olvida del de b."],
+   [[-d,b,c,-a].map(x=>Q(x,det)),"Cambia el signo a la diagonal equivocada (a y d en vez de b y c)."],
+   [[-a,-b,-c,-d].map(x=>Q(x)),"Cambia el signo de todo."]]:[];
+  OP.forEach((o,k)=>{const X=parse(o);const okO=X?(buena&&X.every((x,i)=>eq(x,buena[i]))):det===0;if(okO)return;
+   let why="No es ningún error típico: al multiplicar A por ella no sale (1 0; 0 1).";
+   if(det===0)why="|A| = 0: la matriz no tiene inversa, así que ninguna matriz puede serlo.";else if(!X)why=`|A| = ${S(DQ)}, no 0: sí tiene inversa.`;else{const h=cand.find(cd=>cd[0].every((x,i)=>eq(x,X[i]))&&!cd[0].every((x,i)=>eq(x,buena[i])));if(h)why=h[1]}
+   const rc=X&&buena?X.map((x,i)=>eq(x,buena[i])?K:R):[K,K,K,K];
+   P.push({t:`La opción ${X?MS(X):"«"+o+"»"} está mal`,l:[T(`Esta opción: ${X?MS(X):o}`),T(`La buena: ${buena?MS(buena):"No tiene inversa."}`),T(`<b>Qué error es:</b> ${why}`),...(X&&buena?[T("En rojo, los números que cambian.")]:[])],
+    s:(X?mat(60,85,X,rc,"esta opción ✘"):txt(120,100,o,R,18))+txt(310,100,"≠",R,34)+(buena?mat(420,85,buena,[V,V,V,V],"la buena ✔"):txt(480,100,"No tiene inversa",V,18))})});
+  if(!P.length)P.push({t:"Sin trampas que mirar",l:[T("Todas las opciones coinciden con la buena.")],s:""})}
+ else{M=1;
+  P.push({t:"Paso 1. Pongo nombre y color a cada número",l:[T(`a = ${S(Q(a))} (arriba a la izquierda)`),T(`b = ${S(Q(b))} (arriba a la derecha)`),T(`c = ${S(Q(c))} (abajo a la izquierda)`),T(`d = ${S(Q(d))} (abajo a la derecha)`),T("a y d son la diagonal principal. b y c, la otra.")],
+   s:mat(60,85,AQ,COL,"A")+txt(250,60,"a = "+S(Q(a)),COL[0],20)+txt(250,95,"b = "+S(Q(b)),COL[1],20)+txt(410,60,"c = "+S(Q(c)),COL[2],20)+txt(410,95,"d = "+S(Q(d)),COL[3],20)+txt(330,140,"a y d: diagonal principal · b y c: la otra",MO,15,600)});
+  P.push({t:"Paso 2. El determinante",l:[...detL,det?T(`Da ${S(DQ)}, no 0: sí tiene inversa.`):T(`<span class="mal">Da 0: NO tiene inversa.</span>`)],
+   s:mat(60,85,AQ,COL,"A")+`<line class="trazo" x1="92" y1="84" x2="148" y2="124" stroke="${MO}" stroke-width="3"/><line class="trazo" x1="148" y1="84" x2="92" y2="124" stroke="#999" stroke-width="3" stroke-dasharray="5 4"/>`+txt(400,85,`${SP(AQ[0])}·${SP(AQ[3])} − ${SP(AQ[1])}·${SP(AQ[2])}`,K,22)+txt(400,125,"|A| = "+S(DQ),det?MO:R,28,800)});
+  if(!det)P.push({t:"El determinante vale 0",l:[T("No se puede dividir entre 0."),T(`<span class="mal">Esta matriz NO tiene inversa.</span>`)],s:mat(60,85,AQ,[K,K,K,K],"A")+txt(400,105,"|A| = 0 → no hay inversa",R,24,800)});
+  else{P.push({t:"Paso 3. a y d cambian de sitio",l:[T(`El ${S(Q(a))} (a) baja a la esquina de abajo a la derecha.`),T(`El ${S(Q(d))} (d) sube a la esquina de arriba a la izquierda.`),T("Sus signos NO cambian.")],
+    s:mat(40,85,AQ,[COL[0],"#bbb","#bbb",COL[3]],"A")+txt(280,105,"→",MO,34)+mat(380,85,[Q(d),AQ[1],AQ[2],Q(a)],[COL[3],"#bbb","#bbb",COL[0]],"a y d cambiados",["m0",0,0,"m3"],[[56,40],0,0,[-56,-40]]),anim:()=>["m0","m3"]});
+   P.push({t:"Paso 4. b y c se quedan en su sitio y cambian de signo",l:[C(`b: ${S(Q(b))} → ${S(Q(-b))}`),C(`c: ${S(Q(c))} → ${S(Q(-c))}`),T(`<span class="mal">✋ b y c NO se cambian de sitio.</span>`),T("Si se cambian de sitio sale la traspuesta: es la trampa del examen (donde falla mucha gente).")],
+    s:mat(40,85,[Q(d),AQ[1],AQ[2],Q(a)],[COL[3],COL[1],COL[2],COL[0]],"antes")+txt(280,105,"→",MO,34)+mat(380,85,[Q(d),AQ[1],AQ[2],Q(a)],[COL[3],COL[1],COL[2],COL[0]],"cambio de signo",[0,"sb","sc",0])+txt(330,175,"b y c se quedan quietos: solo cambia el signo",R,14,700),flip:[S(Q(-b)),S(Q(-c))]});
+   const adj=[Q(d),Q(-b),Q(-c),Q(a)];
+   P.push({t:"Paso 5. Divido todo entre el determinante",l:det===1?[T("|A| = 1. Dividir entre 1 deja todo igual."),...adj.map(x=>C(`${S(x)} / 1 = ${S(x)}`)),...(a===1&&d===1&&c===0?[T(`Atajo: si A = (1 b; 0 1), la inversa es (1 −b; 0 1). Solo cambia el signo de b.`)]:[])]:adj.map((x,i)=>C(`${S(x)} / ${SP(DQ)} = ${S(inv[i])}`)),
+    s:txt(70,110,"1/"+S(DQ)+" ·",K,20)+mat(140,85,adj,[COL[3],COL[1],COL[2],COL[0]],"")+txt(315,105,"=",K,28)+mat(380,85,inv,[V,V,V,V],"A⁻¹")});
+   const l6=[];for(let q=0;q<4;q++){const i=q>>1,j=q&1,e=ent(inv,i,j);l6.push(T(NOMB[q]+" de A⁻¹:"),C(`${SP(e.r[0])}·${SP(e.cl[0])} + ${SP(e.r[1])}·${SP(e.cl[1])}`),C(`= ${S(e.p1)} + ${SP(e.p2)}`),C(`= ${S(e.s)} ✔`))}l6.push(T(`<span class="ok">✔ Sale (1 0; 0 1): A⁻¹ = ${MS(inv)}</span>`));
+   P.push({t:"Último paso. Compruebo: A · A⁻¹ tiene que dar (1 0; 0 1)",l:l6,s:mat(20,85,AQ,COL,"A")+txt(170,100,"·")+mat(210,85,inv,[V,V,V,V],"A⁻¹")+txt(375,100,"=")+mat(420,85,[1,0,0,1],[V,V,V,V],"identidad ✔")})}}
+ if(paso>=P.length)paso=P.length-1;if(paso<0)paso=0;const p=P[paso];const g=document.getElementById("g");g.innerHTML=p.s;
+ document.getElementById("pasos").innerHTML=`<div class="t entra">${p.t}</div>`+p.l.join("");
+ document.getElementById("np").textContent=`Paso ${paso+1} de ${P.length}`;document.getElementById("ant").disabled=paso===0;document.getElementById("sig").disabled=paso===P.length-1;marca();
+ const mi=tok;if(p.anim){requestAnimationFrame(()=>requestAnimationFrame(()=>{p.anim().forEach(id=>{const e=document.getElementById(id);if(e)e.style.transform="translate(0px,0px)"})}))}
+ if(p.flip){setTimeout(()=>{if(mi!==tok)return;["sb","sc"].forEach((id,k)=>{const e=document.getElementById(id);if(e){const t=e.querySelector("text");t.textContent=p.flip[k];t.classList.add("pul")}})},900)}}
+function ir(k){paso+=k;todo();leerPaso()}
+const limpio=h=>h.replace(/<[^>]+>/g,"");
+function leerPaso(){const p=P[paso];if(p)hablar(p.t+". "+p.l.map(limpio).join(". "))}
+function leerIdea(){hablar(IDEA)}
+ejemplo(0);
+</script></body></html>
