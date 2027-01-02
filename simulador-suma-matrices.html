@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: sumar matrices y decir qué tipo de matriz sale</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
+header{background:#7c3aed;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:.9rem;opacity:.9}header h1{margin:4px 0 0;font-size:1.15rem}
+main{max-width:960px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}.btn.on{outline:3px solid #7c3aed}
+.pasos div{padding:3px 0;font-size:1.05rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:4px;font-size:1.1rem}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}
+.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem;margin-bottom:10px}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
+.ed{display:inline-grid;gap:4px;padding:4px 10px;border-left:3px solid #333;border-right:3px solid #333;border-radius:10px;vertical-align:middle}
+.ed input{width:52px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}
+.tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.tipo{border:1.5px solid #ddd;border-radius:10px;padding:8px 10px;font-size:.92rem;background:#fafafa}
+.tipo b{display:block;margin-bottom:2px}.tipo.si{border-color:#16a34a;background:#f0fdf4}.tipo.no{opacity:.55}
+svg text{font-family:system-ui,sans-serif}
+</style><script src="js/voz-velocidad.js"></script>
+</head>
+<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: sumar matrices y decir qué tipo de matriz sale</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Suma de matrices y tipos de matrices</div></header>
+<main>
+<div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerIdea()">🔊 Escuchar la idea</button></div>
+<div class="fila"><b>Ejemplos:</b>
+<button class="btn" id="e1" onclick="ejemplo(1)">Examen 13782 (pregunta 17)</button>
+<button class="btn" id="e2" onclick="ejemplo(2)">Práctica 2×2</button>
+<button class="btn" id="e3" onclick="ejemplo(3)">Sale triangular superior</button>
+<button class="btn" id="e4" onclick="ejemplo(4)">Sale la identidad</button>
+<button class="btn" id="e5" onclick="ejemplo(5)">Trampa: no se pueden sumar</button></div>
+<div class="fila"><span class="mini">Toca cualquier número para cambiarlo:</span></div>
+<div class="fila" id="editor"></div></div>
+<div class="panel"><svg id="g" viewBox="0 0 640 150" style="width:100%;display:block"></svg>
+<div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div></div>
+<div class="panel pasos" id="pasos"></div>
+<div class="panel"><b>Los tipos de matriz que preguntan</b><div class="tipos" id="tipos" style="margin-top:8px"></div></div>
+<div class="examen">🎯 En el examen: «la matriz A + B es…» ha caído 1 vez en los 7 exámenes oficiales registrados (13782, pregunta 17). Las opciones fueron: diagonal, identidad, triangular inferior y «no se puede hacer la operación». Primero mira si se pueden sumar (mismo tamaño) y después mira dónde están los ceros.</div>
+</main>
+<script>
+function volver(){try{speechSynthesis.cancel()}catch(e){}if(history.length>1){history.back()}else{window.close();setTimeout(()=>{location.href="index.html"},300)}}
+function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/×/g," por ").replace(/\+/g," más ").replace(/\(/g," ").replace(/\)/g," ").replace(/→/g,", ").replace(/✔/g,"").replace(/✘/g,""));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+const EJ={1:{A:[[4,-2,3],[-7,11,0],[6,8,13]],B:[[-1,2,-3],[2,-4,0],[-2,1,-11]]},
+ 2:{A:[[1,2],[3,4]],B:[[1,-2],[-3,0]]},
+ 3:{A:[[2,5,1],[4,-1,3],[-6,2,7]],B:[[1,-2,0],[-4,3,2],[6,-2,-5]]},
+ 4:{A:[[3,-4,2],[5,0,-1],[2,3,-2]],B:[[-2,4,-2],[-5,1,1],[-2,-3,3]]},
+ 5:{A:[[1,2,3],[4,5,6]],B:[[1,0],[2,1],[0,3]]}};
+let A,B,paso=0,P=[],ej=1;
+const N=x=>String(x).replace("-","−");const NP=x=>x<0?"("+N(x)+")":N(x);
+const MOR="#7c3aed",AZ="#3b82f6",NAR="#f97316",VER="#16a34a",ROJ="#ef4444",GRIS="#333";
+function ejemplo(k){ej=k;A=EJ[k].A.map(r=>r.slice());B=EJ[k].B.map(r=>r.slice());paso=0;editor();pinta();
+ document.querySelectorAll("[id^=e]").forEach(b=>b.classList.toggle("on",b.id==="e"+k))}
+function editor(){const caja=(M,n)=>`<b>${n} =</b><div class="ed" style="grid-template-columns:repeat(${M[0].length},auto)">`+M.map((f,i)=>f.map((v,j)=>`<input type="number" value="${v}" oninput="cambia('${n}',${i},${j},this.value)">`).join("")).join("")+`</div>`;
+ document.getElementById("editor").innerHTML=caja(A,"A")+`<span style="font-size:1.4rem;margin:0 6px">+</span>`+caja(B,"B")}
+function cambia(n,i,j,v){(n==="A"?A:B)[i][j]=Number(v)||0;paso=Math.min(paso,P.length-1);pinta(false)}
+const tam=M=>M.length+"×"+M[0].length;
+function mat(x,y,M,tit,col,cw){cw=cw||40;const f=M.length,c=M[0].length,h=f*32,w=c*cw;let o=`<text x="${x+w/2}" y="${y-10}" text-anchor="middle" font-size="14" font-weight="700" fill="#555">${tit}</text>`;
+ o+=`<path d="M${x},${y} q-10,${h/2} 0,${h}" fill="none" stroke="#333" stroke-width="2.5"/><path d="M${x+w},${y} q10,${h/2} 0,${h}" fill="none" stroke="#333" stroke-width="2.5"/>`;
+ M.forEach((fi,i)=>fi.forEach((v,j)=>{const cc=col?col(i,j,v):{};if(cc.bg)o+=`<rect x="${x+j*cw+3}" y="${y+i*32+3}" width="${cw-6}" height="26" rx="6" fill="${cc.bg}" stroke="${cc.st||"none"}" stroke-width="2"/>`;
+  o+=`<text x="${x+j*cw+cw/2}" y="${y+i*32+22}" text-anchor="middle" font-size="17" font-weight="700" fill="${cc.fg||GRIS}">${v===null?"?":N(v)}</text>`}));return o}
+function pinta(leer){const fa=A.length,ca=A[0].length,fb=B.length,cb=B[0].length,mismo=fa===fb&&ca===cb;P=[];
+ const y0=32,xA=30,cw=ca>2?40:48,wA=ca*cw;const xB=xA+wA+60,xC=xB+wA+60;
+ P.push({t:"Paso 1. ¿Se pueden sumar?",l:[`A es ${tam(A)}: ${fa} filas y ${ca} columnas.`,`B es ${tam(B)}: ${fb} filas y ${cb} columnas.`,mismo?"Tienen el mismo tamaño → SÍ se pueden sumar ✔":"No tienen el mismo tamaño → NO se pueden sumar ✘"],
+  s:mat(xA,y0,A,"A  ("+tam(A)+")",()=>({bg:"#ede9fe"}),cw)+`<text x="${xA+wA+28}" y="${y0+fa*16+6}" font-size="26" fill="#555" text-anchor="middle">+</text>`+mat(xB,y0,B,"B  ("+tam(B)+")",()=>({bg:"#dbeafe"}),cb>2?40:48)+
+   `<text x="${mismo?xC+40:470}" y="${y0+40}" font-size="${mismo?20:19}" font-weight="800" fill="${mismo?VER:ROJ}" text-anchor="middle">${mismo?"mismo tamaño ✔":"tamaños distintos ✘"}</text>`});
+ if(!mismo){P.push({t:"Resultado: no se puede hacer A + B",l:["Para sumar, cada número de A necesita su pareja en el mismo sitio de B.",`Aquí A tiene ${fa*ca} números colocados en ${tam(A)} y B en ${tam(B)}: hay sitios sin pareja.`,"Respuesta: «No se puede hacer la operación A + B»."],
+   s:mat(xA,y0,A,"A",(i,j)=>({bg:(i<fb&&j<cb)?"#ede9fe":"#fee2e2",fg:(i<fb&&j<cb)?GRIS:ROJ}),cw)+`<text x="${xA+wA+28}" y="${y0+40}" font-size="26" fill="#555" text-anchor="middle">+</text>`+mat(xB,y0,B,"B",(i,j)=>({bg:(i<fa&&j<ca)?"#dbeafe":"#fee2e2",fg:(i<fa&&j<ca)?GRIS:ROJ}),cb>2?40:48)+`<text x="540" y="${y0+40}" font-size="18" font-weight="800" fill="${ROJ}" text-anchor="middle">en rojo: sin pareja</text>`});fin(leer);return}
+ const C=A.map((f,i)=>f.map((v,j)=>v+B[i][j]));
+ for(let i=0;i<fa;i++){const lin=A[i].map((v,j)=>`Fila ${i+1}, columna ${j+1}: ${N(v)} + ${NP(B[i][j])} = ${N(C[i][j])}`);
+  const Cp=C.map((f,k)=>f.map(v=>k<=i?v:null));const hl=(k)=>(r,c)=>r===i?{bg:k,st:MOR}:{};
+  P.push({t:`Paso ${i+2}. Sumo la fila ${i+1} (cada número con el de su mismo sitio)`,l:lin,
+   s:mat(xA,y0,A,"A",hl("#ede9fe"),cw)+`<text x="${xA+wA+28}" y="${y0+fa*16+6}" font-size="26" fill="#555" text-anchor="middle">+</text>`+mat(xB,y0,B,"B",hl("#dbeafe"),cw)+`<text x="${xB+wA+28}" y="${y0+fa*16+6}" font-size="26" fill="#555" text-anchor="middle">=</text>`+mat(xC,y0,Cp,"A + B",(r,c)=>r===i?{bg:"#dcfce7",st:VER,fg:VER}:{},cw)});}
+ const arriba=[],abajo=[],diag=[];C.forEach((f,i)=>f.forEach((v,j)=>(j>i?arriba:j<i?abajo:diag).push(v)));
+ const ceroArr=arriba.every(v=>v===0),ceroAb=abajo.every(v=>v===0),unos=diag.every(v=>v===1),cuad=fa===ca;
+ const zona=(i,j)=>j===i?{bg:"#ede9fe",st:MOR,fg:MOR}:j>i?{bg:"#dbeafe",st:AZ,fg:AZ}:{bg:"#ffedd5",st:NAR,fg:NAR};
+ const xK=200,xL=xK+wA+30;const ley=`<text x="${xL}" y="${y0+14}" font-size="13" fill="${MOR}" font-weight="700">■ diagonal</text><text x="${xL}" y="${y0+36}" font-size="13" fill="${AZ}" font-weight="700">■ por encima</text><text x="${xL}" y="${y0+58}" font-size="13" fill="${ORJ()}" font-weight="700">■ por debajo</text>`;
+ P.push({t:`Paso ${fa+2}. Miro dónde están los ceros`,l:[`La diagonal principal va de arriba a la izquierda hasta abajo a la derecha: ${diag.map(N).join(", ")}.`,`Por encima de la diagonal (azul): ${arriba.map(N).join(", ")} → ${ceroArr?"todos son 0 ✔":"no todos son 0 ✘"}`,`Por debajo de la diagonal (naranja): ${abajo.map(N).join(", ")} → ${ceroAb?"todos son 0 ✔":"no todos son 0 ✘"}`],
+  s:mat(xK,y0,C,"A + B",zona,cw)+ley});
+ let tipo,por;
+ if(ceroArr&&ceroAb&&unos){tipo="la matriz identidad";por="Fuera de la diagonal todo es 0 y en la diagonal todo es 1."}
+ else if(ceroArr&&ceroAb){tipo="una matriz diagonal";por="Fuera de la diagonal todo es 0, pero en la diagonal no son todos 1 (por eso no es la identidad)."}
+ else if(ceroArr){tipo="una matriz triangular inferior";por="Los ceros están ARRIBA. Los números que quedan forman un triángulo ABAJO."}
+ else if(ceroAb){tipo="una matriz triangular superior";por="Los ceros están ABAJO. Los números que quedan forman un triángulo ARRIBA."}
+ else{tipo="una matriz sin tipo especial";por="Hay números distintos de 0 arriba y abajo de la diagonal."}
+ P.push({t:`Paso ${fa+3}. Digo qué tipo de matriz es`,l:[por,`Respuesta: A + B es ${tipo}.`,"Truco: el nombre dice dónde quedan los NÚMEROS, no dónde están los ceros."],
+  s:mat(xK,y0,C,"A + B",zona,cw)+tri(xK,y0,fa,cw,ceroArr&&!ceroAb?"inf":ceroAb&&!ceroArr?"sup":"")+`<text x="${xL}" y="${y0+fa*16+6}" font-size="20" font-weight="800" fill="${VER}">${tipo.replace(/^(una|la) /,"")}</text>`,tipo:{ceroArr,ceroAb,unos}});
+ fin(leer)}
+function ORJ(){return NAR}
+// Triángulo verde alrededor de los NÚMEROS que quedan (no de los ceros).
+function tri(x,y,n,cw,t){if(!t)return"";let d;const H=32;
+ if(t==="inf"){d=`M${x},${y}`;for(let k=1;k<=n;k++)d+=` L${x+k*cw},${y+(k-1)*H} L${x+k*cw},${y+k*H}`;d+=` L${x},${y+n*H} Z`}
+ else{d=`M${x},${y}`;for(let k=1;k<=n;k++)d+=` L${x+k*cw},${y} `.slice(0,0);d=`M${x},${y} L${x+n*cw},${y} L${x+n*cw},${y+n*H}`;for(let k=n;k>=1;k--)d+=` L${x+(k-1)*cw},${y+k*H} L${x+(k-1)*cw},${y+(k-1)*H}`;d+=" Z"}
+ return `<path d="${d}" fill="none" stroke="${VER}" stroke-width="3.5" stroke-dasharray="7 4" stroke-linejoin="round"/>`}
+function fin(leer){if(paso>=P.length)paso=P.length-1;const p=P[paso];document.getElementById("g").innerHTML=p.s;
+ document.getElementById("pasos").innerHTML=`<div class="t">${p.t}</div>`+p.l.map(x=>`<div>${x.replace("✔",'<span class="ok">✔</span>').replace("✘",'<span class="mal">✘</span>')}</div>`).join("");
+ document.getElementById("np").textContent=`Paso ${paso+1} de ${P.length}`;document.getElementById("ant").disabled=paso===0;document.getElementById("sig").disabled=paso===P.length-1;
+ const u=P[P.length-1].tipo,ult=paso===P.length-1&&u;const T=[["Triangular superior","Los ceros están DEBAJO de la diagonal.",u&&u.ceroAb],["Triangular inferior","Los ceros están ENCIMA de la diagonal.",u&&u.ceroArr],["Diagonal","Ceros arriba Y abajo. La diagonal puede tener cualquier número.",u&&u.ceroArr&&u.ceroAb],["Identidad","Diagonal con todos los números de la diagonal = 1.",u&&u.ceroArr&&u.ceroAb&&u.unos]];
+ document.getElementById("tipos").innerHTML=T.map(([n,d,s])=>`<div class="tipo ${ult?(s?"si":"no"):""}"><b>${ult?(s?"✔ ":"✘ "):""}${n}</b>${d}</div>`).join("")}
+function ir(k){paso+=k;pinta();leerPaso()}
+function leerPaso(){const p=P[paso];hablar(p.t+". "+p.l.join(". "))}
+function leerIdea(){hablar("Para sumar dos matrices tienen que tener el mismo tamaño. Se suma cada número con el que está en el mismo sitio en la otra matriz. Después se mira dónde están los ceros. Si los ceros están encima de la diagonal, es triangular inferior. Si están debajo, es triangular superior. Si están arriba y abajo, es diagonal. Y si además la diagonal son todo unos, es la identidad.")}
+ejemplo(1);
+</script></body></html>
