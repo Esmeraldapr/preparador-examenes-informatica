@@ -86,7 +86,8 @@ function metodo(k){M=k;paso=0;todo();leerPaso()}
 function marca(){EJ.forEach((e,i)=>document.getElementById("x"+i).classList.toggle("on",i===E));[0,1].forEach(i=>document.getElementById("t"+i).classList.toggle("on",i===M));
  document.getElementById("ops").innerHTML="Opciones: "+EJ[E].op.join(" · ")}
 function resumen(k){const N=num(k),G=gauss(N);const l=[];EJ[E].F.forEach((f,i)=>f.forEach((c,j)=>{if(c[0]!==0){l.push(C(`${exM(c)} con m = ${S(Q(k))}:`));l.push(C(`${c[0]===1?S(Q(k)):c[0]+"·"+SP(Q(k))} ${c[1]<0?"−":"+"} ${Math.abs(c[1])} = ${S(val(c,k))}`))}}));
- l.push(T(`Fila 3: (${N[2].map(S).join("  ")})`));G.ops.forEach(o=>l.push(T(o.t+` → fila nueva (${o.M[o.hl!=null?o.hl:0].map(S).join("  ")})`)));
+ l.push(T(`Fila 3: (${N[2].map(S).join("  ")})`));if(!G.ops.length)l.push(T("Gauss: debajo de los escalones ya hay ceros. No hay que hacer nada."));G.ops.forEach(o=>{l.push(T(`Gauss: ${o.t}`),...o.l.slice(1),T(`Fila ${o.hl+1} nueva: (${o.M[o.hl].map(S).join("  ")})`))});
+ l.push(T("Cuento los escalones (filas que no son todo ceros):"));
  l.push(C(`rango(A) = ${G.rA}`),C(`rango(A*) = ${G.rB}`));
  l.push(T(G.tipo==="SI"?`${G.rA} ≠ ${G.rB} → incompatible (SI)`:G.tipo==="SCD"?`${G.rA} = ${G.rB} = 3 incógnitas → SCD`:`${G.rA} = ${G.rB} &lt; 3 incógnitas → SCI`));return{l,G}}
 function todo(){P=[];const k=m;recta();
