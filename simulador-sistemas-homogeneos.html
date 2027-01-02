@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img/favicon-64.png"><title>Simulador: sistemas homogéneos y su rango</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f5f3ff;color:#1f1f2e;line-height:1.5}
+header{background:#7c3aed;color:#fff;padding:12px 16px}header a{color:#fff;text-decoration:none;font-size:.9rem;opacity:.9}header h1{margin:4px 0 0;font-size:1.15rem}
+main{max-width:960px;margin:0 auto;padding:14px}.panel{background:#fff;border:1px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:.95rem;font-weight:700;cursor:pointer;background:#ede9fe;color:#5b21b6;margin:3px}.btn.p{background:#7c3aed;color:#fff}.btn:disabled{opacity:.4;cursor:default}.btn.on{outline:3px solid #7c3aed}
+.pasos div{padding:3px 0;font-size:1.05rem}.pasos .t{font-weight:800;color:#7c3aed;margin-top:4px;font-size:1.1rem}.ok{color:#16a34a;font-weight:800}.mal{color:#ef4444;font-weight:800}
+.examen{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:8px 12px;color:#9a3412;font-size:.93rem;margin-bottom:10px}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mini{font-size:.88rem;color:#555}
+.ed{display:inline-grid;grid-template-columns:repeat(3,auto) 14px auto;gap:4px;padding:4px 10px;border-left:3px solid #333;border-right:3px solid #333;border-radius:10px;vertical-align:middle;align-items:center}
+.ed input{width:52px;font-size:1.05rem;padding:5px;border:1.5px solid #c4b5fd;border-radius:8px;text-align:center}.ed .cero{color:#3b82f6;font-weight:800;font-size:1.1rem;text-align:center;width:30px}.ed .bar{border-left:2px solid #999;height:26px}
+.chk div{font-family:ui-monospace,Consolas,monospace;font-size:.98rem;padding:4px 8px;border-radius:8px;margin:3px 0}.chk .si{background:#f0fdf4;color:#166534}.chk .no{background:#fef2f2;color:#991b1b}
+.xyz input{width:60px;font-size:1.05rem;padding:5px;border:1.5px solid #93c5fd;border-radius:8px;text-align:center}
+svg text{font-family:system-ui,sans-serif}
+</style><script src="js/voz-velocidad.js"></script>
+</head>
+<body><header><a href="index.html" onclick="event.preventDefault();volver()">← Volver</a><h1>Simulador: sistemas homogéneos (todo = 0) y su rango</h1><div class="mini" style="color:#ede9fe">Matemática Discreta · UD1 · Rouché-Frobenius</div></header>
+<main>
+<div class="panel"><div class="fila"><button class="btn p" onclick="leerPaso()">🔊 Escuchar este paso</button><button class="btn" onclick="leerIdea()">🔊 Escuchar la idea</button></div>
+<div class="fila"><b>Ejemplos:</b>
+<button class="btn" id="e1" onclick="ejemplo(1)">Examen 2315940 (pregunta 2)</button>
+<button class="btn" id="e2" onclick="ejemplo(2)">Rango 3 (práctica)</button>
+<button class="btn" id="e3" onclick="ejemplo(3)">Rango 2</button>
+<button class="btn" id="e4" onclick="ejemplo(4)">Rango 1</button></div>
+<div class="fila"><span class="mini">Matriz ampliada A* (la última columna, en azul, siempre es 0). Toca un número para cambiarlo:</span></div>
+<div class="fila" id="editor"></div></div>
+<div class="panel"><svg id="g" viewBox="0 0 640 230" style="width:100%;display:block"></svg>
+<div class="fila" style="justify-content:center"><button class="btn" id="ant" onclick="ir(-1)">◀ Anterior</button><span id="np" class="mini"></span><button class="btn p" id="sig" onclick="ir(1)">Siguiente ▶</button></div></div>
+<div class="panel pasos" id="pasos"></div>
+<div class="panel"><b>🧪 Comprobador: prueba una solución</b>
+<div class="fila xyz">x = <input type="number" id="x" value="0" oninput="comprueba()"> y = <input type="number" id="y" value="0" oninput="comprueba()"> z = <input type="number" id="z" value="0" oninput="comprueba()">
+<button class="btn" onclick="ponXYZ(0,0,0)">Probar (0, 0, 0)</button><button class="btn" onclick="otra()">Buscar otra solución</button></div>
+<div class="chk" id="chk"></div><div id="msg" class="mini" style="margin-top:6px"></div></div>
+<div class="examen">🎯 En el examen: un sistema homogéneo ha caído 1 vez en los 7 exámenes oficiales registrados (2315940, pregunta 2: la matriz de Gauss con la última columna de ceros; la respuesta es x = 0; y = 0; z = 0). Las trampas: «no tiene solución» (un homogéneo NUNCA es incompatible) y «tiene infinitas soluciones» (solo si el rango es menor que 3).</div>
+</main>
+<script>
+function volver(){try{speechSynthesis.cancel()}catch(e){}if(history.length>1){history.back()}else{window.close();setTimeout(()=>{location.href="index.html"},300)}}
+function hablar(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/·/g," por ").replace(/−/g," menos ").replace(/\+/g," más ").replace(/\|A\|/g," determinante de A ").replace(/A\*/g,"A ampliada").replace(/≠/g," distinto de ").replace(/</g," menor que ").replace(/→/g,", ").replace(/[✔✘()]/g," "));u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+const EJ={1:[[4,2,2],[0,2,2],[0,-2,2]],2:[[1,0,0],[0,1,0],[0,0,1]],3:[[1,-1,0],[0,1,-1],[1,0,-1]],4:[[1,1,-1],[2,2,-2],[-1,-1,1]]};
+let A,paso=0,P=[],R=3;const MOR="#7c3aed",AZ="#3b82f6",NAR="#f97316",VER="#16a34a",ROJ="#ef4444";
+const N=x=>String(x).replace("-","−");const NP=x=>x<0?"("+N(x)+")":N(x);
+function ejemplo(k){A=EJ[k].map(r=>r.slice());paso=0;editor();pinta();ponXYZ(0,0,0);document.querySelectorAll("[id^=e]").forEach(b=>b.classList.toggle("on",b.id==="e"+k))}
+function editor(){document.getElementById("editor").innerHTML=`<b>A* =</b><div class="ed">`+A.map((f,i)=>f.map((v,j)=>`<input type="number" value="${v}" oninput="A[${i}][${j}]=Number(this.value)||0;paso=Math.min(paso,P.length-1);pinta(false);comprueba()">`).join("")+`<span class="bar"></span><span class="cero">0</span>`).join("")+`</div>`}
+function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0])}
+function menor2(){for(const[a,b]of[[0,1],[0,2],[1,2]])for(const[c,d]of[[0,1],[0,2],[1,2]]){const v=A[a][c]*A[b][d]-A[a][d]*A[b][c];if(v!==0)return{f:[a,b],c:[c,d],v}}return null}
+const letra=["x","y","z"];
+function ecu(f){let s="";f.forEach((v,j)=>{if(v===0)return;const t=(Math.abs(v)===1?"":Math.abs(v))+letra[j];s+=s?(v<0?" − ":" + ")+t:(v<0?"−":"")+t});return(s||"0")+" = 0"}
+// Dibujo en perspectiva (idea de los planos)
+function pr(x,y,z){return[290+(x-y)*60,118+(x+y)*24-z*46]}
+function poli(pts,col){return`<polygon points="${pts.map(p=>pr(...p).join(",")).join(" ")}" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="1.5"/>`}
+function dibujo(r){let o=`<line x1="${pr(-1.6,0,0)}" x2="${pr(1.8,0,0)}" stroke="#bbb"/>`.replace(/x1="([^,]+),([^"]+)"/,'x1="$1" y1="$2"').replace(/x2="([^,]+),([^"]+)"/,'x2="$1" y2="$2"');
+ const L=(a,b,c)=>{const[p,q]=[pr(...a),pr(...b)];return`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="3"/>`};
+ if(r===3){o=poli([[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],AZ)+poli([[0,-1,-1],[0,1,-1],[0,1,1],[0,-1,1]],MOR)+poli([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],NAR);const o0=pr(0,0,0);o+=`<circle cx="${o0[0]}" cy="${o0[1]}" r="7" fill="${VER}" stroke="#fff" stroke-width="2"/><line x1="${o0[0]+9}" y1="${o0[1]+4}" x2="${o0[0]+110}" y2="${o0[1]+62}" stroke="${VER}" stroke-width="2"/><text x="${o0[0]+116}" y="${o0[1]+70}" font-size="15" font-weight="800" fill="${VER}">solo se cortan en (0, 0, 0)</text>`}
+ else if(r===2){const pl=(u,v,c)=>poli([[-u,-v,-1.2],[u,v,-1.2],[u,v,1.2],[-u,-v,1.2]],c);o=pl(1.4,0,AZ)+pl(0,1.4,MOR)+pl(1,-1,NAR)+L([0,0,-1.5],[0,0,1.5],VER);const o0=pr(0,0,0),t=pr(0,0,1.5);o+=`<circle cx="${o0[0]}" cy="${o0[1]}" r="6" fill="${VER}"/><text x="${t[0]-20}" y="${t[1]+4}" text-anchor="end" font-size="14" font-weight="800" fill="${VER}">recta de soluciones →</text>`}
+ else{o=poli([[-1.3,-1.3,0.3],[1.3,-1.3,-0.3],[1.3,1.3,-0.3],[-1.3,1.3,0.3]],VER);const o0=pr(0,0,0);o+=`<circle cx="${o0[0]}" cy="${o0[1]}" r="6" fill="${VER}"/><text x="40" y="30" font-size="15" font-weight="800" fill="${VER}">las 3 ecuaciones = el mismo plano</text>`}
+ return o}
+function matSvg(x,y,hl){let o=`<text x="${x+80}" y="${y-8}" text-anchor="middle" font-size="13" font-weight="700" fill="#555">A*</text><path d="M${x},${y} q-9,48 0,96" fill="none" stroke="#333" stroke-width="2.5"/><path d="M${x+170},${y} q9,48 0,96" fill="none" stroke="#333" stroke-width="2.5"/><line x1="${x+128}" y1="${y+4}" x2="${x+128}" y2="${y+92}" stroke="#999" stroke-width="1.5"/>`;
+ A.forEach((f,i)=>{f.forEach((v,j)=>{o+=`<text x="${x+22+j*36}" y="${y+24+i*32}" text-anchor="middle" font-size="17" font-weight="700" fill="${hl&&hl(i,j)||"#333"}">${N(v)}</text>`});o+=`<text x="${x+150}" y="${y+24+i*32}" text-anchor="middle" font-size="18" font-weight="800" fill="${AZ}">0</text>`});return o}
+function pinta(leer){P=[];const d=det3(A);const m=menor2();R=d!==0?3:m?2:(A.flat().some(v=>v!==0)?1:0);
+ P.push({t:"Paso 1. ¿Es homogéneo?",l:["Todo lo que hay a la derecha del = vale 0 (la columna azul).",...A.map(ecu),"Pruebo x = 0, y = 0, z = 0 en cada ecuación:",...A.map(f=>`${f.map(v=>NP(v)+"·0").join(" + ")} = 0 ✔`),"Así que (0, 0, 0) SIEMPRE es solución → un homogéneo NUNCA es incompatible."],
+  s:matSvg(40,40)+`<text x="300" y="80" font-size="16" font-weight="800" fill="${AZ}">columna de ceros → homogéneo</text><text x="300" y="115" font-size="16" font-weight="800" fill="${VER}">(0, 0, 0) siempre vale ✔</text>`});
+ P.push({t:"Paso 2. Cuento las incógnitas",l:["Las incógnitas son x, y, z.","n = 3"],s:matSvg(40,40,(i,j)=>[MOR,AZ,NAR][j])+`<text x="300" y="70" font-size="16" font-weight="800"><tspan fill="${MOR}">x</tspan>, <tspan fill="${AZ}">y</tspan>, <tspan fill="${NAR}">z</tspan> → n = 3</text>`});
+ const a=A;const t1=a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1]),t2=a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0]),t3=a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]);
+ const v1=a[1][1]*a[2][2]-a[1][2]*a[2][1],v2=a[1][0]*a[2][2]-a[1][2]*a[2][0],v3=a[1][0]*a[2][1]-a[1][1]*a[2][0];
+ const lr=["Fórmula: |A| = a·(e·i − f·h) − b·(d·i − f·g) + c·(d·h − e·g)",
+  `Paréntesis 1: ${NP(a[1][1])}·${NP(a[2][2])} − ${NP(a[1][2])}·${NP(a[2][1])} = ${N(v1)}`,`${NP(a[0][0])}·${NP(v1)} = ${N(t1)}`,
+  `Paréntesis 2: ${NP(a[1][0])}·${NP(a[2][2])} − ${NP(a[1][2])}·${NP(a[2][0])} = ${N(v2)}`,`${NP(a[0][1])}·${NP(v2)} = ${N(t2)}`,
+  `Paréntesis 3: ${NP(a[1][0])}·${NP(a[2][1])} − ${NP(a[1][1])}·${NP(a[2][0])} = ${N(v3)}`,`${NP(a[0][2])}·${NP(v3)} = ${N(t3)}`,
+  `|A| = ${N(t1)} − ${NP(t2)} + ${NP(t3)}`,`|A| = ${N(d)}`];
+ if(d!==0)lr.push(`|A| ≠ 0 → rango(A) = 3 ✔`);else{lr.push("|A| = 0 → el rango NO es 3.");if(m)lr.push(`Busco un trozo 2×2 que no dé 0 (filas ${m.f[0]+1} y ${m.f[1]+1}, columnas ${m.c[0]+1} y ${m.c[1]+1}): ${N(A[m.f[0]][m.c[0]])}·${NP(A[m.f[1]][m.c[1]])} − ${NP(A[m.f[0]][m.c[1]])}·${NP(A[m.f[1]][m.c[0]])} = ${N(m.v)} ≠ 0 → rango(A) = 2`);else lr.push("Todos los trozos 2×2 dan 0 → rango(A) = 1 (todas las filas son la misma, multiplicada).")}
+ P.push({t:"Paso 3. Calculo el rango de A",l:lr,s:matSvg(40,40,(i,j)=>m&&d===0&&m.f.includes(i)&&m.c.includes(j)?ROJ:null)+`<text x="300" y="80" font-size="18" font-weight="800" fill="${d!==0?VER:ROJ}">|A| = ${N(d)}</text><text x="300" y="115" font-size="18" font-weight="800" fill="${MOR}">rango(A) = ${R}</text>`});
+ const scd=R===3;P.push({t:"Paso 4. Comparo con Rouché-Frobenius",l:["La columna de ceros no cambia el rango → rango(A*) = rango(A).",`rango(A) = rango(A*) = ${R}`,`n = 3`,scd?"rango = n → compatible determinado (SCD): UNA sola solución.":`rango ${R} < 3 → compatible indeterminado (SCI): INFINITAS soluciones.`,scd?"Y como (0, 0, 0) ya vale, la única solución es x = 0, y = 0, z = 0 ✔":`Hay ${3-R} incógnita${3-R>1?"s":""} libre${3-R>1?"s":""}: además del (0, 0, 0) valen muchas más. Pruébalo en el comprobador.`],
+  s:`<text x="40" y="60" font-size="18" font-weight="800" fill="#333">rango(A) = rango(A*) = ${R}</text><text x="40" y="95" font-size="18" font-weight="800" fill="#333">n = 3</text><text x="40" y="140" font-size="22" font-weight="800" fill="${scd?VER:NAR}">${scd?"3 = 3 → SCD → solo (0, 0, 0)":R+" < 3 → SCI → infinitas"}</text>`});
+ P.push({t:"Paso 5. El dibujo: cada ecuación es un plano que pasa por el (0, 0, 0)",l:scd?["Los 3 planos son distintos y solo se cortan en un punto: el (0, 0, 0)."]:R===2?["Los 3 planos se cortan en una misma recta que pasa por el (0, 0, 0).","Cada punto de esa recta es una solución → infinitas."]:["Las 3 ecuaciones son el mismo plano (una es la otra multiplicada).","Todos los puntos de ese plano son solución → infinitas."],s:dibujo(R)});
+ P.push({t:"Paso 6. Por qué fallan las otras opciones",l:["«No tiene solución» ✘ Un homogéneo NUNCA es incompatible: el (0, 0, 0) siempre vale.","«Tiene dos soluciones» ✘ Un sistema lineal tiene 0, 1 o infinitas soluciones. Nunca 2.",scd?"«Tiene infinitas soluciones» ✘ Solo pasaría si el rango fuera menor que 3.":"«Solo tiene la solución 0, 0, 0» ✘ Solo pasaría si el rango fuera 3.",scd?"«Solo tiene la solución x = 0, y = 0, z = 0» ✔":"«Tiene infinitas soluciones» ✔"],s:dibujo(R)});
+ if(paso>=P.length)paso=P.length-1;const p=P[paso];document.getElementById("g").innerHTML=p.s;
+ document.getElementById("pasos").innerHTML=`<div class="t">${p.t}</div>`+p.l.map(x=>`<div>${x.replace("✔",'<span class="ok">✔</span>').replace("✘",'<span class="mal">✘</span>')}</div>`).join("");
+ document.getElementById("np").textContent=`Paso ${paso+1} de ${P.length}`;document.getElementById("ant").disabled=paso===0;document.getElementById("sig").disabled=paso===P.length-1}
+function ponXYZ(x,y,z){document.getElementById("x").value=x;document.getElementById("y").value=y;document.getElementById("z").value=z;document.getElementById("msg").textContent="";comprueba()}
+function comprueba(){const v=["x","y","z"].map(i=>Number(document.getElementById(i).value)||0);let todas=true;
+ document.getElementById("chk").innerHTML=A.map((f,i)=>{const r=f[0]*v[0]+f[1]*v[1]+f[2]*v[2];if(r!==0)todas=false;return`<div class="${r===0?"si":"no"}">Ecuación ${i+1}: ${f.map((c,j)=>NP(c)+"·"+NP(v[j])).join(" + ")} = ${N(r)} ${r===0?"✔":"✘ (no da 0)"}</div>`}).join("")+`<div class="${todas?"si":"no"}" style="font-family:inherit;font-weight:800">${todas?(v.every(t=>t===0)?"✔ Es solución: la de siempre, (0, 0, 0)":"✔ ¡Es OTRA solución distinta de (0, 0, 0)!"):"✘ No es solución"}</div>`}
+function cruz(p,q){return[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]]}
+function otra(){const msg=document.getElementById("msg");if(R===3){ponXYZ(0,0,0);msg.textContent="Con rango 3 no hay otra: la única solución es (0, 0, 0). Prueba números y verás que siempre falla alguna ecuación.";return}
+ let s;if(R===2){const m=menor2();s=cruz(A[m.f[0]],A[m.f[1]])}else{const f=A.find(r=>r.some(v=>v!==0))||[1,0,0];s=f[0]!==0||f[1]!==0?[f[1],-f[0],0]:[0,f[2],-f[1]]}
+ const k=Math.floor(Math.random()*3)+1;s=s.map(v=>v*k*(Math.random()<.5?-1:1));ponXYZ(...s);msg.textContent=`Mira: (${s.map(N).join(", ")}) no es el (0, 0, 0) y también cumple las 3 ecuaciones → por eso hay infinitas.`}
+function ir(k){paso+=k;pinta();leerPaso()}
+function leerPaso(){const p=P[paso];hablar(p.t+". "+p.l.join(". "))}
+function leerIdea(){hablar("Un sistema homogéneo tiene todo ceros a la derecha del igual. Por eso x igual a cero, y igual a cero, z igual a cero siempre es solución, y nunca es incompatible. Después se mira el rango. Si el rango es igual al número de incógnitas, es compatible determinado y la única solución es el cero, cero, cero. Si el rango es menor, es compatible indeterminado y tiene infinitas soluciones.")}
+ejemplo(1);
+</script></body></html>
